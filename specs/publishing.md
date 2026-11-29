@@ -39,6 +39,8 @@ Status: capabilities, Spanish interface, initial visual baseline, and monthly ga
 - **PUB-30:** The first working cream landing has a full-width empty Foto del Mes banner until publication exists; real photo sizing and decorative duplicate blur are deferred with the publication feature. Rename heading/navigation to Ganadores del mes, using `ganadores-del-mes` while preserving `cuadro-honor` as an anchor alias. Keep division and gallery empty states, separate club information, and honest contact availability. No sample winners, composition guides, speculative media components, or animations are shipped in the application.
 - **PUB-31:** Use the supplied logo sheet's left variant on light surfaces through a viewport over the unchanged locally served source sheet, with an accessible club/home label and reserved dimensions. This interim use is approved until clean artwork arrives. Retain text identity on the dark administrator sidebar. No external fonts or image requests are introduced.
 
+- **PUB-32:** Apply [EVT-16 through EVT-18](competitions.md) to administrator events: a Crear evento trigger, cream rounded modal with scrollable fields and accessible focus handling, conditionally visible saved-schedule reason, and a clearly separated destructive Eliminar borrador action on draft details. Its confirmation names the event and offers Cancelar and Eliminar definitivamente. Preserve all other calendar filters, announcement review, permissions, audit privacy, and existing event URLs.
+
 ## Approved visual reference
 
 The new cream references below supersede the original palette for the redesign. Existing production screens retain their styling until the reviewed redesign is implemented.

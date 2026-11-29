@@ -56,3 +56,5 @@ Authorize bounded uploads and validate the actual decoded image. Keep submission
 Use the [delivery specification](specs/delivery.md). Hosting must support candidate health checks, controlled promotion, and application rollback before production release. Provider selection and operational procedures remain pending; no availability guarantee is claimed.
 
 The administrator overview at `/admin` composes authorized membership/event reads and an allowlisted audit activity projection. Membership owns roster filters/counts; competitions owns event filters/upcoming selection. There are no new mutation APIs or schema migrations for this presentation milestone. See [PUB-27 through PUB-31](specs/publishing.md).
+
+Draft deletion uses the same authorized identity transaction and event-row lock as announcement/editing. Delete division rows and the unannounced event atomically while preserving independent audit history; no schema migration or event-cancellation lifecycle is introduced. Initial event creation establishes a schedule baseline without a change reason. See [EVT-16 through EVT-18](specs/competitions.md).
