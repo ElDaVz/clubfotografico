@@ -37,3 +37,5 @@ The club owns competition policy, privacy/publication rights, and result correct
 The administrator dashboard is provisional and requires richer color and better UX. All UI designs may change. Before redesign implementation, the agent leads detailed questions and mockup review, then records agreed decisions under [PUB-21 through PUB-23](publishing.md#administrator-ux-redesign-and-design-process).
 
 The next design baseline uses the supplied cream/orange mockups with a full-width, uncropped winning-photo banner, decorative blur, and Ganadores del mes. See the [responsive review previews](../docs/design/README.md). Judging now uses 1–5 scores, median advancement, and staged fifth-to-first placements under [JDG](judging.md); simple half-elimination and discretionary advancement counts are superseded.
+
+The reviewed overview and landing are approved for working implementation under [PUB-27 through PUB-31](publishing.md): `/admin`, cream branding, existing member/event flows, combined filters, real metrics, and safe recent activity. Uploads, judging, standings, and publication remain separate features.
