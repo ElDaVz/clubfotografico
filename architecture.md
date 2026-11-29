@@ -25,9 +25,11 @@ Pin supported package versions and the Node runtime when scaffolding. Commit the
 | Media | Upload lifecycle, metadata, private files, public derivatives |
 | Publishing | Approved public results, landing page content, contact flow |
 
-The source root is `src/`: `app/` handles routes and delivery, `modules/` contains implemented authentication and membership services, and `shared/` holds database/audit infrastructure. The remaining modules are planned rather than scaffolded. Route groups `(public)` and `(account)` separate public and account layouts without changing account or API URLs. The `/home` page is currently static and independent of PostgreSQL, showing empty states until the publication backend exists. Modules expose explicit application services; one module must not mutate another module's tables directly.
+The source root is `src/`: `app/` handles routes and delivery, `modules/` contains implemented authentication, membership, and competition services, and `shared/` holds database/audit infrastructure. Competition services own monthly drafts, announcement, schedules, and division themes; submissions and judging remain planned. The remaining modules are planned rather than scaffolded. Route groups `(public)` and `(account)` separate public and account layouts without changing account or API URLs. The `/home` page is currently static and independent of PostgreSQL, showing empty states until the publication backend exists. Modules expose explicit application services; one module must not mutate another module's tables directly.
 
 The first-slice credential adapter uses NextAuth.js v4 Credentials with encrypted JWT cookies. Protected operations reload account and membership status and compare credential versions, rather than trusting role claims in a cookie. PostgreSQL transactions serialize identity/roster writes using a transaction-scoped advisory lock, keeping invitation redemption, deactivation, and capacity checks consistent. Password hashing happens before acquiring that lock. This simple write boundary can be narrowed later if measured demand justifies it.
+
+Event mutations lock the event row, revalidate administrator eligibility under the identity transaction boundary, and compare the reviewed revision. Database time is read after lock acquisition for announcement/rescheduling cutoff checks. Public member event responses explicitly omit administrative audit reasons.
 
 ## Identity and membership
 

@@ -1,6 +1,6 @@
 # Monthly Competitions
 
-Status: core rules and submission cutoff confirmed; scheduling exceptions pending. See the [index](README.md), [judging](judging.md), and [media](media.md).
+Status: monthly event-management contract approved; upload and judging implementation remain separate milestones. See the [index](README.md), [judging](judging.md), and [media](media.md).
 
 ## Confirmed requirements
 
@@ -12,6 +12,18 @@ Status: core rules and submission cutoff confirmed; scheduling exceptions pendin
 - **EVT-06:** Before the cutoff, members may add, replace, or withdraw their photos while keeping at most four active entries. Enforce ownership, division eligibility, limits, and the cutoff on the server. Administrators uploading on a member's behalf follow the same limit and cutoff, with attribution under [IDN](identity.md).
 - **EVT-07:** The complete file must reach storage before the cutoff. Starting a transfer or receiving upload authorization earlier does not reserve late acceptance. Verify completion using trusted server/storage evidence, not a client-provided clock or success message.
 - **EVT-08:** Validation and processing may finish after the cutoff for a file fully received beforehand. The entry cannot enter judging unless validation succeeds; asynchronous processing does not authorize a late upload or replacement.
+
+- **EVT-09:** Permit one regular competition per nominal year/month, January through November; December is reserved for the annual gala. Default to the last Tuesday, require an explicit Guatemala start time, and retain the nominal month when rescheduled.
+- **EVT-10:** Administrators prepare private drafts with four division configurations (Master, A, B, C). Draft themes/categories may be incomplete. Announcement requires every theme and B&W/color category plus a future start time. Only authenticated active accounts may read announced events; unauthorized draft detail requests return not found.
+- **EVT-11:** After announcement, lock themes, categories, and nominal year/month. Administrators may reschedule strictly before the existing cutoff, to a future instant, with a required audit reason. Never reopen a cutoff that has passed. Drafts remain editable, including expired drafts that have never been announced. Initial departures from the default date and later schedule changes also require a reason.
+- **EVT-12:** Record announcement time as the submission opening instant for the future upload workflow. This milestone provides no upload controls. Derive Convocatoria cerrada at or after the deadline for announced events; this does not mean judging or results are finalized. Drafts remain Borrador regardless of their date.
+- **EVT-13:** Provide private `/eventos` list/detail screens and protected `/admin/eventos` list/create/detail management. Members see all four announced division themes, the current schedule, Guatemala deadline, and an applicable rescheduling notice. Reasons and administrator audit details remain private. Public landing-page content is unaffected by announcement.
+- **EVT-14:** Apply server-side authorization, bounded same-origin JSON mutations, database uniqueness, transactional audit records, and event revision checks. Reject stale updates with a conflict instead of overwriting another administrator's work. Concurrent announcement/configuration changes must not alter announced themes or duplicate announcement audit records.
+- **EVT-15:** Keep event management in a Competitions module with an additive migration. No deletion, cancellation, judging controls, public publication, or automatic notifications are included. Use the existing light account styling and include navigation from the member account.
+
+## Technical defaults
+
+Nominal years use four digits from 2000 through 9999; months are 1–11. Themes accept at most 200 characters (blank is allowed only in drafts), and schedule reasons accept 1–500 nonblank characters. Inputs use minute precision in America/Guatemala; server comparisons use full timestamps without rounding. Four division rows are created with each event; categories may be unset only before announcement. An integer revision starts at one and increments for every successful edit or announcement. Mutations require the revision the administrator reviewed. Event availability and mutation cutoffs use the database clock, after obtaining the event lock.
 
 ## Acceptance scenarios
 
@@ -25,10 +37,14 @@ Status: core rules and submission cutoff confirmed; scheduling exceptions pendin
 - A timely file whose validation finishes after 18:00 remains excluded from judging until validation succeeds; a validation failure never becomes eligible merely because transfer was timely.
 - An administrator's on-behalf upload cannot bypass the cutoff or create a fifth active entry.
 
+- A draft is invisible to members and anonymous visitors, including direct detail requests. An admin announces a complete event; members then see all four themes without private audit reasons.
+- Duplicate nominal months, incomplete announcement, edits to announced themes, stale revisions, unauthorized mutations, and rescheduling at/after the existing cutoff are rejected without partial changes.
+- A draft may be repaired after its date has passed, but an announced event may not be reopened. At the exact deadline its member-facing status is Convocatoria cerrada.
+- A date/time change is visible to members as a rescheduling notice and records old/new timestamps, reason, actor, and revision in the private audit history.
+
 ## Open decisions
 
-- Whether December also has any regular division competition and whether administrators may reschedule event dates.
-- Submission opening times, failed-validation remediation, and any exceptional late-entry or event-rescheduling policy. No late-entry bypass is approved; the standard cutoff, member edits, and in-progress transfer rules are confirmed above.
+- Failed-validation remediation and exceptional event handling/cancellation. No late-entry bypass is approved. Announcement-based opening, standard cutoff, and ordinary rescheduling rules are confirmed above.
 - Whether multiple division judging sessions may run concurrently.
 - Rules for too few entries or no entries; do not fabricate missing award places.
 - Entry naming, duplicate-photo detection, reuse across months, and ownership declarations.
