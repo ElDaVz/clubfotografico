@@ -64,3 +64,5 @@ Draft deletion uses the same authorized identity transaction and event-row lock 
 Competitions owns entry slots, revision checks, division snapshots and eligibility. Media exposes file allocation, bounded transfer and processing services backed by private S3 storage and a durable PostgreSQL queue. A separate single-image worker fully decodes originals, creates private previews and retries cleanup. Storage keys are generated internally. Local SeaweedFS runs through a separate Compose file; production R2 remains deferred. See [media requirements](specs/media.md#private-submission-milestone).
 
 Manual division corrections use Membership's authorized identity transaction and reviewed previous division. Preserve event-entry snapshots and record a separate audited division-change action under [MEM-08](specs/membership.md); points are not recalculated.
+
+Event titles use an additive nullable column for legacy compatibility. New event creation/draft edits require a custom title; independently audited renaming is revision checked, including after announcement or closure, under [EVT-23 and EVT-24](specs/competitions.md#event-titles).
