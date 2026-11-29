@@ -12,6 +12,13 @@ Status: JPEG format and technical direction accepted; fidelity and retention pen
 - **MED-06:** Apply EVT-05 through EVT-08 from [competitions](competitions.md): complete transfer before the event start cutoff, verify trustworthy completion evidence, and exclude entries from judging until validation succeeds. An earlier upload authorization does not waive the cutoff; validation may finish afterward for timely files.
 - **MED-07:** Judge-facing media must not expose original filenames or photographer-identifying metadata, following JDG-10 in [judging](judging.md). Preserve submitted originals privately; anonymity requirements do not approve changes to image pixels or color fidelity.
 
+## Private submission milestone
+
+- **MED-08:** Accept JPEGs up to 35,000,000 bytes and 100,000,000 pixels. Fully decode before accepting. Preserve original bytes; create a private, uncropped preview, at most 2,048 pixels on its long edge, without enlargement, oriented for display, converted to sRGB, and stripped of metadata. These previews are not approved judging assets.
+- **MED-09:** Use private S3-compatible storage with a pinned local SeaweedFS service; R2 provisioning is deferred. Server-mediated bounded transfers use unique keys and trusted storage completion. Storage credentials never reach the browser. Missing configuration produces an explicit unavailable state.
+- **MED-10:** A durable PostgreSQL queue processes one image at a time, recovers interrupted work, and retries storage failures. Withdrawn, rejected, abandoned, and superseded files are cleaned up with durable retries; audit metadata remains. Never remove an accepted original before a replacement succeeds.
+- **MED-11:** Access to originals and previews is restricted to the active owner and administrators, with no public caching. Exact SHA-256 duplicates are rejected within the same owner's active submissions for one event. Cross-month reuse and visual similarity are not policed.
+
 ## Capacity and cost assumptions
 
 At an assumed average 8 MB per file, original submissions add approximately 52.8 GB annually; allowing derivatives gives an illustrative 60 GB/year. This is sizing, not a submission limit or measured average.
@@ -29,6 +36,6 @@ At the R2 Standard rates checked during planning, 10 GB-month is included and ad
 
 ## Open decisions
 
-- Maximum file size, dimensions, judging resolution, zoom, ICC/color-profile treatment, EXIF orientation, and public/member metadata policies. Judge-facing anonymity is confirmed in JDG-10. Do not silently change photographic fidelity for judging.
+- Judging resolution, zoom, judging ICC/color-profile treatment, and public metadata policies. Upload size and private preview treatment are approved above. Judge-facing anonymity is confirmed in JDG-10. Do not silently change photographic fidelity for judging.
 - Retention of originals and losing entries, deletion requests, publication permissions, backup copies, recovery objectives, and restore validation.
 - Measured storage/request budgets and alerts. Budget notifications are not assumed to be hard spending caps.
