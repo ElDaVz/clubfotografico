@@ -6,18 +6,39 @@ import type { listMembers } from "../modules/membership/service";
 import type { ImportRow } from "../modules/membership/roster";
 import { post } from "./api";
 import styles from "./roster.module.css";
+import {
+  filterMembers,
+  type MemberFilters,
+} from "../modules/membership/presentation";
 
 type Member = Awaited<ReturnType<typeof listMembers>>[number];
 type Invitation = { link: string; expiresAt: string };
 
-export function Roster({ members }: { members: Member[] }) {
+export function Roster({
+  members,
+  initialFilters,
+}: {
+  members: Member[];
+  initialFilters?: Partial<MemberFilters>;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<ImportRow[] | null>(null);
   const [invitation, setInvitation] = useState<Invitation | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialFilters?.search ?? "");
+  const [division, setDivision] = useState(initialFilters?.division ?? "");
+  const [status, setStatus] = useState(initialFilters?.status ?? "");
+  const [activation, setActivation] = useState(
+    initialFilters?.activation ?? "",
+  );
+  const filtered = filterMembers(members, {
+    search,
+    division,
+    status,
+    activation,
+  });
 
   async function run<T>(
     body: Record<string, unknown>,
@@ -206,97 +227,153 @@ export function Roster({ members }: { members: Member[] }) {
           )}
         </section>
       </div>
-      <section className="panel">
+      <section className="panel" id="padron">
         <h2>Socios ({members.length})</h2>
         <label>
           Buscar socio
           <input
             type="search"
+            placeholder="Nombre o usuario"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        {members
-          .filter((member) =>
-            member.name
-              .toLocaleLowerCase("es")
-              .includes(search.toLocaleLowerCase("es")),
-          )
-          .map((member) => (
-            <details
-              key={member.id}
-              className={styles.member}
-              data-testid="member-row"
+        <div className="filter-grid">
+          <div>
+            <label htmlFor="member-division">Filtrar por división</label>
+            <select
+              id="member-division"
+              value={division}
+              onChange={(event) => setDivision(event.target.value)}
             >
-              <summary>
-                {member.name} · {member.division} ·{" "}
-                {member.active ? "Activo" : "Inactivo"} ·{" "}
-                {member.activated ? "Cuenta activada" : "Sin activar"}
-              </summary>
-              {member.username && <p>Usuario: {member.username}</p>}
+              <option value="">Todas las divisiones</option>
+              {["Master", "A", "B", "C"].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="member-status">Estado de membresía</label>
+            <select
+              id="member-status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="">Todos los estados</option>
+              <option value="active">Activa</option>
+              <option value="inactive">Inactiva</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="member-activation">Estado de cuenta</label>
+            <select
+              id="member-activation"
+              value={activation}
+              onChange={(event) => setActivation(event.target.value)}
+            >
+              <option value="">Todas las cuentas</option>
+              <option value="activated">Activada</option>
+              <option value="pending">Sin activar</option>
+            </select>
+          </div>
+        </div>
+        <div className="toolbar">
+          <p aria-live="polite">
+            {filtered.length} de {members.length} socios
+          </p>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setSearch("");
+              setDivision("");
+              setStatus("");
+              setActivation("");
+            }}
+          >
+            Limpiar filtros
+          </button>
+        </div>
+        {!filtered.length && members.length > 0 && (
+          <p>No hay socios que coincidan con los filtros.</p>
+        )}
+        {filtered.map((member) => (
+          <details
+            key={member.id}
+            className={styles.member}
+            data-testid="member-row"
+          >
+            <summary>
+              {member.name} · {member.division} ·{" "}
+              {member.active ? "Activo" : "Inactivo"} ·{" "}
+              {member.activated ? "Cuenta activada" : "Sin activar"}
+            </summary>
+            {member.username && <p>Usuario: {member.username}</p>}
+            <form
+              className="stack"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget);
+                await run(
+                  {
+                    action: "update",
+                    id: member.id,
+                    name: form.get("name"),
+                    active: form.get("active") === "on",
+                  },
+                  "Socio actualizado.",
+                );
+              }}
+            >
+              <label>
+                Nombre
+                <input
+                  name="name"
+                  defaultValue={member.name}
+                  required
+                  maxLength={120}
+                />
+              </label>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  name="active"
+                  defaultChecked={member.active}
+                />
+                Membresía activa
+              </label>
+              <button disabled={busy}>Guardar socio</button>
+            </form>
+            {member.active && (
               <form
                 className="stack"
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  const form = new FormData(event.currentTarget);
-                  await run(
-                    {
-                      action: "update",
-                      id: member.id,
-                      name: form.get("name"),
-                      active: form.get("active") === "on",
-                    },
-                    "Socio actualizado.",
-                  );
-                }}
+                onSubmit={(event) => void generate(event, member)}
               >
-                <label>
-                  Nombre
-                  <input
-                    name="name"
-                    defaultValue={member.name}
-                    required
-                    maxLength={120}
-                  />
-                </label>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    name="active"
-                    defaultChecked={member.active}
-                  />
-                  Membresía activa
-                </label>
-                <button disabled={busy}>Guardar socio</button>
+                {member.activated && (
+                  <label>
+                    Identidad confirmada
+                    <select name="verification" required defaultValue="">
+                      <option value="" disabled>
+                        Selecciona cómo verificaste su identidad
+                      </option>
+                      <option value="whatsapp">
+                        Conversación habitual de WhatsApp
+                      </option>
+                      <option value="in_person">En persona</option>
+                    </select>
+                  </label>
+                )}
+                <button className="secondary" disabled={busy}>
+                  {member.activated
+                    ? "Crear enlace de recuperación"
+                    : "Crear invitación de activación"}
+                </button>
               </form>
-              {member.active && (
-                <form
-                  className="stack"
-                  onSubmit={(event) => void generate(event, member)}
-                >
-                  {member.activated && (
-                    <label>
-                      Identidad confirmada
-                      <select name="verification" required defaultValue="">
-                        <option value="" disabled>
-                          Selecciona cómo verificaste su identidad
-                        </option>
-                        <option value="whatsapp">
-                          Conversación habitual de WhatsApp
-                        </option>
-                        <option value="in_person">En persona</option>
-                      </select>
-                    </label>
-                  )}
-                  <button className="secondary" disabled={busy}>
-                    {member.activated
-                      ? "Crear enlace de recuperación"
-                      : "Crear invitación de activación"}
-                  </button>
-                </form>
-              )}
-            </details>
-          ))}
+            )}
+          </details>
+        ))}
         {!members.length && (
           <p>
             No hay socios registrados. Agrega uno o importa el padrón aprobado.

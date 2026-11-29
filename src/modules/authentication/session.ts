@@ -13,3 +13,9 @@ export async function requireActor() {
   if (!actor) redirect("/ingresar");
   return actor;
 }
+
+export async function requireAdmin() {
+  const actor = await requireActor();
+  if (actor.role !== "admin") redirect("/mi-cuenta");
+  return actor;
+}

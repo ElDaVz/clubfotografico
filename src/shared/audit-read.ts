@@ -1,0 +1,28 @@
+import { desc, inArray } from "drizzle-orm";
+import { assertAdmin, type Claims } from "../modules/authentication/service";
+import { database } from "./db";
+import { audit } from "./db/schema";
+
+const activityLabels: Record<string, string> = {
+  "member.created": "Socio registrado",
+  "member.updated": "Datos de socio actualizados",
+  "member.imported": "Socio importado al padrón",
+  "event.created": "Borrador de competencia creado",
+  "event.draft_updated": "Borrador de competencia actualizado",
+  "event.division_updated": "Temática de división actualizada",
+  "event.announced": "Competencia anunciada",
+  "event.rescheduled": "Horario de competencia actualizado",
+};
+export async function recentActivity(claims: Claims) {
+  await assertAdmin(claims);
+  const rows = await database()
+    .select({ action: audit.action, createdAt: audit.createdAt })
+    .from(audit)
+    .where(inArray(audit.action, Object.keys(activityLabels)))
+    .orderBy(desc(audit.createdAt), desc(audit.id))
+    .limit(5);
+  return rows.map((row) => ({
+    label: activityLabels[row.action],
+    createdAt: row.createdAt.toISOString(),
+  }));
+}

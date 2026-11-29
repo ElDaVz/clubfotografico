@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { requireActor } from "../../../../../modules/authentication/session";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "../../../../../modules/authentication/session";
 import { eventDetails } from "../../../../../modules/competitions/service";
 import { periodLabel } from "../../../../../modules/competitions/rules";
 import {
@@ -16,8 +16,7 @@ export default async function AdminEvent({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const actor = await requireActor();
-  if (actor.role !== "admin") redirect("/mi-cuenta");
+  const actor = await requireAdmin();
   const { id } = await params;
   const event = await eventDetails(actor, id, true).catch((error) => {
     if (

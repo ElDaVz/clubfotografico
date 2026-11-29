@@ -29,7 +29,9 @@ export function EventList({
               </strong>
               <span>{formatStart(event.startsAt)} · Guatemala</span>
             </span>
-            <span className={styles.badge}>{statusLabels[event.status]}</span>
+            <span className={styles.badge} data-status={event.status}>
+              {statusLabels[event.status]}
+            </span>
           </Link>
           {event.scheduleChanged && (
             <p className={styles.changed}>Fecha u hora actualizada</p>
@@ -50,7 +52,9 @@ export function EventSummary({ event }: { event: EventView }) {
   return (
     <>
       <div className={`panel ${styles.schedule}`}>
-        <span className={styles.badge}>{statusLabels[event.status]}</span>
+        <span className={styles.badge} data-status={event.status}>
+          {statusLabels[event.status]}
+        </span>
         <h2>Encuentro y cierre de convocatoria</h2>
         <p>
           <time dateTime={event.startsAt}>{formatStart(event.startsAt)}</time> ·
