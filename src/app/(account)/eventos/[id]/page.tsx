@@ -6,14 +6,18 @@ import { periodLabel } from "../../../../modules/competitions/rules";
 import { EventSummary } from "../../../../components/event-summary";
 import { AppError } from "../../../../shared/errors";
 
+import { PhotoSubmissions } from "../../../../components/photo-submissions";
+import { listSubmissions } from "../../../../modules/competitions/submissions";
+import { storageConfigured } from "../../../../modules/media/storage";
+
 export const dynamic = "force-dynamic";
 export default async function MemberEvent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const actor = await requireActor();
   const { id } = await params;
+  const actor = await requireActor(`/eventos/${id}`);
   const event = await eventDetails(actor, id).catch((error) => {
     if (
       error instanceof AppError &&
@@ -27,6 +31,15 @@ export default async function MemberEvent({
       <Link href="/eventos">Volver al calendario</Link>
       <h1>Competencia de {periodLabel(event.year, event.month)}</h1>
       <EventSummary event={event} />
+      {actor.memberId && (
+        <PhotoSubmissions
+          event={event}
+          initial={await listSubmissions(actor, id)}
+          memberId={actor.memberId}
+          memberDivision={actor.division ?? undefined}
+          enabled={storageConfigured()}
+        />
+      )}
     </>
   );
 }

@@ -1,0 +1,495 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import type { EventView } from "../modules/competitions/service";
+import type { listSubmissions } from "../modules/competitions/submissions";
+import { MAX_BYTES, technicalFields } from "../modules/media/rules";
+import { formatStart } from "../modules/competitions/rules";
+import { EventDialog } from "./event-dialog";
+import { post } from "./api";
+import styles from "./photo-submissions.module.css";
+
+type Row = Awaited<ReturnType<typeof listSubmissions>>[number];
+type Owner = { id: string; name: string; division: string; active: boolean };
+const statuses: Record<string, string> = {
+  ready: "Lista",
+  processing: "Procesando",
+  error: "Revisar",
+  empty: "Vacío",
+};
+function upload(fileId: string, file: File, progress: (value: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", `/api/submissions/${fileId}/upload`);
+    xhr.setRequestHeader("Content-Type", "image/jpeg");
+    xhr.setRequestHeader("X-Upload-Size", String(file.size));
+    xhr.timeout = 150_000;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable)
+        progress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else {
+        let message = "No fue posible subir la fotografía.";
+        try {
+          message = JSON.parse(xhr.responseText).error ?? message;
+        } catch {
+          // A non-JSON proxy response keeps the fallback message.
+        }
+        reject(new Error(message));
+      }
+    };
+    xhr.onerror = () =>
+      reject(
+        new Error(
+          "Se perdió la conexión. Recarga para revisar el estado de la transferencia.",
+        ),
+      );
+    xhr.ontimeout = () =>
+      reject(
+        new Error(
+          "La transferencia tardó demasiado. Recarga para revisar su estado.",
+        ),
+      );
+    xhr.send(file);
+  });
+}
+function PhotoSlot({
+  slot,
+  entry,
+  closed,
+  enabled,
+  onRefresh,
+  eventId,
+  memberId,
+}: {
+  slot: number;
+  entry?: Row;
+  closed: boolean;
+  enabled: boolean;
+  onRefresh: () => Promise<void>;
+  eventId: string;
+  memberId: string;
+}) {
+  const [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(""),
+    [progress, setProgress] = useState<number | null>(null);
+  const confirmation = useRef<HTMLFormElement>(null);
+  const pending = Boolean(entry?.pendingId),
+    accepted = Boolean(entry?.mediaId);
+  const disabled = closed || busy || pending || !enabled;
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (disabled) return;
+    const form = event.currentTarget,
+      data = new FormData(form),
+      file = data.get("photo") as File;
+    const technical = Object.fromEntries(
+      Object.keys(technicalFields).map((key) => [key, data.get(key) ?? ""]),
+    );
+    setMessage("");
+    setBusy(true);
+    try {
+      if (file?.size) {
+        if (file.size > MAX_BYTES)
+          throw new Error("El JPEG debe pesar como máximo 35 MB.");
+        const reserved = await post<{
+          result: { id: string; fileId: string; revision: number };
+        }>("/api/submissions", {
+          action: "reserve",
+          eventId,
+          memberId,
+          slot,
+          revision: entry?.revision ?? 0,
+          title: data.get("title"),
+          technical,
+        });
+        setProgress(0);
+        await upload(reserved.result.fileId, file, setProgress);
+        setMessage("Archivo recibido. Validando la fotografía…");
+      } else if (accepted) {
+        await post("/api/submissions", {
+          action: "edit",
+          id: entry!.id,
+          revision: entry!.revision,
+          title: data.get("title"),
+          technical,
+        });
+        setMessage("Datos guardados.");
+      } else throw new Error("Selecciona una fotografía JPEG.");
+      await onRefresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "No fue posible guardar.",
+      );
+      await onRefresh().catch(() => {});
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  }
+  async function withdraw() {
+    if (!entry || closed || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await post("/api/submissions", {
+        action: "withdraw",
+        id: entry.id,
+        revision: entry.revision,
+      });
+      confirmation.current?.closest("dialog")?.close();
+      await onRefresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "No fue posible retirar la fotografía.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article
+      className={`panel ${styles.slot}`}
+      aria-label={`Fotografía ${slot}`}
+    >
+      <div className={styles.heading}>
+        <h3>Fotografía {slot}</h3>
+        <span className={styles.badge}>
+          {busy ? "Transfiriendo" : statuses[entry?.status ?? "empty"]}
+        </span>
+      </div>
+      <div className={styles.preview}>
+        {accepted ? (
+          // Authenticated previews retain composition and must bypass public optimization caches.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/api/submissions/${entry!.mediaId}/file`}
+            alt={entry!.title}
+          />
+        ) : (
+          <p>
+            {pending
+              ? "Estamos preparando tu fotografía…"
+              : "Tu próxima mirada empieza aquí"}
+          </p>
+        )}
+      </div>
+      {accepted && (
+        <a href={`/api/submissions/${entry!.mediaId}/file?original=1`}>
+          Descargar original
+        </a>
+      )}
+      {pending && (
+        <p role="status">
+          {entry?.pendingTitle} · En espera de validación.{" "}
+          {accepted
+            ? "La fotografía anterior sigue inscrita."
+            : "Todavía no está inscrita."}
+        </p>
+      )}
+      {entry?.error && (
+        <p role="alert">
+          {entry.error}{" "}
+          {accepted
+            ? "Conservamos tu fotografía anterior."
+            : "Puedes intentarlo otra vez antes del cierre."}
+        </p>
+      )}
+      <form key={entry?.revision ?? 0} className="stack" onSubmit={save}>
+        <fieldset disabled={disabled} className={styles.fields}>
+          <label>
+            Título de la fotografía
+            <input
+              name="title"
+              required
+              maxLength={120}
+              defaultValue={entry?.title ?? ""}
+            />
+          </label>
+          <label>
+            {accepted ? "Reemplazar JPEG" : "Archivo JPEG"}
+            <input
+              name="photo"
+              type="file"
+              accept="image/jpeg,.jpg,.jpeg"
+              required={!accepted}
+            />
+          </label>
+          <p className="muted">
+            Hasta 35 MB y 100 megapíxeles. Conservamos el archivo original.
+          </p>
+          <details>
+            <summary>Datos técnicos (Opcional)</summary>
+            <div className={styles.technical}>
+              {Object.entries(technicalFields).map(([key, label]) => (
+                <label key={key}>
+                  {label} (Opcional)
+                  <input
+                    name={key}
+                    maxLength={100}
+                    defaultValue={entry?.technical[key] ?? ""}
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+          <button>
+            {accepted ? "Guardar datos o reemplazar" : "Subir fotografía"}
+          </button>
+        </fieldset>
+        {progress !== null && (
+          <label>
+            Transferencia: {progress}%<progress max={100} value={progress} />
+          </label>
+        )}
+        <p role="status">{message}</p>
+      </form>
+      {(accepted || pending) && !closed && (
+        <EventDialog
+          id={`retirar-${entry!.id}`}
+          title={`Retirar fotografía ${slot}`}
+          triggerLabel="Retirar fotografía"
+          busy={busy}
+          destructive
+        >
+          <p>
+            Se retirará{" "}
+            {entry?.title || entry?.pendingTitle || `la fotografía ${slot}`} y
+            cualquier reemplazo pendiente. Sus archivos se eliminarán; el
+            registro de auditoría se conserva.
+          </p>
+          <p role="alert">{message}</p>
+          <form
+            ref={confirmation}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void withdraw();
+            }}
+            className="toolbar"
+          >
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => confirmation.current?.closest("dialog")?.close()}
+            >
+              Cancelar
+            </button>
+            <button disabled={busy}>
+              {busy ? "Retirando…" : "Confirmar retiro"}
+            </button>
+          </form>
+        </EventDialog>
+      )}
+    </article>
+  );
+}
+export function PhotoSubmissions({
+  event,
+  initial,
+  memberId,
+  memberDivision,
+  owners,
+  enabled,
+}: {
+  event: EventView;
+  initial: Row[];
+  memberId?: string;
+  memberDivision?: string;
+  owners?: Owner[];
+  enabled: boolean;
+}) {
+  const [rows, setRows] = useState(initial),
+    [owner, setOwner] = useState(memberId ?? ""),
+    [division, setDivision] = useState(""),
+    [status, setStatus] = useState(""),
+    [error, setError] = useState(""),
+    [closed, setClosed] = useState(event.status === "closed");
+  const refresh = useCallback(async () => {
+    const response = await fetch(`/api/submissions?event=${event.id}`, {
+      cache: "no-store",
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    setRows(body.result);
+    setError("");
+  }, [event.id]);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setClosed(Date.now() >= new Date(event.startsAt).getTime());
+      void refresh().catch(() =>
+        setError(
+          "No fue posible actualizar el estado. Recarga antes de continuar.",
+        ),
+      );
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [refresh, event.startsAt]);
+  const owned = rows.filter((row) => row.memberId === owner);
+  const currentDivision =
+    owned[0]?.division ??
+    owners?.find((item) => item.id === owner)?.division ??
+    memberDivision;
+  const config = event.divisions.find(
+    (item) => item.division === currentDivision,
+  );
+  const filtered = rows.filter(
+    (row) =>
+      (!owner || row.memberId === owner) &&
+      (!division || row.division === division) &&
+      (!status || row.status === status),
+  );
+  return (
+    <section
+      className={styles.section}
+      aria-labelledby="photo-submissions-title"
+    >
+      <p className="eyebrow">Convocatoria privada</p>
+      <h2 id="photo-submissions-title">
+        {owners ? "Fotografías del evento" : "Mis fotografías"}
+      </h2>
+      <p>
+        Cierre: {formatStart(event.startsAt)} · Guatemala. Máximo cuatro
+        fotografías por socio.
+      </p>
+      {!enabled && (
+        <p role="status">
+          El almacenamiento de fotografías todavía no está configurado. Contacta
+          al administrador.
+        </p>
+      )}
+      {closed && (
+        <p className="panel">
+          La convocatoria cerró. Puedes consultar tus fotografías; las
+          transferencias oportunas siguen validándose.
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {owners && (
+        <>
+          <div className={`panel ${styles.filters}`}>
+            <label>
+              Socio
+              <select
+                aria-label="Socio"
+                value={owner}
+                onChange={(event) => setOwner(event.target.value)}
+              >
+                <option value="">Todos los socios</option>
+                {owners.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                    {item.active ? "" : " (Inactivo)"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              División
+              <select
+                aria-label="División"
+                value={division}
+                onChange={(event) => setDivision(event.target.value)}
+              >
+                <option value="">Todas</option>
+                {["Master", "A", "B", "C"].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Estado de fotografía
+              <select
+                aria-label="Estado de fotografía"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                <option value="">Todos</option>
+                {Object.entries(statuses).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p>{filtered.length} espacios registrados</p>
+          <div className={styles.table}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Socio</th>
+                  <th>División</th>
+                  <th>Espacio</th>
+                  <th>Título</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((row) => (
+                  <tr key={row.id}>
+                    <td>{row.name}</td>
+                    <td>{row.division}</td>
+                    <td>{row.slot}</td>
+                    <td>{row.title || row.pendingTitle || "—"}</td>
+                    <td>{statuses[row.status]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!owner && (
+            <p>
+              Selecciona un socio para revisar sus cuatro espacios o subir una
+              fotografía en su nombre.
+            </p>
+          )}
+        </>
+      )}
+      {owner && (
+        <>
+          <p className="panel">
+            {owners
+              ? owners.find((item) => item.id === owner)?.name
+              : "Tu participación"}{" "}
+            · División {currentDivision ?? "asignada"}
+            {config
+              ? ` · ${config.theme} · ${config.category === "bw" ? "Blanco y negro" : "Color"}`
+              : ""}
+          </p>
+          <div className={styles.grid}>
+            {[1, 2, 3, 4].map((slot) => {
+              const entry = owned.find((row) => row.slot === slot);
+              return (
+                <PhotoSlot
+                  key={`${owner}-${slot}`}
+                  slot={slot}
+                  entry={entry}
+                  closed={closed}
+                  enabled={
+                    enabled &&
+                    (!owners ||
+                      Boolean(owners.find((item) => item.id === owner)?.active))
+                  }
+                  onRefresh={refresh}
+                  eventId={event.id}
+                  memberId={owner}
+                />
+              );
+            })}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

@@ -202,10 +202,12 @@ test("admin prepares and announces an event; members see themes and rescheduling
     await expect(member.locator("body")).not.toContainText(
       "Motivo interno no público",
     );
-    await expect(member.getByRole("form")).toHaveCount(0);
     await expect(
-      member.getByRole("button", { name: /subir|cargar/i }),
-    ).toHaveCount(0);
+      member.getByRole("heading", { name: "Mis fotografías", exact: true }),
+    ).toBeVisible();
+    await expect(
+      member.getByRole("button", { name: "Subir fotografía", exact: true }),
+    ).toHaveCount(4);
     await page.screenshot({
       path: testInfo.outputPath("admin-event-mobile.png"),
       fullPage: true,

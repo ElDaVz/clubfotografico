@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
-export function LoginForm() {
+export function LoginForm({ returnTo = "/mi-cuenta" }: { returnTo?: string }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export function LoginForm() {
           "No fue posible ingresar. Verifica tus datos o intenta más tarde.",
         );
       else {
-        router.replace("/mi-cuenta");
+        router.replace(returnTo);
         router.refresh();
       }
     } catch {
@@ -34,7 +34,7 @@ export function LoginForm() {
     }
   }
   return (
-    <form onSubmit={submit} className="stack">
+    <form method="post" onSubmit={submit} className="stack">
       <label>
         Usuario
         <input

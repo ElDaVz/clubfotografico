@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "./options";
+import { eventReturnPath } from "./return-path";
 import { resolveActor } from "./service";
 
 export async function currentActor() {
@@ -8,9 +9,14 @@ export async function currentActor() {
   return session?.claims ? resolveActor(session.claims) : null;
 }
 
-export async function requireActor() {
+export async function requireActor(returnTo?: string) {
   const actor = await currentActor();
-  if (!actor) redirect("/ingresar");
+  if (!actor)
+    redirect(
+      returnTo
+        ? `/ingresar?returnTo=${encodeURIComponent(eventReturnPath(returnTo))}`
+        : "/ingresar",
+    );
   return actor;
 }
 
