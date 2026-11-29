@@ -14,7 +14,7 @@ REQUIRED = (
 )
 EXCLUDED = {
     ".git", ".agents", ".aws", ".codex", "node_modules", ".next",
-    ".venv", "dist", "coverage",
+    ".venv", "dist", "coverage", "test-results", "playwright-report",
 }
 INLINE_LINK = re.compile(r"!?\[[^\]\n]*\]\(([^)\n]+)\)")
 
