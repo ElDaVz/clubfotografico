@@ -20,6 +20,10 @@ Status: capabilities, Spanish interface, curated-gallery visual reference, and m
 - **PUB-14:** Use alternating image/text rows for the monthly gallery, following the reference's Sobre nosotros layout: image left/details right, then details left/image right. On phones, stack each image above its details. Preserve the full photo composition rather than cropping it to fill a row. Keep the actual Sobre nosotros section separate.
 - **PUB-15:** Keep the previous published month visible until a newer month is published; do not select an unpublished event merely because the calendar month changes. Before the first publication, show an honest empty state without sample winners or entries.
 - **PUB-16:** Remove the reference's Participar en octubre button and equivalent month-specific participation buttons. Preserve the Foto del Mes banner, top three winners per division, club information, and contact section.
+- **PUB-17:** Redirect `/` to the public `/home` page. Public navigation links only to implemented pages and sections; administration remains reachable through the protected account flow. Preserve existing account and API URLs.
+- **PUB-18:** Apply the approved light palette and typography to login, activation, recovery, Mi cuenta, and member administration as well as the public page. Preserve account behavior, permissions, labels, validation, and status feedback. Provide responsive forms, tables, and long invitation links.
+- **PUB-19:** The public UI milestone implements the public shell and honest empty states before any photo-publication backend exists. No sample results, dormant gallery services, or fake submissions are needed. Implement actual alternating photo rows with real publication data in a later milestone. Keep Sobre nosotros factual; show a contact-channel-pending message until a real destination and handling are defined, without a nonfunctional submission form.
+- **PUB-20:** Bundle Cormorant Garamond, Outfit, and Fira Code locally with license notices; no runtime font or Tailwind CDN requests. Use text club identity until production logo assets are approved. Keep search-engine indexing disabled until launch readiness is decided. No database or API changes are part of this visual milestone.
 
 ## Approved visual reference
 
@@ -35,11 +39,11 @@ The supplied `galer_a_del_club_edici_n_curada.html` (originally in `/home/daniel
 
 Retain serif headings, clean body typography, generous spacing, subtle borders, and prominent photography. The reference uses Cormorant Garamond headings, Outfit body text, and Fira Code metadata. Maintain readable contrast when applying the palette, visible keyboard focus, and responsive navigation.
 
-Sample names, photos, dates, and club descriptions are illustrative; obtain approval before using them as production content. The external HTML is not a runtime dependency. This specification update does not implement the landing page or change private account screens.
+Sample names, photos, dates, and club descriptions are illustrative; obtain approval before using them as production content. The external HTML is not a runtime dependency. The public UI milestone implements PUB-17 through PUB-20; photo-publication capabilities remain planned.
 
 ## Remaining UI direction for discussion
 
-Propose responsive web experiences rather than native applications initially. Prioritize clear, large controls on the judging screen. Keep division, theme, round, and submission status visible. Support keyboard navigation and explicit loading/saving/error feedback. Detailed member, judge, and administrator layouts remain to be discussed.
+Propose responsive web experiences rather than native applications initially. Prioritize clear, large controls on the judging screen. Keep division, theme, round, and submission status visible. Support keyboard navigation and explicit loading/saving/error feedback. The existing account screens adopt the approved styling under PUB-18; new member-upload, judge, and event-administration layouts remain to be discussed.
 
 ## Acceptance scenarios
 
@@ -55,11 +59,14 @@ Propose responsive web experiences rather than native applications initially. Pr
 - Each entry has accurate title, photographer credit, division, photographic category, month, and applicable awards, without private scores or judge details.
 - The gallery and the separate Sobre nosotros section both appear. The Foto del Mes banner, top three winners in each division, and contact section remain present; no Participar en octubre or equivalent month-specific participation button appears.
 - An unpublished new month leaves the previous published month visible. Before any publication, the page displays an empty state instead of illustrative results.
+- Anonymous visitors opening `/` reach `/home` without a database dependency. Existing protected account and administrator routes retain their authorization behavior.
+- At desktop and phone widths, navigation is usable by keyboard, forms and long links remain within the viewport, and the public page makes no external font or CDN requests.
+- Before contact handling exists, the contact section clearly indicates its pending availability and does not pretend to accept email addresses.
 
 ## Open decisions
 
-- Production-quality logo assets and detailed member, judge, and administrator layouts. The public visual reference, palette, and alternating gallery layout above are approved.
-- Root URL behavior, browsing older monthly galleries, credit-name policy, consent/publication permissions, and copyright notices. Photographer credits and all accepted monthly entries are confirmed display requirements; publication permissions must be resolved before enabling publication.
+- Production-quality logo assets and new member-upload, judge, and event-administration layouts. The public visual reference, palette, and alternating gallery layout above are approved.
+- Browsing older monthly galleries, credit-name policy, consent/publication permissions, and copyright notices. Photographer credits and all accepted monthly entries are confirmed display requirements; publication permissions must be resolved before enabling publication.
 - Remaining member/admin access operations are tracked in IDN. Judge-code format, expiry, and individual identity binding remain open; a shared code alone must not conflate three judges' votes.
 - Optional judge comments and who may see them. Judge-facing anonymity is confirmed in JDG; treatment of identifying marks embedded in image pixels remains open.
 - Export format/content, contact delivery or inbox, spam controls, retention, and error handling. No contact message delivery is implemented or authorized by this specification work.
