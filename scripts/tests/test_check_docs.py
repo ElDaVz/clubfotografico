@@ -57,10 +57,12 @@ class DocumentationValidationTests(unittest.TestCase):
         self.write("specs/rules.md", "[Home](../README.md)\n\n## Rounds\n")
         self.assertIn("missing document title", "\n".join(self.check()))
 
-    def test_generated_dependency_docs_are_ignored(self):
-        (self.root / "node_modules").mkdir()
-        self.write("node_modules/README.md", "third-party text")
-        self.assertEqual([], self.check())
+    def test_generated_artifact_docs_are_ignored(self):
+        for directory in ("node_modules", "test-results", "playwright-report"):
+            with self.subTest(directory=directory):
+                (self.root / directory).mkdir()
+                self.write(f"{directory}/README.md", "generated or third-party text")
+                self.assertEqual([], self.check())
 
     def test_valid_duplicate_heading_anchors(self):
         self.write("README.md", "# Project\n\n[Rules](specs/rules.md#rounds-1)\n")
