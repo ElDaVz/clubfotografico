@@ -18,6 +18,7 @@ export default function AccountLayout({
             Volver a la galería <span aria-hidden="true">↗</span>
           </Link>
           <Link href="/mi-cuenta">Mi cuenta</Link>
+          <Link href="/eventos">Eventos</Link>
         </nav>
       </header>
       <main id="contenido" className="account-main container" tabIndex={-1}>

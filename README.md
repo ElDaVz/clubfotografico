@@ -4,7 +4,7 @@ A specification-driven platform for Club Fotográfico Quetzaltenango, Guatemala.
 
 ## Current implementation
 
-The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with a light editorial palette shared by the account screens. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Public profiles, photo uploads, competition operations, and hosting remain deferred.
+The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with a light editorial palette shared by the account screens. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Public profiles, photo uploads, judging, results publication, and hosting remain deferred.
 
 A resolved npm lockfile and passing CI are required before merging. No default administrator or real club records are seeded. See the verification limits below before treating this milestone as release-ready.
 
@@ -34,6 +34,12 @@ Once dependency resolution succeeds, commit the generated `package-lock.json`; s
 Sign in at `/ingresar`, then open `/admin/socios`. Register new members in C, or upload an approved UTF-8 CSV using the [template](templates/socios.csv). Export Numbers/Excel to CSV first. Preview the import and explicitly confirm it; duplicates or capacity violations reject the entire import.
 
 Create an activation invitation and share its link privately through WhatsApp. The member opens `/activar`, chooses a username/password, and signs in to `/mi-cuenta` to view their division. Recovery links use `/recuperar`; verify identity through the established WhatsApp conversation or in person before issuing one. New invitations replace old ones. Deactivation preserves history and invalidates access.
+
+## Monthly event workflow
+
+Apply the new migration with `npm run db:migrate`. Sign in as an administrator and use Administrar competencias from Mi cuenta, or open `/admin/eventos`. Prepare a January–November draft; the date defaults to the last Tuesday and all times use Guatemala time. Configure each division independently and save before announcing. Announcement locks the month, themes, and photographic categories.
+
+Members see announced competitions at `/eventos`. To change an announced schedule, provide a reason before the existing deadline; the replacement must be in the future. Members see a schedule-change notice, while reasons stay in the administrator audit record. Closed events cannot be reopened. Uploads, judging, cancellation, and public result publication are outside this milestone.
 
 ## Validation
 
@@ -71,4 +77,4 @@ The browser suite starts the production build on port 3000; stop the development
 
 Set `TRUST_PROXY=true` only behind a trusted reverse proxy that overwrites `X-Forwarded-For`. Otherwise source throttling deliberately uses one shared bucket. Deploy behind HTTPS, use a private database, and exclude request bodies, cookies, and credentials from infrastructure logs. No deployment or branch protection has been configured by these files.
 
-The production build, lint, TypeScript checking, formatting, nine domain unit tests, and nine documentation-validator tests have passed during implementation. All three public-page Chromium checks passed from the developer terminal, including desktop/phone navigation and anonymous account forms; their screenshots were reviewed. The restricted execution environment denies PostgreSQL connections and HTTP server binding, so live database/browser checks run from the developer terminal or CI. All eight PostgreSQL integration tests and all five Chromium workflows passed against a temporary database, including activation, login, logout, recovery, deactivation, and CSV import. The temporary database was removed after validation. The regenerated lockfile contains registry URLs and integrity hashes, and npm recognizes the pinned esbuild script approval. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; unit checks alone do not establish release readiness.
+The production build, lint, TypeScript, formatting, 13 domain unit tests, nine documentation-validator tests, 15 PostgreSQL integration tests, and eight Chromium workflows pass for this milestone. Database and browser suites used a temporary database that was removed afterward. Administrator phone and member event screenshots were reviewed. The resolved lockfile contains registry URLs and integrity hashes, and npm recognizes the pinned esbuild script approval. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; local checks alone do not establish remote branch protection or production readiness.
