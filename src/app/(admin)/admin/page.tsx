@@ -126,11 +126,13 @@ export default async function AdminOverview() {
           <p className="eyebrow">Próximamente</p>
           <h2 id="upcoming-features-title">El siguiente paso del club</h2>
           <p className="muted">
-            Inscripción de fotografías, evaluación y resumen de rondas, tablas y
-            puntos, y publicación de ganadores se incorporarán en próximas
-            etapas.
+            Evaluación y resumen de rondas, tablas y puntos, y publicación de
+            ganadores se incorporarán en próximas etapas.
           </p>
-          <p>Hoy puedes administrar socios y preparar las competencias.</p>
+          <p>
+            Hoy puedes administrar socios, preparar competencias y gestionar
+            fotografías privadas.
+          </p>
         </section>
       </div>
     </>

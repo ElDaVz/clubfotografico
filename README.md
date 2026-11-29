@@ -4,7 +4,7 @@ A specification-driven platform for Club Fotográfico Quetzaltenango, Guatemala.
 
 ## Current implementation
 
-The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with the approved cream/orange palette, interim club logo, full-width empty Foto del Mes banner, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Public profiles, photo uploads, judging, results publication, and hosting remain deferred.
+The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with the approved cream/orange palette, interim club logo, full-width empty Foto del Mes banner, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions now add four member slots, administrator assistance, original preservation, and background validation. Public profiles, judging, results publication, and hosting remain deferred.
 
 A resolved npm lockfile and passing CI are required before merging. No default administrator or real club records are seeded. See the verification limits below before treating this milestone as release-ready.
 
@@ -33,7 +33,7 @@ Once dependency resolution succeeds, commit the generated `package-lock.json`; s
 
 After signing in at `/ingresar`, choose Resumen general in Mi cuenta or open `/admin`. The overview shows real member/event totals, active members awaiting account activation, draft competitions, the next announced event, and recent administrative actions. Private audit metadata is never displayed. Socios combines name/username search with division, membership, and activation filters; Eventos combines year and status filters. These controls do not alter records.
 
-The sidebar links to working administrator sections. Uploads, rounds, points, and publication appear only in a small Próximamente summary until those features are implemented. No new migration is needed for the [working UI milestone](specs/publishing.md).
+The sidebar links to working administrator sections. Rounds, points, and publication appear only in a small Próximamente summary until those features are implemented. No new migration is needed for the [working UI milestone](specs/publishing.md).
 
 ## Member workflow
 
@@ -47,7 +47,7 @@ Apply the new migration with `npm run db:migrate`. Sign in as an administrator a
 
 On a saved draft, changing its date/time requires a private reason; theme/category-only edits do not. Eliminar borrador on the draft detail page requires explicit confirmation, preserves audit history, and frees that nominal month/year. Announced and closed events cannot be deleted.
 
-Members see announced competitions at `/eventos`. To change an announced schedule, provide a reason before the existing deadline; the replacement must be in the future. Members see a schedule-change notice, while reasons stay in the administrator audit record. Closed events cannot be reopened. Uploads, judging, cancellation, and public result publication are outside this milestone.
+Members see announced competitions at `/eventos`. To change an announced schedule, provide a reason before the existing deadline; the replacement must be in the future. Members see a schedule-change notice, while reasons stay in the administrator audit record. Closed events cannot be reopened. Private submissions are available as described below; judging, cancellation, and public result publication remain deferred.
 
 ## Validation
 
@@ -85,4 +85,23 @@ The browser suite starts the production build on port 3000; stop the development
 
 Set `TRUST_PROXY=true` only behind a trusted reverse proxy that overwrites `X-Forwarded-For`. Otherwise source throttling deliberately uses one shared bucket. Deploy behind HTTPS, use a private database, and exclude request bodies, cookies, and credentials from infrastructure logs. No deployment or branch protection has been configured by these files.
 
-The production build, lint, TypeScript, formatting, 17 unit tests, nine documentation-validator tests, 22 PostgreSQL integration tests, and 15 Chromium workflows pass for this milestone. Database and browser suites used a temporary database that was removed afterward. Administrator and public desktop/phone screenshots were reviewed; the browser suite also covers existing member and event workflows. The resolved lockfile contains registry URLs and integrity hashes, and npm recognizes the pinned esbuild script approval. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; local checks alone do not establish remote branch protection or production readiness.
+The production build, lint, TypeScript, formatting, 22 unit tests, nine documentation-validator tests, 32 PostgreSQL/storage integration tests, and 18 Chromium workflows pass for this milestone. Database and browser suites used a temporary database that was removed afterward. Administrator, public, and private submission desktop/phone screenshots were reviewed; the browser suite also covers existing member and event workflows. The resolved lockfile contains registry URLs and integrity hashes, and npm recognizes the pinned esbuild script approval. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; local checks alone do not establish remote branch protection or production readiness.
+
+## Private photo uploads (EVT-19–22, MED-08–11)
+
+The [media specification](specs/media.md) defines private originals and previews; judging and public publication are separate milestones. JPEG limits are 35 MB and 100 megapixels. Uploads open on announcement and close at the configured Guatemala start time. Members manage four slots under `/eventos/[id]`; administrators inspect and upload for active roster members under `/admin/eventos/[id]`.
+
+Add the `S3_*` keys from `.env.example` to your existing `.env`, preserving your database and authentication settings. Generate your own access key with `openssl rand -hex 16` and secret key with `openssl rand -hex 32`; paste their outputs into `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Do not share or commit them. For local storage, use `S3_ENDPOINT=http://127.0.0.1:8333`, `S3_REGION=us-east-1`, and `S3_BUCKET=club-private`.
+
+```sh
+docker compose --env-file .env -f compose.storage.yml up -d
+npm run db:migrate
+npm run media:check
+npm run media:worker
+```
+
+Run `npm run dev` in another terminal. The worker must remain running to validate photos and clean up files. It uses a PostgreSQL lock to permit only one image-processing job across worker processes, recovers interrupted jobs, and retries storage failures. Keep worker and application clocks synchronized; trusted completion is captured with the database clock after storage acknowledges the complete transfer. Abandoned transfers expire after 30–35 minutes. Cleanup waits three minutes to allow in-flight transfers to terminate. Original and preview access is private and bypasses public image caches. Replacement failures retain the previous accepted photo.
+
+The separate storage Compose file preserves the existing PostgreSQL configuration and exposes only S3 on loopback. Its named volume persists photos; do not remove it to troubleshoot an application error. This development configuration pins the Linux amd64 SeaweedFS image. Production R2 credentials, hosting, backups/restores, monitoring, and judging-image fidelity still require configuration and approval.
+
+Storage integration/browser tests require a separate bucket whose name ends in `-test`, in addition to an isolated `TEST_DATABASE_URL` ending in `_test`. Never point tests at member storage. CI starts a private test-only SeaweedFS instance and uses synthetic credentials. Tests delete only the objects they create; all PostgreSQL resets are restricted to test databases.
