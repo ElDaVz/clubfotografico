@@ -11,48 +11,22 @@ export default function HomePage() {
         className={styles.hero}
         aria-labelledby="home-title"
       >
-        <div className={`container ${styles.heroGrid}`}>
-          <div className={styles.heroCopy}>
-            <p className="eyebrow">Club Fotográfico Quetzaltenango</p>
-            <h1 id="home-title">
-              Una forma de ver.
-              <br />
-              <em>
-                Un lugar para
-                <br />
-                compartir.
-              </em>
-            </h1>
-            <p className={styles.introduction}>
-              La fotografía nos reúne en Quetzaltenango. Este es el espacio de
-              nuestras imágenes, nuestros encuentros y las miradas que hacen
-              comunidad.
-            </p>
-            <a className={styles.textLink} href="#sobre-nosotros">
-              Conoce al club <span aria-hidden="true">↗</span>
-            </a>
+        <div className={styles.heroBanner}>
+          <p className="eyebrow">
+            Club Fotográfico Quetzaltenango · Foto del Mes
+          </p>
+          <h1 id="home-title">
+            Una forma de ver. <em>Un lugar para compartir.</em>
+          </h1>
+          <div className={styles.emptyFrame}>
+            <span className={styles.frameLabel}>Una mirada por descubrir</span>
+            <span className={styles.frameLine} aria-hidden="true" />
+            <h2>La próxima imagen tendrá su lugar aquí.</h2>
+            <p>Aún no hay una Foto del Mes publicada.</p>
           </div>
-          <div className={styles.feature}>
-            <div className={styles.featureHeader}>
-              <span className="eyebrow">Foto del mes</span>
-              <span className={styles.edition}>Salón mensual</span>
-            </div>
-            <div className={styles.emptyFrame}>
-              <span className={styles.frameLabel}>
-                Una mirada por descubrir
-              </span>
-              <span className={styles.frameLine} aria-hidden="true" />
-              <h2>
-                La próxima imagen
-                <br />
-                tendrá su lugar aquí.
-              </h2>
-              <p>Aún no hay una Foto del Mes publicada.</p>
-            </div>
-            <p className={styles.featureCaption}>
-              Cada encuentro, una nueva mirada.
-            </p>
-          </div>
+          <p className={styles.featureCaption}>
+            Cada encuentro, una nueva mirada.
+          </p>
         </div>
         <div className={`container ${styles.heroFootnote}`}>
           <span>El último martes de cada mes</span>
@@ -61,14 +35,19 @@ export default function HomePage() {
       </section>
 
       <section
-        id="cuadro-honor"
+        id="ganadores-del-mes"
         className={`container ${styles.section}`}
         aria-labelledby="honor-title"
       >
+        <span
+          id="cuadro-honor"
+          className={styles.anchorAlias}
+          aria-hidden="true"
+        />
         <div className={styles.sectionHeading}>
           <div>
             <p className="eyebrow">El reconocimiento a una mirada</p>
-            <h2 id="honor-title">Cuadro de honor</h2>
+            <h2 id="honor-title">Ganadores del mes</h2>
           </div>
           <p>
             Los tres primeros lugares

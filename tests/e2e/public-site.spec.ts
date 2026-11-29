@@ -38,6 +38,13 @@ test("anonymous visitors reach the public home without sample results or fake co
   await expect(
     page.getByRole("link", { name: /socios|administrar/i }),
   ).toHaveCount(1);
+  await expect(page.locator("header .brand-logo image")).toHaveAttribute(
+    "href",
+    "/brand/logo-versions.png",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Ganadores del mes", exact: true }),
+  ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(externalRequests).toEqual([]);
 });
@@ -64,7 +71,7 @@ for (const width of [375, 1280]) {
     });
     for (const [section, anchor] of [
       ["Foto del mes", "foto-del-mes"],
-      ["Cuadro de honor", "cuadro-honor"],
+      ["Ganadores del mes", "ganadores-del-mes"],
       ["Galería del mes", "galeria"],
       ["Sobre nosotros", "sobre-nosotros"],
       ["Contacto", "contacto"],
@@ -122,6 +129,11 @@ for (const width of [375, 1280]) {
       await page.getByRole("link", { name: /volver a la galería/i }).click();
       await expect(page).toHaveURL(/\/home$/);
     }
+    await page.goto("/home#cuadro-honor");
+    await expect(page.locator("#cuadro-honor")).toBeAttached();
+    await expect(
+      page.getByRole("heading", { name: "Ganadores del mes", exact: true }),
+    ).toBeVisible();
     await page.goto("/mi-cuenta");
     await expect(page).toHaveURL(/\/ingresar$/);
     await page.goto("/admin/socios");

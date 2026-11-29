@@ -4,7 +4,7 @@ A specification-driven platform for Club Fotográfico Quetzaltenango, Guatemala.
 
 ## Current implementation
 
-The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with a light editorial palette shared by the account screens. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Public profiles, photo uploads, judging, results publication, and hosting remain deferred.
+The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with the approved cream/orange palette, interim club logo, full-width empty Foto del Mes banner, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Public profiles, photo uploads, judging, results publication, and hosting remain deferred.
 
 A resolved npm lockfile and passing CI are required before merging. No default administrator or real club records are seeded. See the verification limits below before treating this milestone as release-ready.
 
@@ -28,6 +28,12 @@ npm run dev
 ```
 
 Once dependency resolution succeeds, commit the generated `package-lock.json`; subsequent installations and CI use `npm ci`. Never create a placeholder lockfile. Administrative bootstrap reads passwords invisibly from the terminal. To recover an existing administrator, use `npm run admin:bootstrap -- --recover` from the trusted operator environment.
+
+## Administrator overview
+
+After signing in at `/ingresar`, choose Resumen general in Mi cuenta or open `/admin`. The overview shows real member/event totals, active members awaiting account activation, draft competitions, the next announced event, and recent administrative actions. Private audit metadata is never displayed. Socios combines name/username search with division, membership, and activation filters; Eventos combines year and status filters. These controls do not alter records.
+
+The sidebar links to working administrator sections. Uploads, rounds, points, and publication appear only in a small Próximamente summary until those features are implemented. No new migration is needed for the [working UI milestone](specs/publishing.md).
 
 ## Member workflow
 
@@ -77,4 +83,4 @@ The browser suite starts the production build on port 3000; stop the development
 
 Set `TRUST_PROXY=true` only behind a trusted reverse proxy that overwrites `X-Forwarded-For`. Otherwise source throttling deliberately uses one shared bucket. Deploy behind HTTPS, use a private database, and exclude request bodies, cookies, and credentials from infrastructure logs. No deployment or branch protection has been configured by these files.
 
-The production build, lint, TypeScript, formatting, 13 domain unit tests, nine documentation-validator tests, 15 PostgreSQL integration tests, and eight Chromium workflows pass for this milestone. Database and browser suites used a temporary database that was removed afterward. Administrator phone and member event screenshots were reviewed. The resolved lockfile contains registry URLs and integrity hashes, and npm recognizes the pinned esbuild script approval. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; local checks alone do not establish remote branch protection or production readiness.
+The production build, lint, TypeScript, formatting, 17 unit tests, nine documentation-validator tests, 17 PostgreSQL integration tests, and 11 Chromium workflows pass for this milestone. Database and browser suites used a temporary database that was removed afterward. Administrator and public desktop/phone screenshots were reviewed; the browser suite also covers existing member and event workflows. The resolved lockfile contains registry URLs and integrity hashes, and npm recognizes the pinned esbuild script approval. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; local checks alone do not establish remote branch protection or production readiness.
