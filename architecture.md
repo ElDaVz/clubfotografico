@@ -16,6 +16,7 @@ Pin supported package versions and the Node runtime when scaffolding. Commit the
 
 | Module | Owns |
 | --- | --- |
+| Authentication | Credentials, activation invitations, sessions, account recovery |
 | Membership | Members, roles, division assignments, season changes |
 | Competitions | Seasons, monthly events, themes, entries, deadlines |
 | Judging | Judge access, sessions, rounds, votes, advancement, tie rounds |
@@ -25,6 +26,14 @@ Pin supported package versions and the Node runtime when scaffolding. Commit the
 | Publishing | Approved public results, landing page content, contact flow |
 
 The proposed source root is `src/`: `app/` handles routes and delivery, `modules/` contains modules, and `shared/` holds genuinely shared infrastructure. This layout is planned, not existing code. Modules expose explicit application services; one module must not mutate another module's tables directly.
+
+## Identity and membership
+
+Use private username/password accounts with one-time activation invitations manually shared through WhatsApp, as defined in [identity and account access](specs/identity.md). Email is not mandatory; recovery is administrator-assisted. Permanent member access codes are superseded. A shared monthly event link routes members into their authenticated submission flow; it does not authenticate them.
+
+Keep the stable roster member identity separate from credentials and optional future public profiles. Members may be registered before activating accounts. Changing login details must not reassign submissions or rewrite results. Authentication establishes the actor; membership and competition services establish eligibility and ownership. Administrators may submit on a member's behalf, recording both identities and enforcing the same limits and cutoff.
+
+Initially populate the roster from an approved spreadsheet import, then maintain it through administration in PostgreSQL. The supplied CSV, Numbers workbook, and JSON backup are examples for understanding, not authoritative migration data. Do not import them as production history or fixtures by default. Public profile features are deferred.
 
 ## Data and consistency
 

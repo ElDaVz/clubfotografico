@@ -1,6 +1,6 @@
 # Judging and Round Ranking
 
-Status: confirmed ranking model; operational details pending. See the [index](README.md), [competitions](competitions.md), and [standings](standings.md).
+Status: ranking, anonymous presentation, and score revision rules confirmed; operational details pending. See the [index](README.md), [competitions](competitions.md), and [standings](standings.md).
 
 ## Scores and rounds
 
@@ -17,6 +17,12 @@ Status: confirmed ranking model; operational details pending. See the [index](RE
 - **JDG-08:** Tie rounds resolve only the relevant tied group or boundary; they must not promote those photos above otherwise higher-ranked photos merely because they played an extra round.
 - **JDG-09:** Store raw scores, assigned judges, round participants, advancement decisions, tie resolution, and administrator actions. The same recorded inputs and rule version must reproduce the same results. Do not use random ordering, upload times, or database IDs as hidden sporting tiebreakers.
 
+## Anonymous presentation and score revisions
+
+- **JDG-10:** Judges see an anonymous entry ID and the photo, not the photographer's identity. Do not expose member names, original filenames, or identifying metadata through judge-facing screens, responses, or media delivery. Keep the submitted original private and separately preserved under [MED](media.md). Decisions about photographer-identifying content embedded in the image itself remain open.
+- **JDG-11:** Save each score individually with visible confirmation only after server acknowledgment. Judges may revise their own scores while the round is open. Record audited revisions rather than erasing history; the latest accepted score is the current score, not an additional vote. Judges still see only their own scores as required by JDG-05.
+- **JDG-12:** Enforce score authorization and round closure on the server. Once a round closes, reject new or revised scores even from a stale screen. Serialize score changes and closure so the finalized results consistently reflect accepted votes. Reopening or correcting a closed round requires a separately approved procedure.
+
 ## Acceptance scenarios
 
 - Five photos score 30, 29, 28, 27, and 26; two advance. The eliminated photos place third, fourth, and fifth. Fresh finalist totals of 18 and 24 make the original second photo the winner.
@@ -24,11 +30,15 @@ Status: confirmed ranking model; operational details pending. See the [index](RE
 - A tie at an advancement cutoff blocks advancement until a tie round resolves the boundary.
 - A tie between third and fourth requires resolution because different league points are awarded.
 - Incomplete voting prevents closure; duplicate vote requests cannot create duplicate judge/photo/round records.
+- A judge-facing response and photo delivery reveal neither photographer names nor original filenames or identifying metadata, even when those exist in the administrator's source data.
+- A judge changing a score from 6 to 8 during an open round leaves one current score of 8 and an audit trail of both accepted values; totals use 8 once.
+- A failed or unacknowledged score save does not display success. Another judge cannot change that score through a forged request.
+- A score revision arriving after closure is rejected without changing finalized totals; concurrent revision and closure cannot produce contradictory results.
 
 ## Open decisions
 
-- Whether votes can be edited before closure, when they lock, and how corrections work afterward.
+- Corrections and reopening after closure, retry/conflict UX, and how paused states affect voting. Open-round editing and closed-round locking are confirmed.
 - Judge-code expiration, individual judge identification, lost connections, replacement judges, and abstentions/conflicts of interest.
-- Optional comments, anonymity, photo presentation order, score submission UX, and which results judges see after closing.
+- Optional comments, photographer-identifying marks within photo pixels, presentation order, remaining scoring interactions, and which results judges see after closing. Anonymous judge-facing data and individual acknowledged saves are confirmed.
 - Exact pause/resume/stop states. Stopping requires a clear warning and two explicit confirmation actions; specify whether an irreversible stop differs from a reversible pause before implementation.
 - How to handle no-elimination rounds and validate advance counts; annual and monthly champion judging procedures are not yet confirmed to use this same round system.

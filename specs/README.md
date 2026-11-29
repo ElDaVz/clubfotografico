@@ -15,6 +15,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 
 | Document | Requirement prefix | Coverage |
 | --- | --- | --- |
+| [Identity and account access](identity.md) | IDN | Private accounts, activation, recovery, access boundaries |
 | [Membership](membership.md) | MEM | Divisions and season movement |
 | [Competitions](competitions.md) | EVT | Monthly schedule, themes, submissions |
 | [Judging](judging.md) | JDG | Scores, rounds, advancement, placements, ties |
@@ -26,8 +27,8 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 
 ## Implementation order
 
-Foundation documentation and documentation CI come first. Next resolve identity/access, judging operations, image fidelity, and UI decisions, then scaffold the application with real build, lint, type, and test checks. Implement membership and event entry before judging; implement standings and annual awards against the approved judging contract. Enable public publication only after result finalization is defined.
+Foundation documentation and documentation CI come first. Private member accounts and administrator-maintained membership are confirmed; resolve remaining authentication operations, judging operations, image fidelity, and UI details before scaffolding dependent features. Add real build, lint, type, and test checks with the application. Implement membership and event entry before judging; implement standings and annual awards against the approved judging contract. Enable public publication only after result finalization is defined.
 
 ## Open decision ownership
 
-The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. UI direction must be discussed before building the visual experience.
+The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. Spanish and the existing logo's black, amber/orange, and light-gray brand direction are confirmed; detailed UI designs must still be discussed before building the visual experience.
