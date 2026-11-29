@@ -3,6 +3,7 @@ import { currentActor } from "../../../../modules/authentication/session";
 import { issueInvitation } from "../../../../modules/authentication/service";
 import {
   createMember,
+  changeMemberDivision,
   importMembers,
   previewImport,
   updateMember,
@@ -21,6 +22,14 @@ export async function POST(request: Request) {
     switch (body.action) {
       case "create":
         result = await createMember(actor, body.name);
+        break;
+      case "change-division":
+        result = await changeMemberDivision(actor, {
+          id: body.id,
+          previousDivision: body.previousDivision,
+          division: body.division,
+          reason: body.reason,
+        });
         break;
       case "update":
         result = await updateMember(actor, {

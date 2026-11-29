@@ -23,6 +23,8 @@ Status: confirmed core rules, roster management, and audited manual division cha
 - An imported member can activate an account later without duplicating their roster record or changing their historical results.
 - Administrator roster changes affect current eligibility while preserving completed competition records.
 
+- MEM-08 validation covers active capacity limits and concurrent requests, stale/invalid/unauthorized changes, inactive-member assignments/reactivation, audit attribution, immediate account division reads, unchanged event snapshots, and desktop/phone administration.
+
 ## Open decisions
 
 - The authoritative production roster source and reconciliation of real ambiguous identities; initial CSV format and rejection rules are defined in [ONB](onboarding.md).
@@ -30,5 +32,3 @@ Status: confirmed core rules, roster management, and audited manual division cha
 - Vacancies, withdrawals, inactive members, eligibility minimums, and whether an administrator may exceed a capacity.
 - Tied season standings at promotion/relegation boundaries and the policy for manual exceptions.
 - How exceptional mid-season division changes should affect league totals; manual roster changes are approved under MEM-08 and do not recalculate points.
-
-- MEM-08 validation covers active capacity limits and concurrent requests, stale/invalid/unauthorized changes, inactive-member assignments/reactivation, audit attribution, immediate account division reads, unchanged event snapshots, and desktop/phone administration.

@@ -4,6 +4,7 @@ import { database } from "./db";
 import { audit } from "./db/schema";
 
 const activityLabels: Record<string, string> = {
+  "member.division_changed": "División de socio actualizada",
   "member.created": "Socio registrado",
   "member.updated": "Datos de socio actualizados",
   "member.imported": "Socio importado al padrón",
