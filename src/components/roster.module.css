@@ -5,8 +5,11 @@
   min-width: 0;
 }
 .member {
-  border-bottom: 1px solid var(--line);
-  padding: 1rem 0;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 1rem;
+  margin-top: 0.75rem;
+  background: var(--bg);
   overflow-wrap: anywhere;
 }
 .member summary {

@@ -1,17 +1,15 @@
-import { redirect } from "next/navigation";
-import { requireActor } from "../../../../modules/authentication/session";
+import { requireAdmin } from "../../../../modules/authentication/session";
 import { listEvents } from "../../../../modules/competitions/service";
 import {
   lastTuesday,
   localStart,
 } from "../../../../modules/competitions/rules";
-import { EventList } from "../../../../components/event-summary";
+import { AdminEventList } from "../../../../components/admin-event-list";
 import { EventForm } from "../../../../components/event-form";
 
 export const dynamic = "force-dynamic";
 export default async function AdminEvents() {
-  const actor = await requireActor();
-  if (actor.role !== "admin") redirect("/mi-cuenta");
+  const actor = await requireAdmin();
   const today = localStart(new Date()).slice(0, 10);
   let year = Number(today.slice(0, 4));
   let month = Number(today.slice(5, 7));
@@ -33,8 +31,10 @@ export default async function AdminEvents() {
         Prepara el calendario, configura las cuatro divisiones y anuncia cada
         encuentro cuando esté listo.
       </p>
-      <EventList events={await listEvents(actor, true)} administration />
-      <EventForm defaultYear={year} defaultMonth={month} />
+      <AdminEventList events={await listEvents(actor, true)} />
+      <section id="crear-evento">
+        <EventForm defaultYear={year} defaultMonth={month} />
+      </section>
     </>
   );
 }

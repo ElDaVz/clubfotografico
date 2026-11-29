@@ -8,6 +8,7 @@
   border: 1px solid var(--line);
   background: var(--panel);
   padding: 1.25rem;
+  border-radius: 0.8rem;
   min-width: 0;
 }
 .eventLink {
@@ -35,6 +36,7 @@
 .badge {
   display: inline-block;
   border: 1px solid #d6c4a5;
+  border-radius: 2rem;
   color: var(--accent-ink);
   background: #fffbeb;
   padding: 0.25rem 0.6rem;
@@ -82,4 +84,15 @@
   .divisionGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.badge[data-status="announced"] {
+  background: #dcecdc;
+  color: #20522d;
+  border-color: #b3cfb5;
+}
+.badge[data-status="closed"] {
+  background: #e3eaf1;
+  color: #284b69;
+  border-color: #bdcbd9;
 }

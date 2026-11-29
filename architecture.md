@@ -1,6 +1,6 @@
 # Architecture
 
-Status: accepted technical direction; implementation pending. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
+Status: modular foundation, onboarding, and monthly event management implemented; remaining competition modules planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
 
 ## Technical decisions
 
