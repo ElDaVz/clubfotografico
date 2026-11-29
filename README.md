@@ -1,25 +1,64 @@
 # Club Fotográfico Quetzaltenango
 
-A planned platform for Club Fotográfico Quetzaltenango, Guatemala: monthly photography competitions, mobile judging, division standings, annual awards, and a public winners gallery.
+A specification-driven platform for Club Fotográfico Quetzaltenango, Guatemala. Start with the [architecture](architecture.md), [specification index](specs/README.md), and [contributor guide](AGENTS.md).
 
-## Current state
+## Current implementation
 
-This repository contains the specification-driven foundation and documentation CI. The application, authentication, hosting, and production deployment are not implemented.
+The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. Public profiles, photo uploads, competition operations, and hosting remain deferred.
 
-Start with the [contributor guide](AGENTS.md), [architecture](architecture.md), and [specification index](specs/README.md). Confirmed requirements and open decisions are separated inside each specification.
+A resolved npm lockfile and passing CI are required before merging. No default administrator or real club records are seeded. See the verification limits below before treating this milestone as release-ready.
 
-## Local validation
+## Local setup
 
-Python 3.11 or newer and Git are sufficient for the current checks. No third-party Python dependencies are required.
+Use Node 26 (`.nvmrc`), npm, Python 3.11+, and PostgreSQL 18. Docker Compose is provided, or supply a development `DATABASE_URL`.
+
+```sh
+cp .env.example .env
+openssl rand -base64 32
+```
+
+Put the generated value in `.env` as `NEXTAUTH_SECRET`. Keep it private. Set `NEXTAUTH_URL` to the exact browser origin. Local PostgreSQL credentials in Compose are development-only.
+
+```sh
+docker compose up -d
+npm install
+npm run db:migrate
+npm run admin:bootstrap
+npm run dev
+```
+
+Once dependency resolution succeeds, commit the generated `package-lock.json`; subsequent installations and CI use `npm ci`. Never create a placeholder lockfile. Administrative bootstrap reads passwords invisibly from the terminal. To recover an existing administrator, use `npm run admin:bootstrap -- --recover` from the trusted operator environment.
+
+## Member workflow
+
+Sign in at `/ingresar`, then open `/admin/socios`. Register new members in C, or upload an approved UTF-8 CSV using the [template](templates/socios.csv). Export Numbers/Excel to CSV first. Preview the import and explicitly confirm it; duplicates or capacity violations reject the entire import.
+
+Create an activation invitation and share its link privately through WhatsApp. The member opens `/activar`, chooses a username/password, and signs in to `/mi-cuenta` to view their division. Recovery links use `/recuperar`; verify identity through the established WhatsApp conversation or in person before issuing one. New invitations replace old ones. Deactivation preserves history and invalidates access.
+
+## Validation
 
 ```sh
 python3 scripts/check_docs.py
 python3 -m unittest discover -s scripts/tests -v
-git diff --check
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
-Application setup and commands will be added with the application scaffold. Do not treat passing documentation checks as evidence that application or deployment behavior has been tested.
+For integration/browser tests, create a separate empty database whose name ends in `_test`. The test harness truncates its tables. It refuses to run without an explicit `TEST_DATABASE_URL` ending in `_test`; never point it at real data.
 
-## Collaboration
+```sh
+docker compose exec postgres createdb -U club clubfotografico_test
+TEST_DATABASE_URL=postgresql://club:club@localhost:5432/clubfotografico_test npm run test:integration
+TEST_DATABASE_URL=postgresql://club:club@localhost:5432/clubfotografico_test npm run test:e2e
+```
 
-The intended remote is `https://github.com/ElDaVz/clubfotografico.git`. Foundation work starts on `main`, in single-task commits. Subsequent features use branches and pull requests under the [delivery rules](specs/delivery.md).
+The browser suite starts the production build on port 3000; stop the development server first. PostgreSQL tests apply the actual Drizzle SQL migrations and exercise concurrent operations. CI requires all checks through the `Required checks` job; that job must be configured as required in GitHub branch protection separately.
+
+## Configuration and verification limits
+
+Set `TRUST_PROXY=true` only behind a trusted reverse proxy that overwrites `X-Forwarded-For`. Otherwise source throttling deliberately uses one shared bucket. Deploy behind HTTPS, use a private database, and exclude request bodies, cookies, and credentials from infrastructure logs. No deployment or branch protection has been configured by these files.
+
+The production build, lint, TypeScript checking, formatting, nine domain unit tests, and nine documentation-validator tests have passed during implementation. The restricted execution environment denies PostgreSQL connections and HTTP server binding, so live PostgreSQL/browser validation must run in CI or an unrestricted development environment. The current lockfile still needs regeneration from registry metadata: installed packages were reused without resolved URLs or integrity hashes, leaving the pinned esbuild script approval pending. Recheck a clean installation after replacing it. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; unit checks alone do not establish release readiness.

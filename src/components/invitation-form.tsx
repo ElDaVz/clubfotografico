@@ -1,0 +1,110 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { post } from "./api";
+
+export function InvitationForm({
+  purpose,
+}: {
+  purpose: "activation" | "recovery";
+}) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password"));
+    if (password !== form.get("confirmation")) {
+      setMessage("Las contraseñas no coinciden.");
+      setBusy(false);
+      return;
+    }
+    try {
+      await post("/api/invitaciones", {
+        purpose,
+        token: window.location.hash.slice(1),
+        username: form.get("username"),
+        password,
+      });
+      window.history.replaceState(null, "", window.location.pathname);
+      setDone(true);
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "No fue posible guardar.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (done)
+    return (
+      <div role="status">
+        <p>
+          {purpose === "activation"
+            ? "Cuenta activada."
+            : "Contraseña actualizada."}
+        </p>
+        <Link href="/ingresar">Ingresar a mi cuenta</Link>
+      </div>
+    );
+  return (
+    <form onSubmit={submit} className="stack">
+      {purpose === "activation" && (
+        <label>
+          Usuario
+          <input
+            name="username"
+            required
+            minLength={3}
+            maxLength={32}
+            pattern="[A-Za-z0-9_.\-]+"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+          <small>
+            Entre 3 y 32 letras, números, puntos, guiones o guiones bajos.
+          </small>
+        </label>
+      )}
+      <label>
+        Contraseña
+        <input
+          name="password"
+          type="password"
+          required
+          minLength={15}
+          maxLength={256}
+          autoComplete="new-password"
+        />
+        <small>Entre 15 y 128 caracteres. Puedes usar una frase.</small>
+      </label>
+      <label>
+        Confirmar contraseña
+        <input
+          name="confirmation"
+          type="password"
+          required
+          maxLength={256}
+          autoComplete="new-password"
+        />
+      </label>
+      <button disabled={busy}>
+        {busy
+          ? "Guardando…"
+          : purpose === "activation"
+            ? "Activar cuenta"
+            : "Guardar contraseña"}
+      </button>
+      <p role="alert">{message}</p>
+      <p className="muted">
+        Si la invitación venció, solicita una nueva al administrador. Abrirla no
+        la consume.
+      </p>
+    </form>
+  );
+}

@@ -1,0 +1,27 @@
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem;
+}
+.member {
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.member summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+.member form {
+  margin-top: 1rem;
+  max-width: 36rem;
+}
+.preview {
+  overflow: auto;
+  max-height: 20rem;
+}
+.invitation {
+  border: 1px solid var(--accent);
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+}

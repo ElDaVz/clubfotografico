@@ -8,7 +8,7 @@ Status: accepted technical direction; implementation pending. See the [specifica
 - PostgreSQL for relational data, transactions, constraints, and audit records; Drizzle for typed access and versioned SQL migrations.
 - S3-compatible object storage for JPEG files and derivatives, initially Cloudflare R2 Standard. Store object keys and metadata in PostgreSQL, not image binaries or expiring signed URLs.
 - Sharp for controlled image processing. Preserve submissions separately from public derivatives; judging resolution and color handling require approval before implementation.
-- One modular application initially. Hosting, authentication library/provider, application test tooling, and deployment infrastructure remain undecided.
+- One modular application initially. The [onboarding milestone](specs/onboarding.md) selects NextAuth.js v4 Credentials, Vitest, and Playwright for the first slice. Hosting and deployment infrastructure remain undecided.
 
 Pin supported package versions and the Node runtime when scaffolding. Commit the package lockfile; do not depend on floating latest versions.
 
@@ -25,7 +25,9 @@ Pin supported package versions and the Node runtime when scaffolding. Commit the
 | Media | Upload lifecycle, metadata, private files, public derivatives |
 | Publishing | Approved public results, landing page content, contact flow |
 
-The proposed source root is `src/`: `app/` handles routes and delivery, `modules/` contains modules, and `shared/` holds genuinely shared infrastructure. This layout is planned, not existing code. Modules expose explicit application services; one module must not mutate another module's tables directly.
+The source root is `src/`: `app/` handles routes and delivery, `modules/` contains implemented authentication and membership services, and `shared/` holds database/audit infrastructure. The remaining modules are planned rather than scaffolded. Modules expose explicit application services; one module must not mutate another module's tables directly.
+
+The first-slice credential adapter uses NextAuth.js v4 Credentials with encrypted JWT cookies. Protected operations reload account and membership status and compare credential versions, rather than trusting role claims in a cookie. PostgreSQL transactions serialize identity/roster writes using a transaction-scoped advisory lock, keeping invitation redemption, deactivation, and capacity checks consistent. Password hashing happens before acquiring that lock. This simple write boundary can be narrowed later if measured demand justifies it.
 
 ## Identity and membership
 
