@@ -1,6 +1,6 @@
 # Membership and Divisions
 
-Status: confirmed core rules and roster management; exceptions pending. See the [index](README.md), [identity and account access](identity.md), [standings](standings.md), and [architecture](../architecture.md).
+Status: confirmed core rules, roster management, and audited manual division changes; standings treatment remains pending. See the [index](README.md), [identity and account access](identity.md), [standings](standings.md), and [architecture](../architecture.md).
 
 ## Confirmed requirements
 
@@ -11,6 +11,8 @@ Status: confirmed core rules and roster management; exceptions pending. See the 
 - **MEM-05:** Initially populate the roster from the club's approved spreadsheet, then let administrators maintain membership in PostgreSQL. The spreadsheet is an import source, not a second live database. Adding or deactivating members updates current eligibility without deleting competition history.
 - **MEM-06:** The supplied CSV, Numbers workbook, and JSON backup are examples for understanding the workflow, not authoritative migration sources. Any production roster import requires an approved source and reconciliation; do not seed real history from these examples.
 - **MEM-07:** Private accounts and activation follow IDN. Roster identities persist before account activation and after access is deactivated. Public member profiles remain deferred.
+
+- **MEM-08:** Administrators may manually change a roster member's current division through `/admin/socios`, including exceptional mid-season corrections. Use a separate division-change form with the reviewed previous division, a valid destination and a required nonblank reason of at most 500 characters. Check authorization under the existing identity transaction, reject stale division assignments, and enforce active capacities Master 3, A 8, B 10. Inactive members do not consume capacity; reactivation remains capacity checked. Members cannot change their own division. Record actor, time, owner, old/new division and reason in append-only audit history. Existing event-entry division snapshots, results and points are unchanged; future first reservations use the updated roster division. The UI explains this distinction. No new migration or automatic season transition is introduced.
 
 ## Acceptance scenarios
 
@@ -27,4 +29,6 @@ Status: confirmed core rules and roster management; exceptions pending. See the 
 - Future administrator role granularity beyond the initial member/admin distinction in ONB.
 - Vacancies, withdrawals, inactive members, eligibility minimums, and whether an administrator may exceed a capacity.
 - Tied season standings at promotion/relegation boundaries and the policy for manual exceptions.
-- Whether membership may change divisions mid-season in exceptional circumstances and how such changes affect league totals.
+- How exceptional mid-season division changes should affect league totals; manual roster changes are approved under MEM-08 and do not recalculate points.
+
+- MEM-08 validation covers active capacity limits and concurrent requests, stale/invalid/unauthorized changes, inactive-member assignments/reactivation, audit attribution, immediate account division reads, unchanged event snapshots, and desktop/phone administration.
