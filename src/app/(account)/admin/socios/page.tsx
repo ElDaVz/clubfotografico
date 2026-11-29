@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { requireActor } from "../../../modules/authentication/session";
-import { listMembers } from "../../../modules/membership/service";
-import { Roster } from "../../../components/roster";
-import { Logout } from "../../../components/logout";
+import { requireActor } from "../../../../modules/authentication/session";
+import { listMembers } from "../../../../modules/membership/service";
+import { Roster } from "../../../../components/roster";
+import { Logout } from "../../../../components/logout";
 
 export const dynamic = "force-dynamic";
 export default async function MembersPage() {

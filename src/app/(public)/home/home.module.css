@@ -1,0 +1,339 @@
+.hero {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 0;
+}
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(3rem, 7vw, 6rem);
+  align-items: center;
+}
+.heroCopy {
+  position: relative;
+  padding-left: 1.6rem;
+  border-left: 3px solid var(--accent);
+}
+.heroCopy h1 {
+  font-size: clamp(3.2rem, 5.8vw, 5.8rem);
+  line-height: 0.98;
+  margin-block: 1.5rem;
+  font-weight: 500;
+}
+.heroCopy h1 em {
+  font-weight: 400;
+}
+.introduction {
+  max-width: 25rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin-bottom: 1.8rem;
+}
+.textLink {
+  display: inline-flex;
+  gap: 2rem;
+  align-items: center;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding-block: 0.4rem;
+  text-decoration-color: var(--accent);
+}
+.textLink span {
+  color: var(--accent-ink);
+  font-size: 1rem;
+}
+.feature {
+  transform: rotate(1deg);
+  background: #fff;
+  border: 1px solid #ddd9d1;
+  padding: 1.25rem;
+}
+.featureHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.featureHeader :global(.eyebrow) {
+  margin: 0;
+}
+.edition {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.55rem;
+  color: var(--muted);
+  text-align: right;
+}
+.emptyFrame {
+  background: #eeece6;
+  min-height: 25rem;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid #e3dfd6;
+}
+.frameLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.frameLine {
+  height: 3rem;
+  width: 1px;
+  background: #bdb7aa;
+  margin-block: 2rem;
+}
+.emptyFrame h2 {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 500;
+}
+.emptyFrame p {
+  max-width: 16rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin: 0;
+}
+.featureCaption {
+  font-family: var(--font-heading), Georgia, serif;
+  font-size: 1rem;
+  font-style: italic;
+  margin: 0.9rem 0 0;
+  text-align: center;
+}
+.heroFootnote {
+  border-top: 1px solid #dcd8cf;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding-block: 1rem;
+  color: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.section {
+  padding-block: clamp(3rem, 7vw, 6rem);
+}
+.sectionHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.5rem;
+  margin-bottom: 2rem;
+}
+.sectionHeading h2 {
+  font-size: clamp(2.5rem, 4vw, 3.8rem);
+  margin-bottom: 0;
+  font-weight: 500;
+}
+.sectionHeading :global(.eyebrow) {
+  margin-bottom: 0.5rem;
+}
+.sectionHeading > p {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 0;
+}
+.divisions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.division {
+  border: 1px solid var(--line);
+  padding: 1.5rem;
+}
+.divisionLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.divisionLabel > span {
+  font-family: var(--font-mono), monospace;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.6rem;
+}
+.divisionLabel h3 {
+  margin: 0;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 500;
+}
+.division > p {
+  font-size: 0.8rem;
+  color: var(--muted);
+  min-height: 5rem;
+}
+.pending {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.55rem;
+  color: var(--accent-ink);
+  line-height: 1.8;
+  display: inline-block;
+}
+.gallery {
+  background: var(--panel);
+  border-block: 1px solid var(--line);
+}
+.galleryEmpty {
+  padding: 2rem 1rem;
+  text-align: center;
+  max-width: 34rem;
+  margin: auto;
+}
+.emptyMarker {
+  font-family: var(--font-heading), Georgia, serif;
+  color: #a8a29a;
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 1.5rem;
+}
+.galleryEmpty h3 {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 500;
+  margin: 0 0 1rem;
+}
+.galleryEmpty p {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+.about {
+  padding-block: clamp(3rem, 8vw, 7rem);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5rem;
+  align-items: center;
+}
+.aboutHeading h2 {
+  font-size: clamp(2.75rem, 4.5vw, 4.5rem);
+  font-weight: 500;
+}
+.aboutHeading em {
+  font-weight: 400;
+}
+.aboutLocation {
+  display: block;
+  border-left: 2px solid var(--accent);
+  padding-left: 0.75rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  margin-top: 2rem;
+}
+.aboutCopy {
+  max-width: 30rem;
+}
+.aboutCopy > p:first-child {
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.aboutCopy > p + p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-block: 1.5rem;
+}
+.contact {
+  background: #f3f0e9;
+  border-top: 1px solid #e6e0d4;
+  text-align: center;
+}
+.contactContent {
+  padding-block: clamp(3.5rem, 7vw, 6rem);
+}
+.contactContent h2 {
+  font-size: clamp(2.5rem, 4.6vw, 4.5rem);
+  font-weight: 500;
+}
+.contactContent h2 em {
+  font-weight: 400;
+}
+.contactContent > p:not(:global(.eyebrow)) {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-block: 1.5rem;
+}
+.contactNote {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.6rem;
+  color: var(--accent-ink);
+}
+@media (max-width: 65rem) {
+  .divisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .division > p {
+    min-height: 0;
+  }
+}
+@media (max-width: 48rem) {
+  .heroGrid {
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+  .heroCopy h1 {
+    font-size: clamp(3.2rem, 10vw, 5rem);
+  }
+  .feature {
+    transform: none;
+  }
+  .emptyFrame {
+    min-height: 20rem;
+  }
+  .about {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .aboutCopy {
+    max-width: none;
+  }
+}
+@media (max-width: 35rem) {
+  .heroCopy {
+    padding-left: 1rem;
+  }
+  .heroCopy :global(.eyebrow) {
+    font-size: 0.55rem;
+  }
+  .heroFootnote {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .sectionHeading {
+    flex-direction: column;
+    align-items: start;
+  }
+  .divisions {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .division {
+    padding: 1.25rem;
+  }
+  .divisionLabel {
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+  }
+  .emptyFrame {
+    padding: 1.5rem 1rem;
+  }
+  .feature {
+    padding: 0.85rem;
+  }
+}

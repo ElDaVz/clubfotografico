@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { requireActor } from "../../modules/authentication/session";
-import { Logout } from "../../components/logout";
+import { requireActor } from "../../../modules/authentication/session";
+import { Logout } from "../../../components/logout";
 
 export const dynamic = "force-dynamic";
 export default async function AccountPage() {

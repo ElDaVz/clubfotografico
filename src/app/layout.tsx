@@ -1,12 +1,34 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import localFont from "next/font/local";
 import "./globals.css";
+
+const heading = localFont({
+  src: "../../public/fonts/CormorantGaramond.ttf",
+  variable: "--font-heading",
+  weight: "300 700",
+  display: "swap",
+});
+const body = localFont({
+  src: "../../public/fonts/Outfit.ttf",
+  variable: "--font-body",
+  weight: "100 900",
+  display: "swap",
+});
+const mono = localFont({
+  src: "../../public/fonts/FiraCode.ttf",
+  variable: "--font-mono",
+  weight: "300 700",
+  display: "swap",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: {
     default: "Club Fotográfico Quetzaltenango",
     template: "%s · Club Fotográfico",
   },
+  description:
+    "Fotografía, comunidad y encuentros mensuales en Quetzaltenango, Guatemala.",
   robots: { index: false, follow: false },
 };
 
@@ -14,22 +36,15 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es">
+    <html
+      lang="es"
+      className={`${heading.variable} ${body.variable} ${mono.variable}`}
+    >
       <body>
         <a className="skip" href="#contenido">
           Ir al contenido
         </a>
-        <header>
-          <Link href="/mi-cuenta" className="brand">
-            <span aria-hidden="true">[</span>
-            <span>
-              Club Fotográfico<small>Quetzaltenango · Guatemala</small>
-            </span>
-            <span aria-hidden="true">]</span>
-          </Link>
-        </header>
-        <main id="contenido">{children}</main>
-        <footer>Club Fotográfico Quetzaltenango · Área de socios</footer>
+        {children}
       </body>
     </html>
   );
