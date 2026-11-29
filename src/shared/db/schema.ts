@@ -2,6 +2,7 @@ import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export * from "../../modules/authentication/schema";
 export * from "../../modules/membership/schema";
+export * from "../../modules/competitions/schema";
 
 export const audit = pgTable("audit", {
   id: uuid("id").primaryKey().defaultRandom(),
