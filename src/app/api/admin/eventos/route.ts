@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { currentActor } from "../../../../modules/authentication/session";
 import {
   announceEvent,
+  renameEvent,
   createEvent,
   deleteDraft,
   rescheduleEvent,
@@ -19,8 +20,16 @@ export async function POST(request: Request) {
       throw new AppError("No tienes permiso para realizar esta acción.", 403);
     let result: unknown;
     switch (body.action) {
+      case "rename":
+        result = await renameEvent(actor, {
+          id: body.id,
+          revision: body.revision,
+          title: body.title,
+        });
+        break;
       case "create":
         result = await createEvent(actor, {
+          title: body.title,
           year: body.year,
           month: body.month,
           startsAt: body.startsAt,
@@ -37,6 +46,7 @@ export async function POST(request: Request) {
         result = await updateDraft(actor, {
           id: body.id,
           revision: body.revision,
+          title: body.title,
           year: body.year,
           month: body.month,
           startsAt: body.startsAt,

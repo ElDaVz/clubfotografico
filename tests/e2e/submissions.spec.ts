@@ -50,6 +50,7 @@ test.beforeEach(async () => {
   member = (await authenticate("socio.fotos", password, "photo-e2e"))!;
   const year = new Date().getUTCFullYear() + 2;
   const event = await createEvent(admin, {
+    title: "Miradas del club",
     year,
     month: 1,
     startsAt: `${year}-01-30T18:00`,

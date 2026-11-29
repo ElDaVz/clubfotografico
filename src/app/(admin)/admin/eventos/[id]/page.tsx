@@ -5,6 +5,7 @@ import { eventDetails } from "../../../../../modules/competitions/service";
 import { periodLabel } from "../../../../../modules/competitions/rules";
 import {
   EventForm,
+  EventTitleForm,
   RescheduleForm,
 } from "../../../../../components/event-form";
 import { EventSummary } from "../../../../../components/event-summary";
@@ -36,7 +37,11 @@ export default async function AdminEvent({
     <>
       <Link href="/admin/eventos">Volver a competencias</Link>
       <p className="eyebrow">Administración · Revisión {event.revision}</p>
-      <h1>Competencia de {periodLabel(event.year, event.month)}</h1>
+      <p className="eyebrow">{periodLabel(event.year, event.month)}</p>
+      <h1>{event.title ?? "Evento sin título"}</h1>
+      {event.announcedAt && (
+        <EventTitleForm key={`title-${event.revision}`} event={event} />
+      )}
       <EventSummary event={event} />
       {event.announcedAt && (
         <PhotoSubmissions

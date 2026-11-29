@@ -53,8 +53,9 @@ export function DeleteEventDialog({ event }: { event: EventView }) {
       >
         <p>
           Vas a eliminar el borrador de{" "}
-          <strong>{periodLabel(event.year, event.month)}</strong> y su
-          configuración de las cuatro divisiones.
+          <strong>{event.title ?? "Evento sin título"}</strong> (
+          {periodLabel(event.year, event.month)}) y su configuración de las
+          cuatro divisiones.
         </p>
         <p>
           La eliminación es permanente. El historial de auditoría se conservará.

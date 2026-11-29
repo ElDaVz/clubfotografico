@@ -30,6 +30,7 @@ async function login(page: Page, username: string) {
 }
 async function seededEvent() {
   return createEvent(admin, {
+    title: "Miradas del club",
     year,
     month: 1,
     startsAt: `${lastTuesday(year, 1)}T18:00`,
@@ -70,6 +71,9 @@ test("admin prepares and announces an event; members see themes and rescheduling
     .getByRole("link", { name: "Administrar competencias", exact: true })
     .click();
   await page.getByRole("button", { name: "Crear evento", exact: true }).click();
+  await page
+    .getByLabel("Título del evento", { exact: true })
+    .fill("Miradas del club");
   await page.getByLabel("Año de la competencia").fill(String(year));
   await page.getByLabel("Mes de la competencia").selectOption("1");
   await expect(page.getByLabel("Fecha del encuentro")).toHaveValue(
@@ -381,6 +385,9 @@ test("EVT-16 and EVT-17 failed creation retains data and blocks dismissal while 
     exact: true,
   });
   await expect(dialog).toBeVisible();
+  await dialog
+    .getByLabel("Título del evento", { exact: true })
+    .fill("Miradas del club");
   await dialog.getByLabel("Año de la competencia").fill(String(year));
   await dialog.getByLabel("Mes de la competencia").selectOption("1");
   await dialog.getByLabel("Fecha del encuentro").fill(`${year}-02-01`);
@@ -499,6 +506,7 @@ test("EVT-18 deletion requires confirmation and fresh revision; announced events
   expect((await eventDetails(admin, id, true)).revision).toBe(1);
   await trigger.click();
   await updateDraft(admin, {
+    title: "Miradas del club",
     year,
     month: 1,
     startsAt: `${lastTuesday(year, 1)}T18:00`,
@@ -552,4 +560,55 @@ test("EVT-18 deletion requires confirmation and fresh revision; announced events
       })
     ).status(),
   ).toBe(403);
+});
+
+test("EVT-23 and EVT-24 show a custom event name and safely rename announced events", async ({
+  page,
+  browser,
+}) => {
+  const event = await seededEvent();
+  await announceEvent(admin, { id: event.id, revision: 1 });
+  await login(page, "admin.eventos");
+  await page.goto(`/admin/eventos/${event.id}`);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Miradas del club",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const form = page.getByRole("form", { name: "Cambiar título del evento" });
+  await form
+    .getByLabel("Título del evento", { exact: true })
+    .fill("Luces de Quetzaltenango");
+  await form.getByRole("button", { name: "Guardar título" }).click();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Luces de Quetzaltenango",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.goto("/admin/eventos");
+  await expect(
+    page.getByRole("link", { name: /Luces de Quetzaltenango/ }),
+  ).toBeVisible();
+  const context = await browser.newContext();
+  try {
+    const member = await context.newPage();
+    await login(member, "socio.eventos");
+    await member.goto(`/eventos/${event.id}`);
+    await expect(
+      member.getByRole("heading", {
+        level: 1,
+        name: "Luces de Quetzaltenango",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      member.getByRole("form", { name: "Cambiar título del evento" }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
 });

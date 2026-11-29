@@ -86,6 +86,7 @@ export function EventForm({
         action: event ? "update" : "create",
         id: event?.id,
         revision: event?.revision,
+        title: data.get("title"),
         year: Number(year),
         month,
         startsAt: `${date}T${time}`,
@@ -142,6 +143,17 @@ export function EventForm({
         aria-label={event ? "Editar borrador" : "Nueva competencia"}
       >
         {event && <h2>Editar borrador</h2>}
+        <label>
+          Título del evento
+          <input
+            name="title"
+            required
+            maxLength={120}
+            disabled={busy}
+            defaultValue={event?.title ?? ""}
+            placeholder="Ej. Miradas de Xela"
+          />
+        </label>
         <div className={styles.fields}>
           <label>
             Año de la competencia
@@ -368,6 +380,62 @@ export function RescheduleForm({ event }: { event: EventView }) {
       <button disabled={busy}>
         {busy ? "Guardando…" : "Guardar nuevo horario"}
       </button>
+    </form>
+  );
+}
+
+export function EventTitleForm({ event }: { event: EventView }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  return (
+    <form
+      className="panel stack"
+      aria-label="Cambiar título del evento"
+      onSubmit={async (input) => {
+        input.preventDefault();
+        if (busy) return;
+        const title = new FormData(input.currentTarget).get("title");
+        setBusy(true);
+        setError("");
+        try {
+          await post(endpoint, {
+            action: "rename",
+            id: event.id,
+            revision: event.revision,
+            title,
+          });
+          router.refresh();
+        } catch (failure) {
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : "No fue posible cambiar el título.",
+          );
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <h2>Cambiar título</h2>
+      <p className="muted">
+        Este cambio no modifica el horario, la convocatoria ni las
+        inscripciones.
+      </p>
+      <label>
+        Título del evento
+        <input
+          name="title"
+          required
+          maxLength={120}
+          defaultValue={event.title ?? ""}
+          disabled={busy}
+        />
+      </label>
+      <button disabled={busy}>
+        {busy ? "Guardando título…" : "Guardar título"}
+      </button>
+      <p role="alert">{error}</p>
     </form>
   );
 }

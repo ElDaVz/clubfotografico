@@ -56,6 +56,7 @@ async function seedMembers() {
 }
 async function seedEvent(month: number, eventYear = year, announced = false) {
   const event = await createEvent(admin, {
+    title: "Miradas del club",
     year: eventYear,
     month,
     startsAt: `${lastTuesday(eventYear, month)}T18:00`,

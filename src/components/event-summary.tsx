@@ -25,8 +25,9 @@ export function EventList({
           >
             <span>
               <strong className={styles.period}>
-                {periodLabel(event.year, event.month)}
+                {event.title ?? "Evento sin título"}
               </strong>
+              <span>{periodLabel(event.year, event.month)}</span>
               <span>{formatStart(event.startsAt)} · Guatemala</span>
             </span>
             <span className={styles.badge} data-status={event.status}>

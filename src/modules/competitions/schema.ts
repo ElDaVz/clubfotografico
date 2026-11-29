@@ -24,6 +24,7 @@ export const events = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     year: integer("year").notNull(),
     month: integer("month").notNull(),
+    title: text("title"),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     announcedAt: timestamp("announced_at", { withTimezone: true }),
     revision: integer("revision").notNull().default(1),
@@ -37,6 +38,10 @@ export const events = pgTable(
   },
   (table) => [
     unique("events_period_unique").on(table.year, table.month),
+    check(
+      "events_title_check",
+      sql`${table.title} IS NULL OR length(trim(${table.title})) BETWEEN 1 AND 120`,
+    ),
     check("events_year_check", sql`${table.year} BETWEEN 2000 AND 9999`),
     check("events_month_check", sql`${table.month} BETWEEN 1 AND 11`),
     check("events_revision_check", sql`${table.revision} > 0`),

@@ -5,7 +5,7 @@ import {
   type Transaction,
 } from "../../shared/db";
 import { recordAudit } from "../../shared/audit";
-import { AppError, uuid } from "../../shared/errors";
+import { AppError, text, uuid } from "../../shared/errors";
 import {
   assertAdmin,
   resolveActor,
@@ -27,6 +27,7 @@ export type EventView = {
   id: string;
   year: number;
   month: number;
+  title: string | null;
   startsAt: string;
   announcedAt: string | null;
   revision: number;
@@ -41,6 +42,7 @@ async function readEvents(where?: SQL): Promise<EventView[]> {
       id: events.id,
       year: events.year,
       month: events.month,
+      title: events.title,
       startsAt: events.startsAt,
       announcedAt: events.announcedAt,
       revision: events.revision,
@@ -62,6 +64,7 @@ async function readEvents(where?: SQL): Promise<EventView[]> {
         id: row.id,
         year: row.year,
         month: row.month,
+        title: row.title,
         startsAt: row.startsAt.toISOString(),
         announcedAt: row.announcedAt?.toISOString() ?? null,
         revision: row.revision,
@@ -132,6 +135,7 @@ async function lockedEvent(tx: Transaction, input: unknown, expected: unknown) {
   return event;
 }
 type DraftInput = {
+  title: unknown;
   year: unknown;
   month: unknown;
   startsAt: unknown;
@@ -141,6 +145,11 @@ type DraftInput = {
 function parseDraft(input: DraftInput) {
   return {
     ...nominalPeriod(input.year, input.month),
+    title: text(
+      typeof input.title === "string" ? input.title.trim() : input.title,
+      "Título del evento",
+      120,
+    ),
     startsAt: parseStart(input.startsAt),
     divisions: parseDivisions(input.divisions),
   };
@@ -154,6 +163,7 @@ export async function createEvent(claims: Claims, input: DraftInput) {
       .values({
         year: draft.year,
         month: draft.month,
+        title: draft.title,
         startsAt: draft.startsAt,
         createdBy: actor.id,
         scheduleChanged: false,
@@ -170,6 +180,7 @@ export async function createEvent(claims: Claims, input: DraftInput) {
     await recordAudit(tx, actor.id, "event.created", created.id, {
       year: draft.year,
       month: draft.month,
+      title: draft.title,
       startsAt: draft.startsAt.toISOString(),
       revision: 1,
     });
@@ -210,6 +221,7 @@ export async function updateDraft(
       .set({
         year: draft.year,
         month: draft.month,
+        title: draft.title,
         startsAt: draft.startsAt,
         revision: nextRevision,
         scheduleChanged: existing.scheduleChanged || scheduleChanged,
@@ -241,6 +253,8 @@ export async function updateDraft(
         });
     }
     await recordAudit(tx, actor.id, "event.draft_updated", existing.id, {
+      previousTitle: existing.title ?? "",
+      title: draft.title,
       previousYear: existing.year,
       previousMonth: existing.month,
       year: draft.year,
@@ -266,11 +280,12 @@ export async function announceEvent(
       .from(eventDivisions)
       .where(eq(eventDivisions.eventId, event.id));
     if (
+      !event.title?.trim() ||
       configs.length !== 4 ||
       configs.some((config) => !config.theme.trim() || !config.category)
     )
       throw new AppError(
-        "Completa las cuatro temáticas y categorías antes de anunciar.",
+        "Completa el título y las cuatro temáticas y categorías antes de anunciar.",
       );
     const now = await clock(tx);
     if (event.startsAt <= now)
@@ -336,5 +351,31 @@ export async function deleteDraft(
     });
     await tx.delete(eventDivisions).where(eq(eventDivisions.eventId, event.id));
     await tx.delete(events).where(eq(events.id, event.id));
+  });
+}
+
+export async function renameEvent(
+  claims: Claims,
+  input: { id: unknown; revision: unknown; title: unknown },
+) {
+  const title = text(
+    typeof input.title === "string" ? input.title.trim() : input.title,
+    "Título del evento",
+    120,
+  );
+  return identityTransaction(async (tx) => {
+    const actor = await assertAdmin(claims, tx);
+    const event = await lockedEvent(tx, input.id, input.revision);
+    if (event.title === title)
+      throw new AppError("Ingresa un título diferente.");
+    await tx
+      .update(events)
+      .set({ title, revision: event.revision + 1 })
+      .where(eq(events.id, event.id));
+    await recordAudit(tx, actor.id, "event.renamed", event.id, {
+      previousTitle: event.title ?? "",
+      title,
+      revision: event.revision + 1,
+    });
   });
 }

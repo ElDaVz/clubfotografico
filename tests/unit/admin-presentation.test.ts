@@ -43,6 +43,7 @@ const event = (
   year = 2030,
 ): EventView => ({
   id,
+  title: "Miradas del club",
   status,
   startsAt,
   year,

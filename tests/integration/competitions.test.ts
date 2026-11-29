@@ -13,6 +13,7 @@ import { hashPassword } from "../../src/modules/authentication/password";
 import type { Claims } from "../../src/modules/authentication/service";
 import {
   announceEvent,
+  renameEvent,
   createEvent,
   deleteDraft,
   eventDetails,
@@ -33,6 +34,7 @@ let hash: string;
 const year = new Date().getUTCFullYear() + 2;
 function draft(month = 1) {
   return {
+    title: "Miradas del club",
     year,
     month,
     startsAt: `${lastTuesday(year, month)}T18:00`,
@@ -474,5 +476,94 @@ describe("EVT-18 draft deletion", () => {
     } finally {
       await database().execute(sql`DROP TABLE test_event_delete_guard`);
     }
+  });
+});
+
+it("EVT-23 requires an explicit title and EVT-24 renames announced/closed events without changing their rules", async () => {
+  await expect(createEvent(admin, { ...draft(), title: " " })).rejects.toThrow(
+    "Título",
+  );
+  await expect(
+    createEvent(admin, { ...draft(), title: "x".repeat(121) }),
+  ).rejects.toThrow("Título");
+  const event = await createEvent(admin, {
+    ...draft(),
+    title: "  Miradas de Xela  ",
+  });
+  await announceEvent(admin, { id: event.id, revision: 1 });
+  const before = await eventDetails(member, event.id);
+  expect(before.title).toBe("Miradas de Xela");
+  await renameEvent(admin, {
+    id: event.id,
+    revision: 2,
+    title: "Retratos de nuestra ciudad",
+  });
+  const after = await eventDetails(member, event.id);
+  expect(after).toEqual({
+    ...before,
+    title: "Retratos de nuestra ciudad",
+    revision: 3,
+  });
+  await expect(
+    renameEvent(member, { id: event.id, revision: 3, title: "No autorizado" }),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    renameEvent(admin, { id: event.id, revision: 2, title: "Desactualizado" }),
+  ).rejects.toMatchObject({ status: 409 });
+  await expect(
+    renameEvent(admin, { id: event.id, revision: 3, title: " " }),
+  ).rejects.toMatchObject({ status: 400 });
+  await database()
+    .update(events)
+    .set({
+      announcedAt: new Date(Date.now() - 120000),
+      startsAt: new Date(Date.now() - 60000),
+    })
+    .where(eq(events.id, event.id));
+  await renameEvent(admin, {
+    id: event.id,
+    revision: 3,
+    title: "Encuentro histórico",
+  });
+  expect(await eventDetails(member, event.id)).toMatchObject({
+    title: "Encuentro histórico",
+    status: "closed",
+    revision: 4,
+  });
+  const renames = await database()
+    .select()
+    .from(audit)
+    .where(eq(audit.action, "event.renamed"));
+  expect(renames).toHaveLength(2);
+  expect(renames[0]).toMatchObject({
+    actorId: admin.id,
+    metadata: {
+      previousTitle: "Miradas de Xela",
+      title: "Retratos de nuestra ciudad",
+      revision: 3,
+    },
+  });
+});
+it("EVT-23 keeps legacy events readable and requires a title before announcement", async () => {
+  const event = await createEvent(admin, draft());
+  await database()
+    .update(events)
+    .set({ title: null })
+    .where(eq(events.id, event.id));
+  expect(await eventDetails(admin, event.id, true)).toMatchObject({
+    title: null,
+  });
+  await expect(
+    announceEvent(admin, { id: event.id, revision: 1 }),
+  ).rejects.toThrow("título");
+  await renameEvent(admin, {
+    id: event.id,
+    revision: 1,
+    title: "Nuevo nombre",
+  });
+  await announceEvent(admin, { id: event.id, revision: 2 });
+  expect(await eventDetails(member, event.id)).toMatchObject({
+    title: "Nuevo nombre",
+    status: "announced",
   });
 });

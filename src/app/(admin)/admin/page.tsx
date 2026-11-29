@@ -49,7 +49,8 @@ export default async function AdminOverview() {
               {drafts.slice(0, 3).map((event) => (
                 <li key={event.id}>
                   <Link href={`/admin/eventos/${event.id}`}>
-                    Preparar {periodLabel(event.year, event.month)}
+                    Preparar {event.title ?? "Evento sin título"} ·{" "}
+                    {periodLabel(event.year, event.month)}
                   </Link>
                 </li>
               ))}
@@ -64,7 +65,8 @@ export default async function AdminOverview() {
           {upcoming ? (
             <>
               <span className={styles.badge}>Anunciada</span>
-              <h3>{periodLabel(upcoming.year, upcoming.month)}</h3>
+              <h3>{upcoming.title ?? "Evento sin título"}</h3>
+              <p>{periodLabel(upcoming.year, upcoming.month)}</p>
               <p>
                 <time dateTime={upcoming.startsAt}>
                   {formatStart(upcoming.startsAt)}
