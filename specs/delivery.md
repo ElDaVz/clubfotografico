@@ -1,6 +1,6 @@
 # Development, Tests, and Delivery
 
-Status: accepted workflow; application gates and hosting pending. See the [index](README.md), [contributor guide](../AGENTS.md), and [architecture](../architecture.md).
+Status: accepted workflow; first application gates defined, execution readiness tracked in the [repository README](../README.md); hosting pending. See the [index](README.md), [contributor guide](../AGENTS.md), and [architecture](../architecture.md).
 
 ## Git workflow
 
@@ -17,7 +17,7 @@ Status: accepted workflow; application gates and hosting pending. See the [index
 ## CI rollout
 
 - **DEV-07:** Current documentation CI runs on pull requests and pushes to `main`: validate required Markdown, local links/anchors, and validator regression tests. It installs no third-party runtime dependencies. It does not claim to test an unimplemented application.
-- **DEV-08:** With the application scaffold, add reproducible dependency installation, formatting, lint, type checking, production build, domain tests, isolated database integration tests, and critical browser smoke tests. Select and document tools then. Do not retain passing placeholder jobs.
+- **DEV-08:** The first scaffold uses locked npm installation, Prettier, ESLint, TypeScript checking, Vitest unit/PostgreSQL integration tests, production build, and Playwright Chromium workflow tests. A genuinely resolved and committed lockfile is required; failed dependency installation must block CI rather than fall back to floating resolution or a placeholder job.
 - **DEV-09:** Documentation-only changes may use documentation checks. Once application gates exist, ensure the required aggregate check always runs and cannot skip affected application validation. Never run tests against production data.
 - **DEV-10:** Keep workflow tokens read-only unless a job specifically needs more; pin external actions to full commit SHAs, set timeouts, and cancel superseded PR checks. Production deployments must be serialized separately and not cancelled mid-promotion by a newer run.
 

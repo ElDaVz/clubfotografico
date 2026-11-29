@@ -23,8 +23,8 @@ Status: confirmed core rules and roster management; exceptions pending. See the 
 
 ## Open decisions
 
-- Spreadsheet import format, duplicate reconciliation, and the authoritative production roster source.
-- Administrator role permissions and the operational recovery decisions listed in IDN; administrator-managed approval and username/password login are confirmed.
+- The authoritative production roster source and reconciliation of real ambiguous identities; initial CSV format and rejection rules are defined in [ONB](onboarding.md).
+- Future administrator role granularity beyond the initial member/admin distinction in ONB.
 - Vacancies, withdrawals, inactive members, eligibility minimums, and whether an administrator may exceed a capacity.
 - Tied season standings at promotion/relegation boundaries and the policy for manual exceptions.
 - Whether membership may change divisions mid-season in exceptional circumstances and how such changes affect league totals.

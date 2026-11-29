@@ -1,0 +1,53 @@
+{
+  "name": "clubfotografico",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "allowScripts": {
+    "esbuild@0.25.12": true
+  },
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "format": "prettier --write src scripts/*.ts tests *.json *.ts *.mjs *.yml .github/workflows/*.yml",
+    "format:check": "prettier --check src scripts/*.ts tests *.json *.ts *.mjs *.yml .github/workflows/*.yml",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:e2e": "playwright test",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
+    "admin:bootstrap": "node --env-file-if-exists=.env --import tsx scripts/bootstrap-admin.ts",
+    "docs:check": "python3 scripts/check_docs.py"
+  },
+  "dependencies": {
+    "csv-parse": "7.0.3",
+    "drizzle-orm": "0.45.4",
+    "next": "16.4.6",
+    "next-auth": "4.24.15",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.4.6",
+    "@playwright/test": "1.63.0",
+    "@types/node": "26.6.6",
+    "@types/pg": "8.15.6",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.3",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "16.4.0",
+    "prettier": "3.6.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12"
+  }
+}

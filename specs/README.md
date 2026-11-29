@@ -15,6 +15,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 
 | Document | Requirement prefix | Coverage |
 | --- | --- | --- |
+| [Member onboarding milestone](onboarding.md) | ONB | First application slice, technical and operational defaults |
 | [Identity and account access](identity.md) | IDN | Private accounts, activation, recovery, access boundaries |
 | [Membership](membership.md) | MEM | Divisions and season movement |
 | [Competitions](competitions.md) | EVT | Monthly schedule, themes, submissions |
@@ -22,7 +23,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 | [Standings](standings.md) | PTS | Participation, awards, totals, filters |
 | [Annual awards](awards.md) | AWD | Monthly and annual eligibility |
 | [Media](media.md) | MED | JPEG storage, processing, retention |
-| [Publishing and UI](publishing.md) | PUB | Public pages, admin and judge experiences |
+| [Publishing and UI](publishing.md) | PUB | Curated-gallery reference, monthly entry gallery, public pages, admin and judge experiences |
 | [Delivery](delivery.md) | DEV | Git, tests, CI, production release |
 
 ## Implementation order
@@ -31,4 +32,4 @@ Foundation documentation and documentation CI come first. Private member account
 
 ## Open decision ownership
 
-The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. Spanish and the existing logo's black, amber/orange, and light-gray brand direction are confirmed; detailed UI designs must still be discussed before building the visual experience.
+The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. Spanish and the curated-gallery HTML reference are approved. The [publishing specification](publishing.md#approved-visual-reference) records the palette, typography, and alternating monthly-entry layout. All accepted entries become public only with administrator publication; Sobre nosotros remains separate. Production logo assets, publication permissions, and detailed private-screen layouts remain open.

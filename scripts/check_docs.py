@@ -10,7 +10,7 @@ REQUIRED = (
     "AGENTS.md", "README.md", "architecture.md", "specs/README.md",
     "specs/membership.md", "specs/competitions.md", "specs/judging.md",
     "specs/standings.md", "specs/awards.md", "specs/media.md",
-    "specs/publishing.md", "specs/delivery.md", "specs/identity.md",
+    "specs/publishing.md", "specs/delivery.md", "specs/identity.md", "specs/onboarding.md",
 )
 EXCLUDED = {
     ".git", ".agents", ".aws", ".codex", "node_modules", ".next",
