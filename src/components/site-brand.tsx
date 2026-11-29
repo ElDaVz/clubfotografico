@@ -7,9 +7,14 @@ export function SiteBrand() {
       className="brand"
       aria-label="Club Fotográfico Quetzaltenango · Inicio"
     >
-      <span>
-        Club <span className="brand-accent">Fotográfico</span>
-      </span>
+      <svg
+        className="brand-logo"
+        viewBox="180 145 500 310"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <image href="/brand/logo-versions.png" width="2560" height="702" />
+      </svg>
       <span className="brand-location">Quetzaltenango</span>
     </Link>
   );

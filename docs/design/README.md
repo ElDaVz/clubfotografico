@@ -15,10 +15,10 @@ Review at 1280px and 375px widths. Sidebar navigation becomes a horizontally scr
 
 User-supplied references: `Admin · Resumen general-html.zip`, `Landing A · Crema, ganadora al centro-html.zip`, and `Logo · versiones para fondo claro.png`, originally in `/home/daniel/Downloads/`. The previews translate their direction into standalone HTML/CSS without importing React preview runtimes or external fonts.
 
-The original logo sheet is preserved byte-for-byte in `assets/logo-versions.png`. An SVG viewport displays its left logo variant without modifying or redrawing it. It remains a preview asset; request a clean standalone export before production use. The dark admin sidebar retains a text identity because the supplied marks are intended for light backgrounds.
+The original logo sheet is preserved byte-for-byte in `assets/logo-versions.png`. An SVG viewport displays its left logo variant without modifying or redrawing it. Interim application use through the same viewport is now approved under PUB-31; replace it with a clean standalone export when available. The dark admin sidebar retains a text identity because the supplied marks are intended for light backgrounds.
 
 The two composition SVGs are deliberately schematic layout guides authored for this review, not photographs or real winners. All metrics and credits are placeholders, explicitly identified as such. Production must retain honest empty states until real publication data exists. No sample records are seeded. Animations and detailed member/event/judging/correction screens remain future work.
 
 ## Implementation boundary
 
-Review these previews before coding the redesign. Deliver members and event-calendar changes first against existing services; implement uploads, judging, standings, and publication as separate functional features. Preserve permissions, audit trails, current tests, and existing account/API URLs. Never transplant the mockup's fixed “round N of N,” sample percentages, mentions, or fake counts into production.
+The overview and landing baseline has been reviewed and approved under PUB-27 through PUB-31. Deliver members and event-calendar changes first against existing services; implement uploads, judging, standings, and publication as separate functional features. Preserve permissions, audit trails, current tests, and existing account/API URLs. Never transplant the mockup's fixed “round N of N,” sample percentages, mentions, or fake counts into production.
