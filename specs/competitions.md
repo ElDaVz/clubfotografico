@@ -1,6 +1,6 @@
 # Monthly Competitions
 
-Status: monthly event-management contract approved; upload and judging implementation remain separate milestones. See the [index](README.md), [judging](judging.md), and [media](media.md).
+Status: monthly event management and private submissions implemented; judging remains a separate milestone. See the [index](README.md), [judging](judging.md), and [media](media.md).
 
 ## Confirmed requirements
 
@@ -16,7 +16,7 @@ Status: monthly event-management contract approved; upload and judging implement
 - **EVT-09:** Permit one regular competition per nominal year/month, January through November; December is reserved for the annual gala. Default to the last Tuesday, require an explicit Guatemala start time, and retain the nominal month when rescheduled.
 - **EVT-10:** Administrators prepare private drafts with four division configurations (Master, A, B, C). Draft themes/categories may be incomplete. Announcement requires every theme and B&W/color category plus a future start time. Only authenticated active accounts may read announced events; unauthorized draft detail requests return not found.
 - **EVT-11:** After announcement, lock themes, categories, and nominal year/month. Administrators may reschedule strictly before the existing cutoff, to a future instant, with a required audit reason. Never reopen a cutoff that has passed. Drafts remain editable, including expired drafts that have never been announced. Initial creation establishes the schedule baseline and never requires a change reason. Later changes to a saved draft schedule require a reason under EVT-17.
-- **EVT-12:** Record announcement time as the submission opening instant for the future upload workflow. Upload controls are defined in EVT-19 through EVT-22. Derive Convocatoria cerrada at or after the deadline for announced events; this does not mean judging or results are finalized. Drafts remain Borrador regardless of their date.
+- **EVT-12:** Record announcement time as the submission opening instant for the upload workflow. Upload controls are defined in EVT-19 through EVT-22. Derive Convocatoria cerrada at or after the deadline for announced events; this does not mean judging or results are finalized. Drafts remain Borrador regardless of their date.
 - **EVT-13:** Provide private `/eventos` list/detail screens and protected `/admin/eventos` list/create/detail management. Members see all four announced division themes, the current schedule, Guatemala deadline, and an applicable rescheduling notice. Reasons and administrator audit details remain private. Public landing-page content is unaffected by announcement.
 - **EVT-14:** Apply server-side authorization, bounded same-origin JSON mutations, database uniqueness, transactional audit records, and event revision checks. Reject stale updates with a conflict instead of overwriting another administrator's work. Concurrent announcement/configuration changes must not alter announced themes or duplicate announcement audit records.
 - **EVT-15:** Keep event management in a Competitions module with an additive migration. Draft deletion is defined in EVT-18. Cancellation of announced events, judging controls, public publication, and automatic notifications remain excluded. Use the existing light account styling and include navigation from the member account.

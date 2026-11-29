@@ -49,6 +49,11 @@ jobs:
       TEST_DATABASE_URL: postgresql://club:synthetic-ci-only@localhost:5432/clubfotografico_test
       NEXTAUTH_URL: http://127.0.0.1:3000
       NEXTAUTH_SECRET: synthetic-ci-secret-not-for-real-use-2026
+      S3_ENDPOINT: http://127.0.0.1:8333
+      S3_REGION: us-east-1
+      S3_BUCKET: club-photos-test
+      S3_ACCESS_KEY_ID: synthetic-ci-access-key
+      S3_SECRET_ACCESS_KEY: synthetic-ci-storage-secret
       TRUST_PROXY: "false"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -62,6 +67,16 @@ jobs:
           node-version-file: .nvmrc
       - name: Install locked dependencies
         run: npm ci
+      - name: Start isolated private storage
+        run: >-
+          docker run -d --name club-ci-storage -p 127.0.0.1:8333:8333
+          -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
+          -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
+          -e S3_BUCKET="$S3_BUCKET"
+          chrislusf/seaweedfs:4.55@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352
+          mini -dir=/data -admin.ui=false -webdav=false
+      - name: Wait for authenticated storage access
+        run: npm run media:check
       - name: Check formatting
         run: npm run format:check
       - name: Lint
