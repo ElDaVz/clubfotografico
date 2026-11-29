@@ -54,35 +54,43 @@ export function InvitationForm({
   return (
     <form onSubmit={submit} className="stack">
       {purpose === "activation" && (
-        <label>
-          Usuario
-          <input
-            name="username"
-            required
-            minLength={3}
-            maxLength={32}
-            pattern="[A-Za-z0-9_.\-]+"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-          <small>
+        <div>
+          <label>
+            Usuario
+            <input
+              name="username"
+              required
+              minLength={3}
+              maxLength={32}
+              pattern="[A-Za-z0-9_.\-]+"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby="invitation-username-help"
+            />
+          </label>
+          <small id="invitation-username-help">
             Entre 3 y 32 letras, números, puntos, guiones o guiones bajos.
           </small>
-        </label>
+        </div>
       )}
-      <label>
-        Contraseña
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={15}
-          maxLength={256}
-          autoComplete="new-password"
-        />
-        <small>Entre 15 y 128 caracteres. Puedes usar una frase.</small>
-      </label>
+      <div>
+        <label>
+          Contraseña
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={15}
+            maxLength={256}
+            autoComplete="new-password"
+            aria-describedby="invitation-password-help"
+          />
+        </label>
+        <small id="invitation-password-help">
+          Entre 15 y 128 caracteres. Puedes usar una frase.
+        </small>
+      </div>
       <label>
         Confirmar contraseña
         <input
