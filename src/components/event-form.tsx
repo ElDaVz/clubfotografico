@@ -1,0 +1,356 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import type { EventView } from "../modules/competitions/service";
+import {
+  divisions,
+  lastTuesday,
+  localStart,
+} from "../modules/competitions/rules";
+import { post } from "./api";
+import styles from "./events.module.css";
+
+const months = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+];
+const endpoint = "/api/admin/eventos";
+
+export function EventForm({
+  event,
+  defaultYear,
+  defaultMonth,
+}: {
+  event?: EventView;
+  defaultYear: number;
+  defaultMonth: number;
+}) {
+  const router = useRouter();
+  const [date, setDate] = useState(
+    event
+      ? localStart(event.startsAt).slice(0, 10)
+      : lastTuesday(defaultYear, defaultMonth),
+  );
+  const [year, setYear] = useState(String(defaultYear));
+  const [month, setMonth] = useState(defaultMonth);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const initialTime = event ? localStart(event.startsAt).slice(11) : "";
+  const suggestedDate =
+    /^\d{4}$/.test(year) && Number(year) >= 2000 && Number(year) <= 9999
+      ? lastTuesday(Number(year), month)
+      : "";
+  const complete = event?.divisions.every(
+    (config) => config.theme && config.category,
+  );
+
+  function changePeriod(nextYear: string, nextMonth: number) {
+    setYear(nextYear);
+    setMonth(nextMonth);
+    if (/^\d{4}$/.test(nextYear) && Number(nextYear) >= 2000)
+      setDate(lastTuesday(Number(nextYear), nextMonth));
+  }
+  async function submit(input: FormEvent<HTMLFormElement>) {
+    input.preventDefault();
+    setBusy(true);
+    setMessage("");
+    setError("");
+    const data = new FormData(input.currentTarget);
+    try {
+      const response = await post<{ result: { id: string } }>(endpoint, {
+        action: event ? "update" : "create",
+        id: event?.id,
+        revision: event?.revision,
+        year: Number(year),
+        month,
+        startsAt: `${date}T${data.get("time")}`,
+        reason: data.get("reason"),
+        divisions: divisions.map((division) => ({
+          division,
+          theme: data.get(`theme-${division}`),
+          category: data.get(`category-${division}`) || null,
+        })),
+      });
+      if (!event) router.push(`/admin/eventos/${response.result.id}`);
+      else {
+        setMessage("Borrador guardado.");
+        setDirty(false);
+        router.refresh();
+      }
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "No fue posible guardar.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function announce() {
+    if (!event) return;
+    setBusy(true);
+    setMessage("");
+    setError("");
+    try {
+      await post(endpoint, {
+        action: "announce",
+        id: event.id,
+        revision: event.revision,
+      });
+      router.refresh();
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "No fue posible anunciar.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <p role="status">{message}</p>
+      <p role="alert">{error}</p>
+      <form
+        className="panel stack"
+        onSubmit={submit}
+        onChange={() => setDirty(true)}
+        aria-label={event ? "Editar borrador" : "Nueva competencia"}
+      >
+        <h2>{event ? "Editar borrador" : "Preparar competencia"}</h2>
+        <div className={styles.fields}>
+          <label>
+            Año de la competencia
+            <input
+              disabled={busy}
+              type="number"
+              min={2000}
+              max={9999}
+              required
+              value={year}
+              onChange={(e) => changePeriod(e.target.value, month)}
+            />
+          </label>
+          <div>
+            <label htmlFor="event-month">Mes de la competencia</label>
+            <select
+              id="event-month"
+              disabled={busy}
+              value={month}
+              onChange={(e) => changePeriod(year, Number(e.target.value))}
+            >
+              {months.map((name, index) => (
+                <option key={name} value={index + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label>
+            Fecha del encuentro
+            <input
+              disabled={busy}
+              type="date"
+              value={date}
+              min="2000-01-01"
+              max="9999-12-31"
+              required
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+          <label>
+            Hora de inicio (Guatemala)
+            <input
+              disabled={busy}
+              type="time"
+              name="time"
+              defaultValue={initialTime}
+              required
+            />
+          </label>
+        </div>
+        <p className="muted">
+          Último martes sugerido: {suggestedDate || "selecciona un año"}. El
+          inicio es el límite de la convocatoria. Diciembre se reserva para la
+          gala anual.
+        </p>
+        <div>
+          <label>
+            Motivo del cambio de horario
+            <input
+              disabled={busy}
+              name="reason"
+              maxLength={500}
+              aria-describedby="draft-reason-help"
+            />
+          </label>
+          <small id="draft-reason-help">
+            Obligatorio si cambias la fecha u hora guardada o te apartas de la
+            fecha sugerida. El motivo queda en el registro privado de
+            administración.
+          </small>
+        </div>
+        {divisions.map((division) => {
+          const config = event?.divisions.find(
+            (item) => item.division === division,
+          );
+          return (
+            <fieldset key={division} className={styles.divisionFields}>
+              <legend>División {division}</legend>
+              <label>
+                Temática de {division}
+                <input
+                  disabled={busy}
+                  name={`theme-${division}`}
+                  defaultValue={config?.theme ?? ""}
+                  maxLength={200}
+                />
+              </label>
+              <div>
+                <label htmlFor={`category-${division}`}>
+                  Categoría de {division}
+                </label>
+                <select
+                  id={`category-${division}`}
+                  disabled={busy}
+                  name={`category-${division}`}
+                  defaultValue={config?.category ?? ""}
+                >
+                  <option value="">Por definir</option>
+                  <option value="bw">Blanco y negro</option>
+                  <option value="color">Color</option>
+                </select>
+              </div>
+            </fieldset>
+          );
+        })}
+        <p className="muted">
+          El borrador solo es visible para administradores. Puedes guardar
+          temáticas pendientes.
+        </p>
+        <button disabled={busy}>
+          {busy ? "Guardando…" : "Guardar borrador"}
+        </button>
+      </form>
+      {event && (
+        <section className="panel" aria-label="Anunciar competencia">
+          <h2>Anunciar a los socios</h2>
+          <p>
+            Se anunciará la configuración guardada que aparece en el resumen.
+            Las temáticas, categorías y el mes quedarán bloqueados.
+          </p>
+          {dirty && <p>Guarda tus cambios antes de anunciar.</p>}
+          {!complete && (
+            <p>
+              Completa y guarda las cuatro temáticas y categorías antes de
+              anunciar.
+            </p>
+          )}
+          <details>
+            <summary>Revisar anuncio</summary>
+            <p>
+              La competencia será visible en el calendario privado de socios. La
+              fecha de inicio debe estar en el futuro.
+            </p>
+            <button
+              disabled={busy || dirty || !complete}
+              onClick={() => void announce()}
+            >
+              Anunciar competencia
+            </button>
+          </details>
+        </section>
+      )}
+    </>
+  );
+}
+
+export function RescheduleForm({ event }: { event: EventView }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(input: FormEvent<HTMLFormElement>) {
+    input.preventDefault();
+    setBusy(true);
+    setError("");
+    const data = new FormData(input.currentTarget);
+    try {
+      await post(endpoint, {
+        action: "reschedule",
+        id: event.id,
+        revision: event.revision,
+        startsAt: `${data.get("date")}T${data.get("time")}`,
+        reason: data.get("reason"),
+      });
+      router.refresh();
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "No fue posible reprogramar.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const start = localStart(event.startsAt);
+  return (
+    <form
+      className="panel stack"
+      onSubmit={submit}
+      aria-label="Reprogramar competencia"
+    >
+      <h2>Reprogramar encuentro</h2>
+      <p>
+        Las temáticas y categorías están bloqueadas. Solo puedes cambiar el
+        horario antes del cierre actual, a una fecha futura.
+      </p>
+      <div className={styles.fields}>
+        <label>
+          Nueva fecha
+          <input
+            disabled={busy}
+            name="date"
+            type="date"
+            min="2000-01-01"
+            max="9999-12-31"
+            defaultValue={start.slice(0, 10)}
+            required
+          />
+        </label>
+        <label>
+          Nueva hora (Guatemala)
+          <input
+            disabled={busy}
+            name="time"
+            type="time"
+            defaultValue={start.slice(11)}
+            required
+          />
+        </label>
+      </div>
+      <label>
+        Motivo de reprogramación
+        <input name="reason" maxLength={500} required />
+      </label>
+      <p className="muted">
+        El motivo queda en el registro privado; los socios verán el horario
+        vigente y un aviso de actualización.
+      </p>
+      <p role="alert">{error}</p>
+      <button disabled={busy}>
+        {busy ? "Guardando…" : "Guardar nuevo horario"}
+      </button>
+    </form>
+  );
+}

@@ -25,7 +25,10 @@ export default async function AccountPage() {
       </div>
       <div className="toolbar">
         {actor.role === "admin" && (
-          <Link href="/admin/socios">Administrar socios</Link>
+          <>
+            <Link href="/admin/socios">Administrar socios</Link>
+            <Link href="/admin/eventos">Administrar competencias</Link>
+          </>
         )}
         <Logout />
       </div>

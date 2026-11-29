@@ -1,0 +1,85 @@
+.list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.list li {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 1.25rem;
+  min-width: 0;
+}
+.eventLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.eventLink > span:first-child {
+  display: grid;
+  gap: 0.5rem;
+}
+.eventLink > span:first-child > span {
+  font-size: 0.85rem;
+}
+.period {
+  font-family: var(--font-heading), Georgia, serif;
+  font-size: 2rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.badge {
+  display: inline-block;
+  border: 1px solid #d6c4a5;
+  color: var(--accent-ink);
+  background: #fffbeb;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.8rem;
+  width: fit-content;
+  margin-bottom: 0.5rem;
+}
+.changed {
+  font-size: 0.85rem;
+  color: var(--accent-ink);
+  margin-top: 0.75rem;
+}
+.schedule h2 {
+  margin-top: 1rem;
+}
+.divisionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.divisionGrid article {
+  margin-block: 0 1rem;
+}
+.divisionGrid h3 {
+  overflow-wrap: anywhere;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.divisionFields {
+  border: 1px solid #d4d4d8;
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.divisionFields legend {
+  padding-inline: 0.5rem;
+  font-weight: 500;
+}
+@media (max-width: 40rem) {
+  .fields,
+  .divisionGrid {
+    grid-template-columns: 1fr;
+  }
+}
