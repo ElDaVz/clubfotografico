@@ -1,0 +1,293 @@
+import { randomUUID } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { closeDatabase, database } from "../../src/shared/db";
+import { accounts, audit, events, members } from "../../src/shared/db/schema";
+import { hashPassword } from "../../src/modules/authentication/password";
+import type { Claims } from "../../src/modules/authentication/service";
+import {
+  announceEvent,
+  createEvent,
+  eventDetails,
+  listEvents,
+  rescheduleEvent,
+  updateDraft,
+} from "../../src/modules/competitions/service";
+import {
+  divisions,
+  lastTuesday,
+  parseStart,
+} from "../../src/modules/competitions/rules";
+import { prepareTestDatabase, resetTestDatabase } from "../database";
+
+let admin: Claims;
+let member: Claims;
+let hash: string;
+const year = new Date().getUTCFullYear() + 2;
+function draft(month = 1) {
+  return {
+    year,
+    month,
+    startsAt: `${lastTuesday(year, month)}T18:00`,
+    divisions: divisions.map((division) => ({
+      division,
+      theme: `Temática ${division}`,
+      category: "bw",
+    })),
+  };
+}
+beforeAll(async () => {
+  await prepareTestDatabase();
+  hash = await hashPassword("contraseña sintética para integración");
+});
+beforeEach(async () => {
+  await resetTestDatabase();
+  const [account] = await database()
+    .insert(accounts)
+    .values({ username: "admin.events", passwordHash: hash, role: "admin" })
+    .returning();
+  const [roster] = await database()
+    .insert(members)
+    .values({ name: "Persona de eventos", nameKey: "persona de eventos" })
+    .returning();
+  const [other] = await database()
+    .insert(accounts)
+    .values({
+      username: "member.events",
+      passwordHash: hash,
+      role: "member",
+      memberId: roster.id,
+    })
+    .returning();
+  admin = { id: account.id, version: 1, issuedAt: Date.now() };
+  member = { id: other.id, version: 1, issuedAt: Date.now() };
+});
+afterAll(closeDatabase);
+
+describe("EVT transactional event management", () => {
+  it("hides drafts and audits announcement once while exposing only safe member fields", async () => {
+    const input = {
+      ...draft(),
+      startsAt: `${year}-02-01T18:00`,
+      reason: "motivo privado de administración",
+    };
+    await expect(createEvent(admin, { ...input, reason: "" })).rejects.toThrow(
+      /Motivo/,
+    );
+    const { id } = await createEvent(admin, input);
+    expect(await listEvents(member)).toEqual([]);
+    await expect(eventDetails(member, id)).rejects.toMatchObject({
+      status: 404,
+    });
+    const before = await eventDetails(admin, id, true);
+    expect(before.status).toBe("draft");
+    expect(before.divisions.map((config) => config.division)).toEqual([
+      ...divisions,
+    ]);
+    const results = await Promise.allSettled([
+      announceEvent(admin, { id, revision: 1 }),
+      announceEvent(admin, { id, revision: 1 }),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    const visible = await eventDetails(member, id);
+    expect(visible.status).toBe("announced");
+    expect(visible.revision).toBe(2);
+    expect(JSON.stringify(visible)).not.toContain(input.reason);
+    expect(visible).not.toHaveProperty("createdBy");
+    expect(visible.scheduleChanged).toBe(true);
+    const log = await database()
+      .select()
+      .from(audit)
+      .where(eq(audit.action, "event.announced"));
+    expect(log).toHaveLength(1);
+    expect(log[0].actorId).toBe(admin.id);
+  });
+
+  it("enforces one event per nominal month even for concurrent creation and rejects December", async () => {
+    const results = await Promise.allSettled([
+      createEvent(admin, draft()),
+      createEvent(admin, draft()),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    expect(await listEvents(admin, true)).toHaveLength(1);
+    await expect(createEvent(admin, { ...draft(), month: 12 })).rejects.toThrow(
+      /noviembre/,
+    );
+    const first = (await listEvents(admin, true))[0];
+    const second = await createEvent(admin, draft(2));
+    await expect(
+      updateDraft(admin, {
+        ...draft(),
+        id: second.id,
+        revision: 1,
+        reason: "Mover el borrador al mes ocupado",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await eventDetails(admin, first.id, true)).revision).toBe(1);
+  });
+
+  it("requires admin eligibility for every read and mutation, including revoked admin sessions", async () => {
+    const { id } = await createEvent(admin, draft());
+    await expect(createEvent(member, draft(2))).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(listEvents(member, true)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(
+      updateDraft(member, { ...draft(), id, revision: 1 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      announceEvent(member, { id, revision: 1 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      rescheduleEvent(member, {
+        id,
+        revision: 1,
+        startsAt: `${year}-02-01T18:00`,
+        reason: "prueba",
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      listEvents({ ...member, id: randomUUID() }),
+    ).rejects.toMatchObject({ status: 403 });
+    await database()
+      .update(accounts)
+      .set({ credentialVersion: 2 })
+      .where(eq(accounts.id, admin.id));
+    await expect(
+      announceEvent(admin, { id, revision: 1 }),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("saves incomplete drafts but cannot announce incomplete or expired schedules", async () => {
+    const { id } = await createEvent(admin, {
+      ...draft(),
+      divisions: divisions.map((division) => ({
+        division,
+        theme: "",
+        category: null,
+      })),
+    });
+    await expect(announceEvent(admin, { id, revision: 1 })).rejects.toThrow(
+      /Completa/,
+    );
+    expect((await eventDetails(admin, id, true)).revision).toBe(1);
+    await database()
+      .update(events)
+      .set({ startsAt: new Date(0) })
+      .where(eq(events.id, id));
+    await updateDraft(admin, {
+      ...draft(),
+      id,
+      revision: 1,
+      reason: "Corregir el horario del borrador",
+    });
+    const fresh = await eventDetails(admin, id, true);
+    expect(
+      fresh.divisions.every(
+        (config) => config.theme && config.category === "bw",
+      ),
+    ).toBe(true);
+    await database()
+      .update(events)
+      .set({ startsAt: new Date(0) })
+      .where(eq(events.id, id));
+    await expect(announceEvent(admin, { id, revision: 2 })).rejects.toThrow(
+      /futuro/,
+    );
+    expect(await listEvents(member)).toEqual([]);
+  });
+
+  it("rejects stale updates and serializes announcement against editing", async () => {
+    const { id } = await createEvent(admin, draft());
+    const results = await Promise.allSettled([
+      announceEvent(admin, { id, revision: 1 }),
+      updateDraft(admin, {
+        ...draft(),
+        id,
+        revision: 1,
+        divisions: draft().divisions.map((config) => ({
+          ...config,
+          theme: "Cambio concurrente",
+        })),
+      }),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    const current = await eventDetails(admin, id, true);
+    expect(current.revision).toBe(2);
+    await expect(
+      updateDraft(admin, { ...draft(), id, revision: 1 }),
+    ).rejects.toMatchObject({ status: 409 });
+    if (current.status === "announced") {
+      expect(current.divisions[0].theme).toBe("Temática Master");
+      await expect(
+        updateDraft(admin, { ...draft(), id, revision: 2 }),
+      ).rejects.toThrow(/bloqueados/);
+    } else expect(current.divisions[0].theme).toBe("Cambio concurrente");
+  });
+
+  it("reschedules with a private audited reason and retains the nominal month", async () => {
+    const { id } = await createEvent(admin, draft());
+    await announceEvent(admin, { id, revision: 1 });
+    await expect(
+      updateDraft(admin, { ...draft(), id, revision: 2 }),
+    ).rejects.toThrow(/bloqueados/);
+    const change = {
+      id,
+      revision: 2,
+      startsAt: `${year}-02-15T19:00`,
+      reason: "coordinación privada con el local",
+    };
+    await expect(
+      rescheduleEvent(admin, { ...change, reason: " " }),
+    ).rejects.toThrow(/Motivo/);
+    await expect(
+      rescheduleEvent(admin, { ...change, startsAt: "2020-01-01T18:00" }),
+    ).rejects.toThrow(/futuro/);
+    await rescheduleEvent(admin, change);
+    const visible = await eventDetails(member, id);
+    expect(visible.month).toBe(1);
+    expect(visible.startsAt).toBe(`${year}-02-16T01:00:00.000Z`);
+    expect(visible.scheduleChanged).toBe(true);
+    expect(JSON.stringify(visible)).not.toContain(change.reason);
+    const logs = await database()
+      .select()
+      .from(audit)
+      .where(eq(audit.action, "event.rescheduled"));
+    expect(logs[0].metadata.reason).toBe(change.reason);
+    expect(logs[0].metadata.previousStartsAt).toBe(
+      parseStart(draft().startsAt).toISOString(),
+    );
+  });
+
+  it("uses database time to close events and prevents late rescheduling without altering history", async () => {
+    const { id } = await createEvent(admin, draft());
+    await announceEvent(admin, { id, revision: 1 });
+    await database().execute(
+      sql`UPDATE events SET starts_at = clock_timestamp() WHERE id = ${id}::uuid`,
+    );
+    expect((await eventDetails(member, id)).status).toBe("closed");
+    await expect(
+      rescheduleEvent(admin, {
+        id,
+        revision: 2,
+        startsAt: `${year}-02-01T18:00`,
+        reason: "Intento de reapertura",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await eventDetails(admin, id, true)).revision).toBe(2);
+    expect(
+      await database()
+        .select()
+        .from(audit)
+        .where(eq(audit.action, "event.rescheduled")),
+    ).toHaveLength(0);
+  });
+});

@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import { currentActor } from "../../../../modules/authentication/session";
+import {
+  announceEvent,
+  createEvent,
+  rescheduleEvent,
+  updateDraft,
+} from "../../../../modules/competitions/service";
+import { AppError } from "../../../../shared/errors";
+import { failure, mutationBody } from "../../../../shared/http";
+
+export const runtime = "nodejs";
+export async function POST(request: Request) {
+  try {
+    const body = await mutationBody(request);
+    const actor = await currentActor();
+    if (actor?.role !== "admin")
+      throw new AppError("No tienes permiso para realizar esta acción.", 403);
+    let result: unknown;
+    switch (body.action) {
+      case "create":
+        result = await createEvent(actor, {
+          year: body.year,
+          month: body.month,
+          startsAt: body.startsAt,
+          divisions: body.divisions,
+          reason: body.reason,
+        });
+        break;
+      case "update":
+        result = await updateDraft(actor, {
+          id: body.id,
+          revision: body.revision,
+          year: body.year,
+          month: body.month,
+          startsAt: body.startsAt,
+          divisions: body.divisions,
+          reason: body.reason,
+        });
+        break;
+      case "announce":
+        result = await announceEvent(actor, {
+          id: body.id,
+          revision: body.revision,
+        });
+        break;
+      case "reschedule":
+        result = await rescheduleEvent(actor, {
+          id: body.id,
+          revision: body.revision,
+          startsAt: body.startsAt,
+          reason: body.reason,
+        });
+        break;
+      default:
+        throw new AppError("Acción inválida.");
+    }
+    return NextResponse.json(
+      { result: result ?? null },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}

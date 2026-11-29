@@ -1,0 +1,63 @@
+import {
+  check,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  boolean,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { accounts } from "../authentication/schema";
+import { divisionEnum } from "../membership/schema";
+
+export const photographicCategory = pgEnum("photographic_category", [
+  "bw",
+  "color",
+]);
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    year: integer("year").notNull(),
+    month: integer("month").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    announcedAt: timestamp("announced_at", { withTimezone: true }),
+    revision: integer("revision").notNull().default(1),
+    scheduleChanged: boolean("schedule_changed").notNull().default(false),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => accounts.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("events_period_unique").on(table.year, table.month),
+    check("events_year_check", sql`${table.year} BETWEEN 2000 AND 9999`),
+    check("events_month_check", sql`${table.month} BETWEEN 1 AND 11`),
+    check("events_revision_check", sql`${table.revision} > 0`),
+    check(
+      "events_announcement_check",
+      sql`${table.announcedAt} IS NULL OR ${table.announcedAt} < ${table.startsAt}`,
+    ),
+  ],
+);
+export const eventDivisions = pgTable(
+  "event_divisions",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id),
+    division: divisionEnum("division").notNull(),
+    theme: text("theme").notNull().default(""),
+    category: photographicCategory("category"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.division] }),
+    check("event_divisions_theme_check", sql`length(${table.theme}) <= 200`),
+  ],
+);
