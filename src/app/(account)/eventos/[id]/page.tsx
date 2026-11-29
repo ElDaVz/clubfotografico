@@ -29,7 +29,8 @@ export default async function MemberEvent({
   return (
     <>
       <Link href="/eventos">Volver al calendario</Link>
-      <h1>Competencia de {periodLabel(event.year, event.month)}</h1>
+      <p className="eyebrow">{periodLabel(event.year, event.month)}</p>
+      <h1>{event.title ?? "Evento sin título"}</h1>
       <EventSummary event={event} />
       {actor.memberId && (
         <PhotoSubmissions

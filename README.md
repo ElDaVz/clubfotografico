@@ -105,3 +105,7 @@ Run `npm run dev` in another terminal. The worker must remain running to validat
 The separate storage Compose file preserves the existing PostgreSQL configuration and exposes only S3 on loopback. Its named volume persists photos; do not remove it to troubleshoot an application error. This development configuration pins the Linux amd64 SeaweedFS image. Production R2 credentials, hosting, backups/restores, monitoring, and judging-image fidelity still require configuration and approval.
 
 Storage integration/browser tests require a separate bucket whose name ends in `-test`, in addition to an isolated `TEST_DATABASE_URL` ending in `_test`. Never point tests at member storage. CI starts a private test-only SeaweedFS instance and uses synthetic credentials. Tests delete only the objects they create; all PostgreSQL resets are restricted to test databases.
+
+## Manual divisions and event titles
+
+Under `/admin/socios`, expand a member and use Cambiar división with a reason. Active capacities remain enforced; existing event-entry snapshots and points are preserved under [MEM-08](specs/membership.md). Custom event titles are required for new drafts. Administrators can rename announced or closed events without reopening their deadline under [EVT-23 and EVT-24](specs/competitions.md#event-titles). Apply `npm run db:migrate` to add the nullable legacy-compatible title column; older unnamed events display Evento sin título until renamed.

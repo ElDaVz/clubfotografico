@@ -14,6 +14,7 @@ const activityLabels: Record<string, string> = {
   "submission.withdrawn": "Fotografía retirada",
   "submission.rejected": "Fotografía pendiente de corrección",
   "event.deleted": "Borrador de competencia eliminado",
+  "event.renamed": "Título de competencia actualizado",
   "event.created": "Borrador de competencia creado",
   "event.draft_updated": "Borrador de competencia actualizado",
   "event.division_updated": "Temática de división actualizada",
