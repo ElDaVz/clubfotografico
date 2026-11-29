@@ -22,7 +22,8 @@ test.afterAll(closeDatabase);
 test("admin creates a member; activation, login, recovery and deactivation work", async ({
   page,
   browser,
-}) => {
+}, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 900 });
   await login(page, "admin.e2e");
   await page.getByRole("link", { name: "Administrar socios" }).click();
   await page.getByLabel("Nombre del socio").fill("Persona de Prueba");
@@ -37,6 +38,15 @@ test("admin creates a member; activation, login, recovery and deactivation work"
     .getByRole("button", { name: "Crear invitación de activación" })
     .click();
   const invitation = await page.getByLabel("Enlace de invitación").inputValue();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("roster-mobile.png"),
+    fullPage: true,
+  });
   const context = await browser.newContext();
   try {
     const memberPage = await context.newPage();
@@ -69,6 +79,10 @@ test("admin creates a member; activation, login, recovery and deactivation work"
     await memberPage.goto("/admin/socios");
     await expect(memberPage).toHaveURL(/\/mi-cuenta$/);
     await memberPage.getByRole("button", { name: "Cerrar sesión" }).click();
+    await memberPage.waitForURL("**/ingresar", { waitUntil: "load" });
+    await expect(
+      memberPage.getByRole("heading", { name: "Ingresa al club" }),
+    ).toBeVisible();
     await memberPage.goto("/mi-cuenta");
     await expect(memberPage).toHaveURL(/\/ingresar$/);
     await login(memberPage, "persona.prueba");
@@ -115,10 +129,16 @@ test("CSV import requires a preview and explicit confirmation", async ({
     mimeType: "text/csv",
     buffer: Buffer.from("nombre,division\nPersona Uno,A\nPersona Dos,C"),
   });
+  await page.setViewportSize({ width: 375, height: 900 });
   await page.getByRole("button", { name: "Validar y previsualizar" }).click();
   await expect(
     page.getByRole("table", { name: "Vista previa del padrón" }),
   ).toContainText("Persona Uno");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
   await expect(
     page.getByRole("heading", { name: "Socios (0)", exact: true }),
   ).toBeVisible();
