@@ -2,10 +2,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 1.5rem;
+  min-width: 0;
 }
 .member {
   border-bottom: 1px solid var(--line);
   padding: 1rem 0;
+  overflow-wrap: anywhere;
 }
 .member summary {
   cursor: pointer;
@@ -19,9 +21,12 @@
 .preview {
   overflow: auto;
   max-height: 20rem;
+  margin-block: 1rem;
 }
 .invitation {
   border: 1px solid var(--accent);
   padding: 1.25rem;
+  background: #fffbeb;
+  overflow-wrap: anywhere;
   margin: 1.5rem 0;
 }

@@ -4,7 +4,7 @@ A specification-driven platform for Club Fotográfico Quetzaltenango, Guatemala.
 
 ## Current implementation
 
-The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. Public profiles, photo uploads, competition operations, and hosting remain deferred.
+The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with a light editorial palette shared by the account screens. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Public profiles, photo uploads, competition operations, and hosting remain deferred.
 
 A resolved npm lockfile and passing CI are required before merging. No default administrator or real club records are seeded. See the verification limits below before treating this milestone as release-ready.
 
@@ -47,6 +47,16 @@ npm test
 npm run build
 ```
 
+To check only the public page and anonymous account screens, stop the development server, build the application, install Chromium, and run the database-independent public suite:
+
+```sh
+npm run build
+npx playwright install chromium
+npx playwright test tests/e2e/public-site.spec.ts
+```
+
+This suite saves desktop and phone home-page screenshots under the ignored `test-results/` directory.
+
 For integration/browser tests, create a separate empty database whose name ends in `_test`. The test harness truncates its tables. It refuses to run without an explicit `TEST_DATABASE_URL` ending in `_test`; never point it at real data.
 
 ```sh
@@ -61,4 +71,4 @@ The browser suite starts the production build on port 3000; stop the development
 
 Set `TRUST_PROXY=true` only behind a trusted reverse proxy that overwrites `X-Forwarded-For`. Otherwise source throttling deliberately uses one shared bucket. Deploy behind HTTPS, use a private database, and exclude request bodies, cookies, and credentials from infrastructure logs. No deployment or branch protection has been configured by these files.
 
-The production build, lint, TypeScript checking, formatting, nine domain unit tests, and nine documentation-validator tests have passed during implementation. The restricted execution environment denies PostgreSQL connections and HTTP server binding, so live PostgreSQL/browser validation must run in CI or an unrestricted development environment. The current lockfile still needs regeneration from registry metadata: installed packages were reused without resolved URLs or integrity hashes, leaving the pinned esbuild script approval pending. Recheck a clean installation after replacing it. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; unit checks alone do not establish release readiness.
+The production build, lint, TypeScript checking, formatting, nine domain unit tests, and nine documentation-validator tests have passed during implementation. All three public-page Chromium checks passed from the developer terminal, including desktop/phone navigation and anonymous account forms; their screenshots were reviewed. The restricted execution environment denies PostgreSQL connections and HTTP server binding, so live database/browser checks run from the developer terminal or CI. All eight PostgreSQL integration tests and all five Chromium workflows passed against a temporary database, including activation, login, logout, recovery, deactivation, and CSV import. The temporary database was removed after validation. The regenerated lockfile contains registry URLs and integrity hashes, and npm recognizes the pinned esbuild script approval. Refer to the [delivery contract](specs/delivery.md) before merging or deploying; unit checks alone do not establish release readiness.

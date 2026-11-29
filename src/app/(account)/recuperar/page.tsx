@@ -1,4 +1,4 @@
-import { InvitationForm } from "../../components/invitation-form";
+import { InvitationForm } from "../../../components/invitation-form";
 export default function RecoveryPage() {
   return (
     <section className="narrow">
