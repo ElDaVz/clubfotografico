@@ -16,3 +16,6 @@ export const audit = pgTable("audit", {
     .notNull()
     .defaultNow(),
 });
+
+export * from "../../modules/media/schema";
+export * from "../../modules/competitions/entries-schema";

@@ -1,0 +1,121 @@
+import sharp from "sharp";
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { database } from "../../shared/db";
+import { AppError } from "../../shared/errors";
+import { mediaFiles } from "./schema";
+import { MAX_PIXELS } from "./rules";
+import { deleteFiles, getFile, putFile } from "./storage";
+
+sharp.concurrency(1);
+sharp.cache(false);
+export async function decodePhoto(bytes: Buffer) {
+  try {
+    const options = {
+      limitInputPixels: MAX_PIXELS,
+      failOn: "warning" as const,
+    };
+    const metadata = await sharp(bytes, options).metadata();
+    if (
+      metadata.format !== "jpeg" ||
+      !metadata.width ||
+      !metadata.height ||
+      metadata.width * metadata.height > MAX_PIXELS
+    )
+      throw new Error("Not an allowed JPEG");
+    // metadata() reads headers only; stats() forces full-resolution decoding.
+    await sharp(bytes, options).timeout({ seconds: 60 }).stats();
+    const preview = await sharp(bytes, options)
+      .autoOrient()
+      .resize({
+        width: 2048,
+        height: 2048,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .toColourspace("srgb")
+      .jpeg({ quality: 88 })
+      .timeout({ seconds: 60 })
+      .toBuffer();
+    return { width: metadata.width, height: metadata.height, preview };
+  } catch {
+    throw new AppError(
+      "JPEG inválido, incompleto o mayor de 100 megapíxeles. Selecciona otro archivo.",
+    );
+  }
+}
+type Callbacks = {
+  accept: (
+    id: string,
+    dimensions: { width: number; height: number },
+  ) => Promise<unknown>;
+  reject: (id: string, message: string) => Promise<unknown>;
+};
+export async function processMediaJob(callbacks: Callbacks) {
+  // One database lock across worker processes; crash releases it automatically.
+  return database().transaction(async (lock) => {
+    const result = await lock.execute<{ locked: boolean }>(
+      sql`SELECT pg_try_advisory_xact_lock(1946,2) AS locked`,
+    );
+    if (!result.rows[0].locked) return false;
+    const [file] = await database()
+      .select()
+      .from(mediaFiles)
+      .where(
+        and(
+          inArray(mediaFiles.state, ["queued", "processing", "deleting"]),
+          lte(mediaFiles.availableAt, sql`clock_timestamp()`),
+        ),
+      )
+      .orderBy(mediaFiles.availableAt)
+      .limit(1);
+    if (!file) return false;
+    try {
+      if (file.state === "deleting") {
+        await deleteFiles(file.id);
+        await database()
+          .update(mediaFiles)
+          .set({ state: "deleted" })
+          .where(
+            and(eq(mediaFiles.id, file.id), eq(mediaFiles.state, "deleting")),
+          );
+      } else {
+        const [claimed] = await database()
+          .update(mediaFiles)
+          .set({ state: "processing" })
+          .where(
+            and(
+              eq(mediaFiles.id, file.id),
+              inArray(mediaFiles.state, ["queued", "processing"]),
+            ),
+          )
+          .returning();
+        if (!claimed) return true;
+        const bytes = await getFile(file.id);
+        const decoded = await decodePhoto(bytes);
+        await putFile(file.id, decoded.preview, decoded.preview.length, true);
+        await callbacks.accept(file.id, {
+          width: decoded.width,
+          height: decoded.height,
+        });
+      }
+    } catch (error) {
+      if (error instanceof AppError && error.status < 500)
+        await callbacks.reject(file.id, error.message);
+      else {
+        await database()
+          .update(mediaFiles)
+          .set({
+            attempts: file.attempts + 1,
+            availableAt: new Date(
+              Date.now() +
+                Math.min(300_000, 1000 * 2 ** Math.min(file.attempts, 8)),
+            ),
+          })
+          .where(eq(mediaFiles.id, file.id));
+        // Do not log image data, object keys, credentials or SDK request details.
+        console.error("Media operation failed; retry scheduled.");
+      }
+    }
+    return true;
+  });
+}

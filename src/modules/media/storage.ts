@@ -1,0 +1,106 @@
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+} from "@aws-sdk/client-s3";
+import type { Readable } from "node:stream";
+import { AppError } from "../../shared/errors";
+import { MAX_BYTES } from "./rules";
+
+export function storageConfigured() {
+  return [
+    "S3_ENDPOINT",
+    "S3_REGION",
+    "S3_BUCKET",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+  ].every((key) => Boolean(process.env[key]));
+}
+let cached: { configuration: string; client: S3Client } | undefined;
+export function storageClient() {
+  if (!storageConfigured())
+    throw new AppError(
+      "El almacenamiento de fotografías todavía no está configurado.",
+      503,
+    );
+  const configuration = JSON.stringify([
+    process.env.S3_ENDPOINT,
+    process.env.S3_REGION,
+    process.env.S3_ACCESS_KEY_ID,
+    process.env.S3_SECRET_ACCESS_KEY,
+  ]);
+  if (cached?.configuration === configuration) return cached.client;
+  cached?.client.destroy();
+  const client = new S3Client({
+    endpoint: process.env.S3_ENDPOINT,
+    region: process.env.S3_REGION,
+    credentials: {
+      accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+    },
+    forcePathStyle: true,
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    maxAttempts: 2,
+  });
+  cached = { configuration, client };
+  return client;
+}
+export function objectKey(id: string, preview = false) {
+  return `private/${id}/${preview ? "preview" : "original"}.jpg`;
+}
+export async function putFile(
+  id: string,
+  body: Readable | Buffer,
+  size: number,
+  preview = false,
+  signal?: AbortSignal,
+) {
+  await storageClient().send(
+    new PutObjectCommand({
+      Bucket: process.env.S3_BUCKET,
+      Key: objectKey(id, preview),
+      Body: body,
+      ContentLength: size,
+      ContentType: "image/jpeg",
+    }),
+    {
+      abortSignal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(120_000)])
+        : AbortSignal.timeout(120_000),
+    },
+  );
+}
+export async function openFile(id: string, preview = false) {
+  const response = await storageClient().send(
+    new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET,
+      Key: objectKey(id, preview),
+    }),
+    { abortSignal: AbortSignal.timeout(30_000) },
+  );
+  if (!response.Body || (response.ContentLength ?? MAX_BYTES + 1) > MAX_BYTES)
+    throw new Error("Invalid storage object size");
+  return { body: response.Body as Readable, bytes: response.ContentLength! };
+}
+export async function getFile(id: string, preview = false) {
+  const { body } = await openFile(id, preview);
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of body) {
+    size += chunk.length;
+    if (size > MAX_BYTES) throw new Error("Storage object exceeds limit");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+export async function deleteFiles(id: string) {
+  for (const preview of [false, true])
+    await storageClient().send(
+      new DeleteObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: objectKey(id, preview),
+      }),
+      { abortSignal: AbortSignal.timeout(30_000) },
+    );
+}

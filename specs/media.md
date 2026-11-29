@@ -1,6 +1,6 @@
 # Photo Storage and Processing
 
-Status: JPEG format and technical direction accepted; fidelity and retention pending. See the [index](README.md), [architecture](../architecture.md), and [publishing](publishing.md).
+Status: private JPEG submissions implemented; judging fidelity and active-entry retention remain pending. See the [index](README.md), [architecture](../architecture.md), and [publishing](publishing.md).
 
 ## Requirements and technical defaults
 
@@ -21,7 +21,7 @@ Status: JPEG format and technical direction accepted; fidelity and retention pen
 
 ## Capacity and cost assumptions
 
-At an assumed average 8 MB per file, original submissions add approximately 52.8 GB annually; allowing derivatives gives an illustrative 60 GB/year. This is sizing, not a submission limit or measured average.
+At an assumed average 8 MB per file, original submissions add approximately 52.8 GB annually; allowing derivatives gives an illustrative 60 GB/year. This is sizing, not a submission limit or measured average. At the approved 35 MB limit, 6,600 originals could instead total 231 GB per year before previews; actual storage depends on submitted sizes.
 
 At the R2 Standard rates checked during planning, 10 GB-month is included and additional storage is USD 0.015/GB-month: approximately USD 0.75/month at 60 GB stored. Included operations and free egress do not make all operations or other services free. Stored history accumulates. Verify current [R2 pricing](https://developers.cloudflare.com/r2/pricing/) before purchasing; this excludes hosting, PostgreSQL, backups, email, and processing.
 
