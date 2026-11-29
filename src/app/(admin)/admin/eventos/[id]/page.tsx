@@ -8,6 +8,7 @@ import {
   RescheduleForm,
 } from "../../../../../components/event-form";
 import { EventSummary } from "../../../../../components/event-summary";
+import { DeleteEventDialog } from "../../../../../components/delete-event-dialog";
 import { AppError } from "../../../../../shared/errors";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,9 @@ export default async function AdminEvent({
           defaultYear={event.year}
           defaultMonth={event.month}
         />
+      )}
+      {event.status === "draft" && (
+        <DeleteEventDialog key={`delete-${event.revision}`} event={event} />
       )}
       {event.status === "announced" && (
         <RescheduleForm key={event.revision} event={event} />

@@ -96,3 +96,83 @@
   color: #284b69;
   border-color: #bdcbd9;
 }
+
+.dialog {
+  width: min(60rem, calc(100% - 2rem));
+  max-height: calc(100svh - 2rem);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1.5rem 5rem #14110f44;
+  overflow: hidden;
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog::backdrop {
+  background: #14110f99;
+}
+.dialogHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.dialogHeader h2 {
+  margin: 0;
+}
+.dialogHeader button {
+  flex-shrink: 0;
+}
+.dialogBody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem;
+  min-height: 0;
+}
+.dialogBody :global(.panel) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.dialogBody .divisionFields {
+  border-radius: 0.65rem;
+  border-color: var(--line);
+}
+.dialogBody :global([role="alert"]:not(:empty)) {
+  padding: 0.75rem;
+  border: 1px solid #c5a0a0;
+  border-radius: 0.4rem;
+  background: #fff2ef;
+}
+.danger {
+  background: #9f2430;
+  border-color: #9f2430;
+  color: #fff;
+}
+.danger:hover:not(:disabled) {
+  background: #7d1c26;
+  border-color: #7d1c26;
+}
+.deleteSection {
+  border-color: #d5b4b1;
+}
+@media (max-width: 40rem) {
+  .dialogHeader,
+  .dialogBody {
+    padding: 1rem;
+  }
+  .dialogHeader h2 {
+    font-size: 1.75rem;
+  }
+  .dialogHeader button {
+    padding: 0.5rem 0.7rem;
+  }
+}

@@ -10,6 +10,8 @@ import { createMember } from "../../src/modules/membership/service";
 import {
   announceEvent,
   createEvent,
+  eventDetails,
+  updateDraft,
 } from "../../src/modules/competitions/service";
 import { divisions, lastTuesday } from "../../src/modules/competitions/rules";
 import { closeDatabase, database } from "../../src/shared/db";
@@ -67,6 +69,7 @@ test("admin prepares and announces an event; members see themes and rescheduling
   await page
     .getByRole("link", { name: "Administrar competencias", exact: true })
     .click();
+  await page.getByRole("button", { name: "Crear evento", exact: true }).click();
   await page.getByLabel("Año de la competencia").fill(String(year));
   await page.getByLabel("Mes de la competencia").selectOption("1");
   await expect(page.getByLabel("Fecha del encuentro")).toHaveValue(
@@ -272,4 +275,279 @@ test("expired announced events display a closed deadline and cannot be reopened"
   await expect(
     page.getByText("Convocatoria cerrada", { exact: true }),
   ).toBeVisible();
+});
+
+for (const width of [375, 1280]) {
+  test(`EVT-16 creation modal retains input and contains keyboard focus at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, "admin.eventos");
+    await page.goto("/admin/eventos");
+    const trigger = page.getByRole("button", {
+      name: "Crear evento",
+      exact: true,
+    });
+    const dialog = page.getByRole("dialog", {
+      name: "Crear evento",
+      exact: true,
+    });
+    await expect(
+      page.getByRole("form", { name: "Nueva competencia" }),
+    ).toHaveCount(0);
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Motivo del cambio de horario")).toHaveCount(
+      0,
+    );
+    await dialog.getByLabel("Hora de inicio (Guatemala)").fill("18:30");
+    await dialog
+      .getByLabel("Temática de Master", { exact: true })
+      .fill("Tema retenido");
+    await dialog
+      .getByRole("button", { name: "Guardar borrador", exact: true })
+      .focus();
+    await page.keyboard.press("Tab");
+    expect(
+      await dialog.evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+    ).toBe(true);
+    await dialog.getByRole("button", { name: "Cerrar crear evento" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    expect(
+      await dialog.evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).not.toBe(
+      "hidden",
+    );
+    await trigger.click();
+    await expect(
+      dialog.getByLabel("Temática de Master", { exact: true }),
+    ).toHaveValue("Tema retenido");
+    await dialog.getByRole("button", { name: "Cerrar crear evento" }).click();
+    await expect(dialog).toBeHidden();
+    await trigger.click();
+    await expect(dialog.getByLabel("Hora de inicio (Guatemala)")).toHaveValue(
+      "18:30",
+    );
+    expect(
+      await dialog.evaluate(
+        (element) =>
+          element.getBoundingClientRect().height <= innerHeight &&
+          element.getBoundingClientRect().width <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("create-event-modal.png"),
+      fullPage: true,
+    });
+    await page.mouse.click(1, 1);
+    await expect(dialog).toBeHidden();
+    await page.goto("/admin");
+    await page
+      .getByRole("link", { name: "Crear competencia", exact: true })
+      .click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Hora de inicio (Guatemala)")).toHaveValue(
+      "",
+    );
+    await page.reload();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Cerrar crear evento" }).click();
+    await expect(page).toHaveURL(/\/admin\/eventos$/);
+  });
+}
+
+test("EVT-16 and EVT-17 failed creation retains data and blocks dismissal while saving; only saved schedule changes need reasons", async ({
+  page,
+}) => {
+  await login(page, "admin.eventos");
+  await page.goto("/admin/eventos#crear-evento");
+  const dialog = page.getByRole("dialog", {
+    name: "Crear evento",
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Año de la competencia").fill(String(year));
+  await dialog.getByLabel("Mes de la competencia").selectOption("1");
+  await dialog.getByLabel("Fecha del encuentro").fill(`${year}-02-01`);
+  await dialog.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
+  await dialog
+    .getByLabel("Temática de Master", { exact: true })
+    .fill("Primera configuración");
+  await expect(dialog.getByLabel("Motivo del cambio de horario")).toHaveCount(
+    0,
+  );
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  await page.route("**/api/admin/eventos", async (route) => {
+    requests++;
+    await gate;
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: "No fue posible guardar; prueba de recuperación.",
+      }),
+    });
+  });
+  try {
+    await dialog
+      .getByRole("button", { name: "Guardar borrador", exact: true })
+      .click();
+    await expect(
+      dialog.getByRole("button", { name: "Cerrar crear evento" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await page.mouse.click(1, 1);
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Guardando…", exact: true }),
+    ).toBeDisabled();
+    expect(requests).toBe(1);
+  } finally {
+    release();
+  }
+  await expect(dialog.getByRole("alert")).toContainText(
+    "prueba de recuperación",
+  );
+  await expect(
+    dialog.getByLabel("Temática de Master", { exact: true }),
+  ).toHaveValue("Primera configuración");
+  await expect(dialog.getByLabel("Fecha del encuentro")).toHaveValue(
+    `${year}-02-01`,
+  );
+  await page.unroute("**/api/admin/eventos");
+  await dialog
+    .getByRole("button", { name: "Guardar borrador", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/eventos\/[a-f0-9-]+$/);
+  await expect(page.getByText("Fecha u hora actualizada")).toHaveCount(0);
+  const edit = page.getByRole("form", { name: "Editar borrador", exact: true });
+  await expect(edit.getByLabel("Motivo del cambio de horario")).toHaveCount(0);
+  await edit
+    .getByLabel("Temática de Master", { exact: true })
+    .fill("Solo cambia el tema");
+  await edit
+    .getByRole("button", { name: "Guardar borrador", exact: true })
+    .click();
+  await expect(
+    page.getByRole("article", { name: "División Master", exact: true }),
+  ).toContainText("Solo cambia el tema");
+  await edit.getByLabel("Hora de inicio (Guatemala)").fill("19:00");
+  await expect(edit.getByLabel("Motivo del cambio de horario")).toBeVisible();
+  await expect(
+    edit.getByLabel("Motivo del cambio de horario"),
+  ).toHaveJSProperty("required", true);
+  await edit.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
+  await expect(edit.getByLabel("Motivo del cambio de horario")).toHaveCount(0);
+  await edit.getByLabel("Hora de inicio (Guatemala)").fill("19:00");
+  await edit
+    .getByLabel("Motivo del cambio de horario")
+    .fill("Cambio acordado después de guardar");
+  await edit
+    .getByRole("button", { name: "Guardar borrador", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("main")
+      .getByText(
+        "Fecha u hora actualizada. Consulta el horario vigente antes del encuentro.",
+        { exact: true },
+      ),
+  ).toBeVisible();
+  await expect(edit.getByLabel("Motivo del cambio de horario")).toHaveCount(0);
+});
+
+test("EVT-18 deletion requires confirmation and fresh revision; announced events reject deletion", async ({
+  page,
+  request,
+}) => {
+  const { id } = await seededEvent();
+  await login(page, "admin.eventos");
+  await page.goto(`/admin/eventos/${id}`);
+  const trigger = page.getByRole("button", {
+    name: "Eliminar borrador",
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog", {
+    name: "Eliminar borrador",
+    exact: true,
+  });
+  await trigger.click();
+  await expect(dialog).toContainText("enero");
+  await expect(dialog).toContainText(String(year));
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect((await eventDetails(admin, id, true)).revision).toBe(1);
+  await trigger.click();
+  await updateDraft(admin, {
+    year,
+    month: 1,
+    startsAt: `${lastTuesday(year, 1)}T18:00`,
+    id,
+    revision: 1,
+    divisions: divisions.map((division) => ({
+      division,
+      theme: "Edición concurrente",
+      category: "bw",
+    })),
+  });
+  await dialog
+    .getByRole("button", { name: "Eliminar definitivamente", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toContainText("El evento cambió");
+  expect((await eventDetails(admin, id, true)).revision).toBe(2);
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Eliminar borrador", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Eliminar borrador", exact: true })
+    .getByRole("button", { name: "Eliminar definitivamente", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/eventos\?eliminado=1$/);
+  await expect(page.getByRole("status")).toHaveText("Borrador eliminado.");
+  await expect(page.locator(`a[href="/admin/eventos/${id}"]`)).toHaveCount(0);
+  await expect(eventDetails(admin, id, true)).rejects.toMatchObject({
+    status: 404,
+  });
+  const replacement = await seededEvent();
+  await announceEvent(admin, { id: replacement.id, revision: 1 });
+  await page.goto(`/admin/eventos/${replacement.id}`);
+  await expect(
+    page.getByRole("button", { name: "Eliminar borrador", exact: true }),
+  ).toHaveCount(0);
+  expect(
+    (
+      await page.request.post("/api/admin/eventos", {
+        headers: { Origin: "http://127.0.0.1:3000" },
+        data: { action: "delete", id: replacement.id, revision: 2 },
+      })
+    ).status(),
+  ).toBe(409);
+  expect(
+    (
+      await request.post("/api/admin/eventos", {
+        headers: { Origin: "http://127.0.0.1:3000" },
+        data: { action: "delete", id: replacement.id, revision: 2 },
+      })
+    ).status(),
+  ).toBe(403);
 });

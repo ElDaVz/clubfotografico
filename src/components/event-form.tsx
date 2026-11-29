@@ -30,10 +30,12 @@ export function EventForm({
   event,
   defaultYear,
   defaultMonth,
+  onBusyChange,
 }: {
   event?: EventView;
   defaultYear: number;
   defaultMonth: number;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const [date, setDate] = useState(
@@ -47,7 +49,12 @@ export function EventForm({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const initialTime = event ? localStart(event.startsAt).slice(11) : "";
+  const [time, setTime] = useState(
+    event ? localStart(event.startsAt).slice(11) : "",
+  );
+  const scheduleChanged = Boolean(
+    event && `${date}T${time}` !== localStart(event.startsAt),
+  );
   const suggestedDate =
     /^\d{4}$/.test(year) && Number(year) >= 2000 && Number(year) <= 9999
       ? lastTuesday(Number(year), month)
@@ -59,12 +66,18 @@ export function EventForm({
   function changePeriod(nextYear: string, nextMonth: number) {
     setYear(nextYear);
     setMonth(nextMonth);
-    if (/^\d{4}$/.test(nextYear) && Number(nextYear) >= 2000)
+    if (
+      /^\d{4}$/.test(nextYear) &&
+      Number(nextYear) >= 2000 &&
+      Number(nextYear) <= 9999
+    )
       setDate(lastTuesday(Number(nextYear), nextMonth));
   }
   async function submit(input: FormEvent<HTMLFormElement>) {
     input.preventDefault();
+    if (busy) return;
     setBusy(true);
+    onBusyChange?.(true);
     setMessage("");
     setError("");
     const data = new FormData(input.currentTarget);
@@ -75,7 +88,7 @@ export function EventForm({
         revision: event?.revision,
         year: Number(year),
         month,
-        startsAt: `${date}T${data.get("time")}`,
+        startsAt: `${date}T${time}`,
         reason: data.get("reason"),
         divisions: divisions.map((division) => ({
           division,
@@ -95,6 +108,7 @@ export function EventForm({
       );
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
   async function announce() {
@@ -127,7 +141,7 @@ export function EventForm({
         onChange={() => setDirty(true)}
         aria-label={event ? "Editar borrador" : "Nueva competencia"}
       >
-        <h2>{event ? "Editar borrador" : "Preparar competencia"}</h2>
+        {event && <h2>Editar borrador</h2>}
         <div className={styles.fields}>
           <label>
             Año de la competencia
@@ -174,7 +188,8 @@ export function EventForm({
               disabled={busy}
               type="time"
               name="time"
-              defaultValue={initialTime}
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
               required
             />
           </label>
@@ -184,22 +199,24 @@ export function EventForm({
           inicio es el límite de la convocatoria. Diciembre se reserva para la
           gala anual.
         </p>
-        <div>
-          <label>
-            Motivo del cambio de horario
-            <input
-              disabled={busy}
-              name="reason"
-              maxLength={500}
-              aria-describedby="draft-reason-help"
-            />
-          </label>
-          <small id="draft-reason-help">
-            Obligatorio si cambias la fecha u hora guardada o te apartas de la
-            fecha sugerida. El motivo queda en el registro privado de
-            administración.
-          </small>
-        </div>
+        {scheduleChanged && (
+          <div>
+            <label>
+              Motivo del cambio de horario
+              <input
+                disabled={busy}
+                name="reason"
+                maxLength={500}
+                required
+                aria-describedby="draft-reason-help"
+              />
+            </label>
+            <small id="draft-reason-help">
+              Obligatorio porque cambiaste la fecha u hora guardada. El motivo
+              queda en el registro privado de administración.
+            </small>
+          </div>
+        )}
         {divisions.map((division) => {
           const config = event?.divisions.find(
             (item) => item.division === division,
