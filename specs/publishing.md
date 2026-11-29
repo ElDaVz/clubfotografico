@@ -14,7 +14,7 @@ Status: capabilities, Spanish interface, initial visual baseline, and monthly ga
 - **PUB-08:** Show the event's start date/time in Guatemala time as the hard submission deadline, plus upload progress and completion status. Permit member edits only before the cutoff defined in EVT. A stale screen must report rejected late operations rather than imply acceptance.
 - **PUB-09:** Present anonymous entries to judges under JDG-10. Save scores individually, confirm acknowledged saves, and allow audited revisions while the round is open under JDG-11 and JDG-12. Closed-round requests must fail clearly without changing results.
 - **PUB-10:** The first release uses Spanish across public, member, judge, and administrator screens. A bilingual release is not currently in scope.
-- **PUB-11:** Follow the current curated-gallery reference and palette below until revised through PUB-21 through PUB-23, using the club's existing logo. Production-quality logo assets remain pending. Do not invent additional cultural symbols.
+- **PUB-11:** Follow the current curated-gallery reference and palette below until revised through PUB-21 through PUB-23, using the club's existing logo. The supplied light-background logo sheet is available for design review; a clean standalone production export remains pending. Do not invent additional cultural symbols.
 - **PUB-12:** The monthly gallery includes every accepted entry from the latest published monthly competition, including non-winning photos. Show title, photographer credit, division, photographic category (B&W/color), and competition month. Show awards only where applicable; never expose private scores or judge information. Label Master/A/B/C as divisiones, distinct from photographic categories.
 - **PUB-13:** Keep entries private throughout submissions and judging. An administrator's explicit results-publication action publishes the monthly gallery and winner sections from the same coherent finalized result set. Public media access follows [MED-03](media.md). Publication failure leaves the previous published content available.
 - **PUB-14:** Use alternating image/text rows for the monthly gallery, following the reference's Sobre nosotros layout: image left/details right, then details left/image right. On phones, stack each image above its details. Preserve the full photo composition rather than cropping it to fill a row. Keep the actual Sobre nosotros section separate.
@@ -23,25 +23,29 @@ Status: capabilities, Spanish interface, initial visual baseline, and monthly ga
 - **PUB-17:** Redirect `/` to the public `/home` page. Public navigation links only to implemented pages and sections; administration remains reachable through the protected account flow. Preserve existing account and API URLs.
 - **PUB-18:** Apply the approved light palette and typography to login, activation, recovery, Mi cuenta, and member administration as well as the public page. Preserve account behavior, permissions, labels, validation, and status feedback. Provide responsive forms, tables, and long invitation links.
 - **PUB-19:** The public UI milestone implements the public shell and honest empty states before any photo-publication backend exists. No sample results, dormant gallery services, or fake submissions are needed. Implement actual alternating photo rows with real publication data in a later milestone. Keep Sobre nosotros factual; show a contact-channel-pending message until a real destination and handling are defined, without a nonfunctional submission form.
-- **PUB-20:** Bundle Cormorant Garamond, Outfit, and Fira Code locally with license notices; no runtime font or Tailwind CDN requests. Use text club identity until production logo assets are approved. Keep search-engine indexing disabled until launch readiness is decided. No database or API changes are part of this visual milestone.
+- **PUB-20:** Bundle Cormorant Garamond, Outfit, and Fira Code locally with license notices; no runtime font or Tailwind CDN requests. The original visual milestone used text club identity; the redesign previews use the supplied logo under PUB-26. Keep search-engine indexing disabled until launch readiness is decided. No database or API changes are part of this visual milestone.
 
 - **PUB-21:** The current administrator dashboard is provisional and requires a UX redesign. Introduce richer, purposeful color and improve navigation, information hierarchy, primary actions, and status feedback. Exact colors, layouts, and components remain to be agreed; this requirement does not approve a specific redesign.
 - **PUB-22:** All UI designs may evolve, including public pages, account screens, the current palette, typography, and supplied mockup. Prior visual approval establishes a baseline, not a permanent restriction. Record agreed revisions in the specifications before implementing them.
 - **PUB-23:** The agent leads detailed discovery before redesign implementation. Ask the club about administrator tasks and priorities, navigation, information density, colors, components, desktop/mobile usage, interaction feedback, and accessibility. Resolve material design questions, present revised mockups for review, and record the club's agreed decisions before coding the redesign.
 
+- **PUB-24:** Design the complete administrator experience, then implement it in working stages. Use a club-wide Resumen general with pending actions and the current event first, followed by membership/event totals, standings, round summaries, and recent activity. Navigation comprises Resumen general, Socios, Eventos, Tablas y puntos, and Resultados. Support year, month, division, and photographic-category filters where relevant. Members and calendar operations exist; uploads, judging, standings, and publication remain planned. Review previews may label planned capabilities, but production must not show fake statistics or nonfunctional actions.
+- **PUB-25:** Adopt the supplied Admin · Resumen general and Landing A · Crema, ganadora al centro HTML mockups as the new design references. Use cream surfaces, a dark administrator sidebar, orange accents, and distinct readable status colors. Prioritize laptop administration and support phones with stacked cards, usable navigation, and bounded table scrolling. Display current round number and stage, never a predetermined total number of rounds. Summaries distinguish median cutoff, advancing photos, tied placement groups, and independent round scores under [JDG](judging.md).
+- **PUB-26:** The landing page's first view prioritizes the Foto del Mes in a full-width banner. Preserve the complete winning composition with contain sizing; fill surrounding space with a blurred decorative duplicate and softly fade its lower edge. Keep blur away from readable captions, hide decorative copies from assistive technology, and defer animations. Rename Cuadro de honor to **Ganadores del mes** in headings and navigation while retaining three winners per division. Use the supplied logo's left variant (dark lettering, orange brackets) on cream. Preserve the source sheet without redrawing the mark; clean standalone production artwork remains pending. With no published photo, retain an honest empty state rather than a stock winner.
+
 ## Approved visual reference
 
-This section records the current baseline and may be revised under PUB-22.
+The new cream references below supersede the original palette for the redesign. Existing production screens retain their styling until the reviewed redesign is implemented.
 
-The supplied `galer_a_del_club_edici_n_curada.html` (originally in `/home/daniel/Downloads/`) is the approved aesthetic reference, subject to PUB-12 through PUB-16. It defines visual direction, not production content or application behavior. Its four first-place cards do not replace PUB-01's requirement to show three winners per division.
+The supplied `galer_a_del_club_edici_n_curada.html` (originally in `/home/daniel/Downloads/`) was the original aesthetic reference, now supplemented and superseded visually by the new previews under PUB-24 through PUB-26, subject to PUB-12 through PUB-16. It defines visual direction, not production content or application behavior. Its four first-place cards do not replace PUB-01's requirement to show three winners per division.
 
 | Role | Color |
 | --- | --- |
-| Main surface | White `#FFFFFF` |
-| Secondary surface | Warm gray `#F7F6F3` |
-| Primary text | Charcoal `#18181B` |
-| Accent | Amber `#F59E0B` |
-| Dark accent | Dark amber `#92400E` |
+| Main surface | Cream `#FAF5EA` |
+| Card surface | Ivory `#FFFDF7` |
+| Primary text / sidebar | Warm charcoal `#1C1917` / `#14110F` |
+| Accent | Orange `#F28C1E` |
+| Text and link accent | Dark orange `#92400E` |
 
 Retain serif headings, clean body typography, generous spacing, subtle borders, and prominent photography. The reference uses Cormorant Garamond headings, Outfit body text, and Fira Code metadata. Maintain readable contrast when applying the palette, visible keyboard focus, and responsive navigation.
 
@@ -49,9 +53,7 @@ Sample names, photos, dates, and club descriptions are illustrative; obtain appr
 
 ## Administrator UX redesign and design process
 
-The existing administrator dashboard is a functional starting point; its present design is not the final experience. The next design session starts with agent-led questions under PUB-23, then reviewed mockups and documented decisions. Discover the club's actual administrative workflow before choosing new dashboard structures or visual treatments. Richer color should clarify actions and states while preserving readable contrast, keyboard access, and usable layouts on desktop and phones.
-
-This follow-up records direction only. No dashboard redesign or design questionnaire is part of this documentation change; discovery resumes in the next design session.
+The user selected a general overview, complete design followed by staged delivery, light workspaces with a dark sidebar and colorful accents, and laptop-first administration with phone support. Supplied mockups establish the cream direction in PUB-25. [Revised responsive previews](../docs/design/README.md) are review artifacts, not deployed pages or approved production content. Review them before implementing the redesign; detailed member, event, points, and judging interactions still require discovery. No application routes, APIs, database schema, or judging engine change in this design milestone.
 
 ## Remaining UI direction for discussion
 
@@ -78,9 +80,12 @@ Propose responsive web experiences rather than native applications initially. Pr
 - Before a redesign is implemented, material discovery questions have been resolved with the club, revised mockups have been reviewed, and the agreed visual/interaction decisions are recorded in the specs.
 - Revised designs demonstrate clearer administrator navigation, primary actions, information hierarchy, and status feedback, with purposeful color and accessible desktop/mobile layouts.
 
+- Desktop and phone previews preserve a full portrait or landscape winner, use only decorative blur, and show Ganadores del mes rather than Cuadro de honor.
+- Administrator summaries distinguish median elimination, top-five selection, placement rounds, and tie rounds without inventing a fixed round count.
+
 ## Open decisions
 
-- Administrator dashboard redesign details, including its color system, navigation, information density, components, and task flows. Production-quality logo assets and new member-upload, judge, and event-administration layouts remain open. The current public visual reference, palette, and alternating gallery layout remain the baseline until agreed revisions are documented.
+- Review of the revised previews, detailed task flows, filter interactions, and layouts for member uploads, judging, points corrections, and event control. A clean standalone logo export remains pending; the supplied sheet supports previews. Animations are deferred.
 - Browsing older monthly galleries, credit-name policy, consent/publication permissions, and copyright notices. Photographer credits and all accepted monthly entries are confirmed display requirements; publication permissions must be resolved before enabling publication.
 - Remaining member/admin access operations are tracked in IDN. Judge-code format, expiry, and individual identity binding remain open; a shared code alone must not conflate three judges' votes.
 - Optional judge comments and who may see them. Judge-facing anonymity is confirmed in JDG; treatment of identifying marks embedded in image pixels remains open.
