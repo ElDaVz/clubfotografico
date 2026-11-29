@@ -23,7 +23,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 | [Standings](standings.md) | PTS | Participation, awards, totals, filters |
 | [Annual awards](awards.md) | AWD | Monthly and annual eligibility |
 | [Media](media.md) | MED | JPEG storage, processing, retention |
-| [Publishing and UI](publishing.md) | PUB | Curated-gallery reference, monthly entry gallery, public pages, admin and judge experiences |
+| [Publishing and UI](publishing.md) | PUB | Evolving visual baseline, administrator UX redesign/discovery, monthly gallery, public and judge experiences |
 | [Delivery](delivery.md) | DEV | Git, tests, CI, production release |
 
 ## Implementation order
@@ -33,3 +33,5 @@ Foundation documentation and documentation CI come first. Private member account
 ## Open decision ownership
 
 The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. Spanish and the curated-gallery HTML reference are approved. The [publishing specification](publishing.md#approved-visual-reference) records the palette, typography, and alternating monthly-entry layout. All accepted entries become public only with administrator publication; Sobre nosotros remains separate. Production logo assets, publication permissions, and new upload/judging/event-administration layouts remain open. The public UI milestone redirects `/` to `/home` and applies the approved light styling to the existing account screens.
+
+The administrator dashboard is provisional and requires richer color and better UX. All UI designs may change. Before redesign implementation, the agent leads detailed questions and mockup review, then records agreed decisions under [PUB-21 through PUB-23](publishing.md#administrator-ux-redesign-and-design-process).
