@@ -14,8 +14,6 @@ import {
 import { events, eventDivisions } from "./schema";
 import {
   eventStatus,
-  lastTuesday,
-  localStart,
   nominalPeriod,
   parseDivisions,
   parseStart,
@@ -149,10 +147,6 @@ function parseDraft(input: DraftInput) {
 }
 export async function createEvent(claims: Claims, input: DraftInput) {
   const draft = parseDraft(input);
-  const changed =
-    localStart(draft.startsAt).slice(0, 10) !==
-    lastTuesday(draft.year, draft.month);
-  const changeReason = changed ? reason(input.reason) : "";
   return identityTransaction(async (tx) => {
     const actor = await assertAdmin(claims, tx);
     const [created] = await tx
@@ -162,7 +156,7 @@ export async function createEvent(claims: Claims, input: DraftInput) {
         month: draft.month,
         startsAt: draft.startsAt,
         createdBy: actor.id,
-        scheduleChanged: changed,
+        scheduleChanged: false,
       })
       .onConflictDoNothing({ target: [events.year, events.month] })
       .returning();
@@ -177,7 +171,6 @@ export async function createEvent(claims: Claims, input: DraftInput) {
       year: draft.year,
       month: draft.month,
       startsAt: draft.startsAt.toISOString(),
-      reason: changeReason,
       revision: 1,
     });
     return { id: created.id };
@@ -320,5 +313,28 @@ export async function rescheduleEvent(
       reason: changeReason,
       revision: event.revision + 1,
     });
+  });
+}
+
+export async function deleteDraft(
+  claims: Claims,
+  input: { id: unknown; revision: unknown },
+) {
+  return identityTransaction(async (tx) => {
+    const actor = await assertAdmin(claims, tx);
+    const event = await lockedEvent(tx, input.id, input.revision);
+    if (event.announcedAt)
+      throw new AppError(
+        "Solo puedes eliminar competencias que todavía son borradores.",
+        409,
+      );
+    await recordAudit(tx, actor.id, "event.deleted", event.id, {
+      year: event.year,
+      month: event.month,
+      startsAt: event.startsAt.toISOString(),
+      revision: event.revision,
+    });
+    await tx.delete(eventDivisions).where(eq(eventDivisions.eventId, event.id));
+    await tx.delete(events).where(eq(events.id, event.id));
   });
 }

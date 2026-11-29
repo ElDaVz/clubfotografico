@@ -2,12 +2,19 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { closeDatabase, database } from "../../src/shared/db";
-import { accounts, audit, events, members } from "../../src/shared/db/schema";
+import {
+  accounts,
+  audit,
+  eventDivisions,
+  events,
+  members,
+} from "../../src/shared/db/schema";
 import { hashPassword } from "../../src/modules/authentication/password";
 import type { Claims } from "../../src/modules/authentication/service";
 import {
   announceEvent,
   createEvent,
+  deleteDraft,
   eventDetails,
   listEvents,
   rescheduleEvent,
@@ -69,11 +76,7 @@ describe("EVT transactional event management", () => {
     const input = {
       ...draft(),
       startsAt: `${year}-02-01T18:00`,
-      reason: "motivo privado de administración",
     };
-    await expect(createEvent(admin, { ...input, reason: "" })).rejects.toThrow(
-      /Motivo/,
-    );
     const { id } = await createEvent(admin, input);
     expect(await listEvents(member)).toEqual([]);
     await expect(eventDetails(member, id)).rejects.toMatchObject({
@@ -94,9 +97,9 @@ describe("EVT transactional event management", () => {
     const visible = await eventDetails(member, id);
     expect(visible.status).toBe("announced");
     expect(visible.revision).toBe(2);
-    expect(JSON.stringify(visible)).not.toContain(input.reason);
+    expect(visible).not.toHaveProperty("reason");
     expect(visible).not.toHaveProperty("createdBy");
-    expect(visible.scheduleChanged).toBe(true);
+    expect(visible.scheduleChanged).toBe(false);
     const log = await database()
       .select()
       .from(audit)
@@ -289,5 +292,187 @@ describe("EVT transactional event management", () => {
         .from(audit)
         .where(eq(audit.action, "event.rescheduled")),
     ).toHaveLength(0);
+  });
+});
+
+describe("EVT-17 initial schedule baseline", () => {
+  it("creates default and alternative schedules without reasons, but requires one for saved schedule changes", async () => {
+    const first = await createEvent(admin, draft());
+    const alternate = { ...draft(2), startsAt: `${year}-02-01T19:00` };
+    const second = await createEvent(admin, alternate);
+    for (const id of [first.id, second.id])
+      expect((await eventDetails(admin, id, true)).scheduleChanged).toBe(false);
+    const created = await database()
+      .select()
+      .from(audit)
+      .where(eq(audit.action, "event.created"));
+    expect(created).toHaveLength(2);
+    for (const row of created)
+      expect(row.metadata).not.toHaveProperty("reason");
+    await updateDraft(admin, {
+      ...alternate,
+      id: second.id,
+      revision: 1,
+      divisions: alternate.divisions.map((config) => ({
+        ...config,
+        theme: "Nueva temática",
+      })),
+    });
+    expect((await eventDetails(admin, second.id, true)).scheduleChanged).toBe(
+      false,
+    );
+    const change = {
+      ...alternate,
+      id: second.id,
+      revision: 2,
+      startsAt: `${year}-02-02T19:00`,
+    };
+    await expect(updateDraft(admin, change)).rejects.toThrow(/Motivo/);
+    expect((await eventDetails(admin, second.id, true)).revision).toBe(2);
+    await updateDraft(admin, {
+      ...change,
+      reason: "Cambio de horario guardado",
+    });
+    expect((await eventDetails(admin, second.id, true)).scheduleChanged).toBe(
+      true,
+    );
+  });
+});
+
+describe("EVT-18 draft deletion", () => {
+  it("deletes draft/configurations atomically, preserves audit and frees the period without duplicate deletion records", async () => {
+    const { id } = await createEvent(admin, draft());
+    await updateDraft(admin, { ...draft(), id, revision: 1 });
+    await deleteDraft(admin, { id, revision: 2 });
+    await expect(eventDetails(admin, id, true)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(
+      await database()
+        .select()
+        .from(eventDivisions)
+        .where(eq(eventDivisions.eventId, id)),
+    ).toEqual([]);
+    const history = await database()
+      .select()
+      .from(audit)
+      .where(eq(audit.targetId, id));
+    expect(history.map((row) => row.action).sort()).toEqual([
+      "event.created",
+      "event.deleted",
+      "event.draft_updated",
+    ]);
+    const deletion = history.find((row) => row.action === "event.deleted")!;
+    expect(deletion.actorId).toBe(admin.id);
+    expect(deletion.metadata).toMatchObject({
+      year,
+      month: 1,
+      revision: 2,
+      startsAt: parseStart(draft().startsAt).toISOString(),
+    });
+    await expect(deleteDraft(admin, { id, revision: 2 })).rejects.toMatchObject(
+      { status: 404 },
+    );
+    const recreated = await createEvent(admin, draft());
+    expect(recreated.id).not.toBe(id);
+    expect(
+      await database()
+        .select()
+        .from(audit)
+        .where(eq(audit.action, "event.deleted")),
+    ).toHaveLength(1);
+  });
+  it("rejects members, stale revisions, revoked administrators and announced/closed events", async () => {
+    const { id } = await createEvent(admin, draft());
+    await expect(
+      deleteDraft(member, { id, revision: 1 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      deleteDraft({ ...admin, version: 0 }, { id, revision: 1 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(deleteDraft(admin, { id, revision: 2 })).rejects.toMatchObject(
+      { status: 409 },
+    );
+    await announceEvent(admin, { id, revision: 1 });
+    await expect(deleteDraft(admin, { id, revision: 2 })).rejects.toMatchObject(
+      { status: 409 },
+    );
+    await database().execute(
+      sql`UPDATE events SET starts_at = clock_timestamp() WHERE id = ${id}::uuid`,
+    );
+    expect((await eventDetails(admin, id, true)).status).toBe("closed");
+    await expect(deleteDraft(admin, { id, revision: 2 })).rejects.toMatchObject(
+      { status: 409 },
+    );
+    expect(
+      await database()
+        .select()
+        .from(eventDivisions)
+        .where(eq(eventDivisions.eventId, id)),
+    ).toHaveLength(4);
+    expect(
+      await database()
+        .select()
+        .from(audit)
+        .where(eq(audit.action, "event.deleted")),
+    ).toEqual([]);
+  });
+  it("serializes announcement and deletion so exactly one succeeds", async () => {
+    const { id } = await createEvent(admin, draft());
+    const results = await Promise.allSettled([
+      announceEvent(admin, { id, revision: 1 }),
+      deleteDraft(admin, { id, revision: 1 }),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    const remaining = await listEvents(admin, true);
+    const history = await database()
+      .select()
+      .from(audit)
+      .where(eq(audit.targetId, id));
+    if (remaining.length) {
+      expect(remaining[0].status).toBe("announced");
+      expect(
+        history.filter((row) => row.action === "event.announced"),
+      ).toHaveLength(1);
+      expect(
+        history.filter((row) => row.action === "event.deleted"),
+      ).toHaveLength(0);
+    } else {
+      expect(
+        history.filter((row) => row.action === "event.deleted"),
+      ).toHaveLength(1);
+      expect(
+        history.filter((row) => row.action === "event.announced"),
+      ).toHaveLength(0);
+    }
+  });
+  it("rolls back the deletion audit and division removal if the event delete fails", async () => {
+    const { id } = await createEvent(admin, draft());
+    await database().execute(
+      sql`CREATE TABLE test_event_delete_guard (event_id uuid REFERENCES events(id))`,
+    );
+    try {
+      await database().execute(
+        sql`INSERT INTO test_event_delete_guard (event_id) VALUES (${id}::uuid)`,
+      );
+      await expect(deleteDraft(admin, { id, revision: 1 })).rejects.toThrow();
+      expect((await eventDetails(admin, id, true)).revision).toBe(1);
+      expect(
+        await database()
+          .select()
+          .from(eventDivisions)
+          .where(eq(eventDivisions.eventId, id)),
+      ).toHaveLength(4);
+      expect(
+        await database()
+          .select()
+          .from(audit)
+          .where(eq(audit.action, "event.deleted")),
+      ).toEqual([]);
+    } finally {
+      await database().execute(sql`DROP TABLE test_event_delete_guard`);
+    }
   });
 });

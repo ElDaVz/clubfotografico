@@ -7,6 +7,7 @@ const activityLabels: Record<string, string> = {
   "member.created": "Socio registrado",
   "member.updated": "Datos de socio actualizados",
   "member.imported": "Socio importado al padrón",
+  "event.deleted": "Borrador de competencia eliminado",
   "event.created": "Borrador de competencia creado",
   "event.draft_updated": "Borrador de competencia actualizado",
   "event.division_updated": "Temática de división actualizada",
