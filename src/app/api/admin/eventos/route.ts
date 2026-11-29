@@ -3,6 +3,7 @@ import { currentActor } from "../../../../modules/authentication/session";
 import {
   announceEvent,
   createEvent,
+  deleteDraft,
   rescheduleEvent,
   updateDraft,
 } from "../../../../modules/competitions/service";
@@ -24,7 +25,12 @@ export async function POST(request: Request) {
           month: body.month,
           startsAt: body.startsAt,
           divisions: body.divisions,
-          reason: body.reason,
+        });
+        break;
+      case "delete":
+        result = await deleteDraft(actor, {
+          id: body.id,
+          revision: body.revision,
         });
         break;
       case "update":
