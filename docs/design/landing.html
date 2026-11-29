@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="preview.css" />
+    <title>Revisión · Ganadores del mes</title>
+  </head>
+  <body>
+    <div class="review">
+      Vista de diseño · datos ilustrativos, sin operaciones reales.
+      <a href="admin.html">Admin</a><a href="landing.html">Landing</a
+      ><a href="README.md">Notas</a>
+    </div>
+    <header class="public-header">
+      <a href="#foto-del-mes" aria-label="Club Fotográfico · Inicio"
+        ><svg
+          class="logo"
+          viewBox="180 145 500 310"
+          role="img"
+          aria-label="Club Fotográfico"
+        >
+          <image
+            href="assets/logo-versions.png"
+            width="2560"
+            height="702"
+          /></svg
+      ></a>
+      <nav aria-label="Navegación pública propuesta">
+        <a href="#foto-del-mes">Foto del mes</a
+        ><a href="#ganadores-del-mes">Ganadores del mes</a
+        ><a href="#galeria">Galería</a><a href="#nosotros">Nosotros</a>
+      </nav>
+      <span class="pill">Ingresar · referencia visual</span>
+    </header>
+    <main>
+      <section class="hero" id="foto-del-mes" aria-labelledby="winner-title">
+        <img
+          class="backdrop landscape-only"
+          src="assets/composition-landscape.svg"
+          alt=""
+          aria-hidden="true"
+        /><img
+          class="backdrop portrait-only"
+          src="assets/composition-portrait.svg"
+          alt=""
+          aria-hidden="true"
+        />
+        <figure>
+          <p class="eyebrow">Foto del mes · propuesta de composición</p>
+          <h1 id="winner-title">La imagen tiene el primer lugar.</h1>
+          <img
+            class="winner landscape-only"
+            src="assets/composition-landscape.svg"
+            alt="Guía horizontal con el marco completo visible; no es una fotografía ganadora"
+          /><img
+            class="winner portrait-only"
+            src="assets/composition-portrait.svg"
+            alt="Guía vertical con el marco completo visible; no es una fotografía ganadora"
+          />
+          <figcaption>
+            <p>[Título] · [Autor] · División [X] · [Mes y año]</p>
+            <small
+              >Sin una publicación real, el sitio mostrará un estado
+              vacío.</small
+            >
+          </figcaption>
+          <p style="margin-top: 12px">
+            <a href="?orientation=landscape#foto-del-mes">Probar horizontal</a>
+            · <a href="?orientation=portrait#foto-del-mes">Probar vertical</a>
+          </p>
+        </figure>
+      </section>
+      <section class="public-section" id="ganadores-del-mes">
+        <header>
+          <p class="eyebrow">Tres primeros lugares por división</p>
+          <h2>Ganadores del mes</h2>
+        </header>
+        <div class="grid four">
+          <article class="card winner-card">
+            <p class="eyebrow">División Master</p>
+            <div class="frame">Fotografías por publicar</div>
+            <h3>1.º · 2.º · 3.º</h3>
+            <p class="muted">
+              Cada lugar tendrá su foto y crédito. Sin resultados ficticios.
+            </p>
+          </article>
+          <article class="card winner-card">
+            <p class="eyebrow">División A</p>
+            <div class="frame">Fotografías por publicar</div>
+            <h3>1.º · 2.º · 3.º</h3>
+            <p class="muted">
+              Cada lugar tendrá su foto y crédito. Sin resultados ficticios.
+            </p>
+          </article>
+          <article class="card winner-card">
+            <p class="eyebrow">División B</p>
+            <div class="frame">Fotografías por publicar</div>
+            <h3>1.º · 2.º · 3.º</h3>
+            <p class="muted">
+              Cada lugar tendrá su foto y crédito. Sin resultados ficticios.
+            </p>
+          </article>
+          <article class="card winner-card">
+            <p class="eyebrow">División C</p>
+            <div class="frame">Fotografías por publicar</div>
+            <h3>1.º · 2.º · 3.º</h3>
+            <p class="muted">
+              Cada lugar tendrá su foto y crédito. Sin resultados ficticios.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="public-section" id="galeria">
+        <header>
+          <p class="eyebrow">Todas las imágenes aceptadas del mes publicado</p>
+          <h2>Galería del mes</h2>
+        </header>
+        <article class="gallery-row">
+          <div class="composition">
+            Guía de imagen completa<br />Sin recortar fotografías
+          </div>
+          <div>
+            <h3>[Título de la fotografía]</h3>
+            <p class="muted">
+              [Crédito] · [División] · [Blanco y negro / color]
+            </p>
+            <p>Premios, solo cuando correspondan.</p>
+          </div>
+        </article>
+        <article class="gallery-row">
+          <div class="composition">Segunda imagen · composición completa</div>
+          <div>
+            <h3>Un espacio para cada mirada</h3>
+            <p class="muted">
+              Las filas alternan en escritorio. En teléfonos, la imagen aparece
+              primero.
+            </p>
+          </div>
+        </article>
+      </section>
+      <section class="public-section" id="nosotros">
+        <p class="eyebrow">Sobre nosotros</p>
+        <h2>Distintas miradas. Una misma pasión.</h2>
+        <p style="max-width: 650px; margin-top: 18px">
+          Una comunidad reunida alrededor de la fotografía en Quetzaltenango,
+          Guatemala. Esta sección se mantiene separada de la galería del mes.
+        </p>
+      </section>
+      <section class="public-section" id="contacto">
+        <h2>Sigamos en contacto.</h2>
+        <p class="muted">
+          El canal de contacto del club estará disponible próximamente.
+        </p>
+      </section>
+    </main>
+    <footer class="public-footer">
+      Club Fotográfico Quetzaltenango · Propuesta para revisión, sin
+      animaciones.
+    </footer>
+    <script>
+      if (
+        new URLSearchParams(location.search).get("orientation") === "portrait"
+      )
+        document.body.classList.add("portrait");
+    </script>
+  </body>
+</html>

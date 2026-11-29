@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="preview.css" />
+    <title>Revisión · Administración</title>
+  </head>
+  <body>
+    <div class="review">
+      Vista de diseño · datos ilustrativos, sin operaciones reales.
+      <a href="admin.html">Admin</a><a href="landing.html">Landing</a
+      ><a href="README.md">Notas</a>
+    </div>
+    <div class="dashboard">
+      <aside class="sidebar">
+        <div class="brand">
+          Club <span style="color: #f28c1e">Fotográfico</span>
+        </div>
+        <nav aria-label="Secciones del diseño">
+          <a class="selected" href="#resumen" aria-current="page"
+            >Resumen general</a
+          ><a href="#socios">Socios</a><a href="#eventos">Eventos</a
+          ><a href="#tablas">Tablas y puntos</a
+          ><a href="#resultados">Resultados</a>
+        </nav>
+        <small
+          >Propuesta para revisión<br />Funciones futuras identificadas</small
+        >
+      </aside>
+      <main class="workspace stack" id="resumen">
+        <header class="toolbar">
+          <div>
+            <p class="eyebrow">Administración del club</p>
+            <h1>Resumen general</h1>
+          </div>
+          <a href="landing.html">Vista pública ↗</a>
+        </header>
+        <div>
+          <p class="eyebrow">Contexto de consulta · filtros propuestos</p>
+          <div class="filters">
+            <span>Año: [selección]</span><span>Mes: todos</span
+            ><span>División: todas</span><span>Categoría: todas</span>
+          </div>
+          <small
+            >Controles representados para revisión; aún no aplican
+            filtros.</small
+          >
+        </div>
+        <div class="grid two">
+          <section class="card">
+            <h2>Tu atención, aquí</h2>
+            <div class="row">
+              <div>
+                Cuentas pendientes de activación
+                <p class="muted">Revisar invitaciones y altas de socios</p>
+              </div>
+              <span class="pill green">Disponible</span>
+            </div>
+            <div class="row">
+              <div>
+                Validación de fotografías
+                <p class="muted">Entradas que requieren revisión</p>
+              </div>
+              <span class="pill">Planificado</span>
+            </div>
+            <div class="row">
+              <div>
+                Resultados pendientes de publicar
+                <p class="muted">Revisar cierre y ganadores</p>
+              </div>
+              <span class="pill">Planificado</span>
+            </div>
+          </section>
+          <section class="card" id="eventos">
+            <div class="toolbar">
+              <h2>Competencia actual</h2>
+              <span class="pill green">Calendario disponible</span>
+            </div>
+            <p class="muted">[Mes y año del evento seleccionado]</p>
+            <p>Fecha y hora · Guatemala</p>
+            <div class="filters">
+              <span>Calendario</span><span>Temas por división</span>
+            </div>
+            <div class="row">
+              <span>Inscripción, jueces y rondas</span
+              ><span class="pill">Planificado</span>
+            </div>
+            <p class="muted">
+              Sin evento seleccionado: mostrar el próximo evento anunciado, sin
+              inventar una ronda activa.
+            </p>
+          </section>
+        </div>
+        <section
+          class="grid four"
+          id="socios"
+          aria-label="Indicadores propuestos"
+        >
+          <div class="card">
+            <p class="eyebrow">Socios</p>
+            <span class="value">—</span
+            ><span class="pill green">Datos disponibles</span>
+          </div>
+          <div class="card">
+            <p class="eyebrow">Eventos</p>
+            <span class="value">—</span
+            ><span class="pill green">Datos disponibles</span>
+          </div>
+          <div class="card">
+            <p class="eyebrow">Fotos inscritas</p>
+            <span class="value">—</span><span class="pill">Planificado</span>
+          </div>
+          <div class="card">
+            <p class="eyebrow">Puntos otorgados</p>
+            <span class="value">—</span><span class="pill">Planificado</span>
+          </div>
+        </section>
+        <div class="grid two">
+          <section class="card" id="tablas">
+            <div class="toolbar">
+              <h2>Tabla de posiciones</h2>
+              <span class="pill">Planificado</span>
+            </div>
+            <p class="muted">
+              División, categoría, mes y año · filtros independientes
+            </p>
+            <div
+              class="table-scroll"
+              role="region"
+              aria-label="Ejemplo de estructura de posiciones"
+              tabindex="0"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>Posición</th>
+                    <th>Socio</th>
+                    <th>División</th>
+                    <th>Participación</th>
+                    <th>Premios</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>—</td>
+                    <td>Sin datos en esta vista</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="muted" style="margin-top: 18px">
+              Desglose por foto y correcciones con motivo e historial. Los
+              puntos de liga no son las notas del jurado.
+            </p>
+          </section>
+          <section class="card" id="resultados">
+            <div class="toolbar">
+              <h2>Resumen de rondas</h2>
+              <span class="pill">Planificado</span>
+            </div>
+            <p class="eyebrow">Ejemplo explicativo · División C</p>
+            <div class="stage">
+              <strong>Ronda 1 · Corte por mediana</strong>
+              <p>
+                Mediana 10 · Avanzan todas las fotos con ≥ 10. Los empates en el
+                corte pasan juntos.
+              </p>
+            </div>
+            <div class="stage current">
+              <strong>Selección de las cinco finalistas</strong>
+              <p>
+                Si dos fotos disputan el último cupo, solo ellas van a
+                desempate.
+              </p>
+            </div>
+            <div class="stage">
+              <strong>Asignación de puestos</strong>
+              <p>
+                5.º → 4.º → 3.º → final con dos fotos. Cada ronda empieza sin
+                notas.
+              </p>
+            </div>
+            <small
+              >Cada resumen mostrará participantes, votos recibidos por juez,
+              totales, eliminaciones y decisiones. No hay número fijo de
+              rondas.</small
+            >
+          </section>
+        </div>
+        <section class="card">
+          <h2>Actividad reciente</h2>
+          <p class="muted">
+            Aquí se revisarán acciones autorizadas, responsables y fechas. Esta
+            propuesta no contiene datos del club.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
