@@ -14,6 +14,96 @@ import {
 type Member = Awaited<ReturnType<typeof listMembers>>[number];
 type Invitation = { link: string; expiresAt: string };
 
+function DivisionChange({
+  member,
+  disabled,
+}: {
+  member: Member;
+  disabled: boolean;
+}) {
+  const router = useRouter();
+  const [division, setDivision] = useState(member.division);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || disabled) return;
+    const form = event.currentTarget;
+    setBusy(true);
+    setMessage("");
+    try {
+      await post("/api/admin/miembros", {
+        action: "change-division",
+        id: member.id,
+        previousDivision: member.division,
+        division,
+        reason: new FormData(form).get("reason"),
+      });
+      setMessage(`División actualizada a ${division}.`);
+      form.reset();
+      router.refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "No fue posible cambiar la división.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form
+      className="stack"
+      aria-label={`Cambiar división de ${member.name}`}
+      onSubmit={submit}
+    >
+      <h3>Cambiar división</h3>
+      <p className="muted">
+        División actual: {member.division}. El cambio se aplica a nuevas
+        inscripciones. Los eventos donde ya tiene espacios registrados conservan
+        su división; los puntos no se recalculan.
+      </p>
+      <label htmlFor={`division-${member.id}`}>Nueva división</label>
+      <select
+        id={`division-${member.id}`}
+        value={division}
+        onChange={(event) =>
+          setDivision(event.target.value as Member["division"])
+        }
+        disabled={busy || disabled}
+      >
+        {["Master", "A", "B", "C"].map((value) => (
+          <option key={value}>{value}</option>
+        ))}
+      </select>
+      <label htmlFor={`division-reason-${member.id}`}>
+        Motivo del cambio de división
+      </label>
+      <textarea
+        id={`division-reason-${member.id}`}
+        name="reason"
+        required
+        maxLength={500}
+        rows={2}
+        disabled={busy || disabled}
+      />
+      <p className="muted">
+        Cupos activos: Master 3, A 8 y B 10. La división C no tiene límite.
+      </p>
+      <button
+        className="secondary"
+        disabled={busy || disabled || division === member.division}
+      >
+        {busy ? "Cambiando división…" : "Guardar división"}
+      </button>
+      <p role="status" aria-live="polite">
+        {message}
+      </p>
+    </form>
+  );
+}
+
 export function Roster({
   members,
   initialFilters,
@@ -346,6 +436,11 @@ export function Roster({
               </label>
               <button disabled={busy}>Guardar socio</button>
             </form>
+            <DivisionChange
+              key={`${member.id}-${member.division}`}
+              member={member}
+              disabled={busy}
+            />
             {member.active && (
               <form
                 className="stack"

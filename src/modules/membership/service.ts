@@ -5,7 +5,7 @@ import {
   type Connection,
 } from "../../shared/db";
 import { recordAudit } from "../../shared/audit";
-import { AppError, uuid } from "../../shared/errors";
+import { AppError, text, uuid } from "../../shared/errors";
 import {
   assertAdmin,
   invalidateMemberAccess,
@@ -19,6 +19,7 @@ import {
   nameKey,
   parseRoster,
   type ImportRow,
+  type Division,
 } from "./roster";
 
 export async function listMembers(claims: Claims) {
@@ -79,6 +80,54 @@ export async function updateMember(
       previousActive: member.active,
       active,
     });
+  });
+}
+
+export async function changeMemberDivision(
+  claims: Claims,
+  input: {
+    id: unknown;
+    previousDivision: unknown;
+    division: unknown;
+    reason: unknown;
+  },
+) {
+  const id = uuid(input.id);
+  const allowed = ["Master", "A", "B", "C"];
+  if (
+    typeof input.division !== "string" ||
+    !allowed.includes(input.division) ||
+    typeof input.previousDivision !== "string" ||
+    !allowed.includes(input.previousDivision)
+  )
+    throw new AppError("División inválida.");
+  const division = input.division as Division;
+  const reason = text(input.reason, "Motivo del cambio", 500);
+  return identityTransaction(async (tx) => {
+    const admin = await assertAdmin(claims, tx);
+    const [member] = await tx.select().from(members).where(eq(members.id, id));
+    if (!member) throw new AppError("Socio no encontrado.", 404);
+    if (member.division !== input.previousDivision)
+      throw new AppError(
+        "La división del socio cambió. Recarga antes de continuar.",
+        409,
+      );
+    if (member.division === division)
+      throw new AppError("Selecciona una división diferente.");
+    if (member.active) {
+      const existing = await tx.select().from(members);
+      checkCapacity(
+        existing.filter((row) => row.id !== id),
+        [{ name: member.name, nameKey: member.nameKey, division }],
+      );
+    }
+    await tx.update(members).set({ division }).where(eq(members.id, id));
+    await recordAudit(tx, admin.id, "member.division_changed", id, {
+      previousDivision: member.division,
+      division,
+      reason,
+    });
+    return { division };
   });
 }
 
