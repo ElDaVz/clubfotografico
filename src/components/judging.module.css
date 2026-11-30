@@ -106,30 +106,12 @@
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-.success {
-  color: #24583a;
-  background: #edf5ee;
-  border: 1px solid #bad6c1;
-  padding: 1rem;
-  border-radius: 0.7rem;
-}
 .notice {
   background: #fff;
   border-left: 3px solid var(--accent);
   padding: 1rem;
   border-radius: 0.3rem;
   margin-block: 1rem;
-}
-.projection {
-  padding: 1rem;
-  min-height: 100svh;
-  background: var(--bg);
-}
-.projection .photo {
-  height: calc(100svh - 7rem);
-}
-.projection:fullscreen {
-  overflow: auto;
 }
 .compact {
   font-size: 0.85rem;
@@ -156,7 +138,569 @@
     width: 2.75rem;
     height: 2.75rem;
   }
-  .projection .photo {
-    height: calc(100svh - 9rem);
+}
+.icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+.tabs {
+  display: flex;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  padding: 0.25rem 0.15rem 0.65rem;
+}
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.tabs button[aria-selected="true"] {
+  background: var(--stone);
+  color: var(--text);
+  border-color: var(--line);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.judgeWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  align-items: start;
+  gap: 1.5rem;
+}
+.photoBlock {
+  min-width: 0;
+}
+.voteSuccess,
+.waitScene {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  min-height: 22rem;
+  padding: 2rem 1.25rem;
+  border-radius: 1rem;
+  background: #f0f3ec;
+  border: 1px solid #c7d7c6;
+}
+.voteSuccess h2 {
+  font-size: 1.5rem;
+  margin: 1rem 0 0.5rem;
+}
+.checkmark {
+  width: 4rem;
+  height: 4rem;
+  display: grid;
+  place-items: center;
+  color: #285a36;
+  background: #dcead9;
+  border-radius: 50%;
+  animation: checkIn 0.35s ease-out both;
+}
+.checkmark .icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.confirmedScore {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.confirmedScore small {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+.waitDots {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-inline: 0.4rem;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: breathing 1.7s ease-in-out infinite;
+  flex-shrink: 0;
+}
+.waitScene {
+  background: var(--panel);
+  border-color: var(--line);
+  gap: 1rem;
+}
+.records {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.records h2 {
+  margin-bottom: 0.5rem;
+}
+.filters {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.filters > label {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.records select {
+  max-width: 100%;
+}
+.placesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+.placeCard {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  overflow: hidden;
+  background: white;
+}
+.placeCard > div {
+  padding: 1rem;
+}
+.placeCard h3 {
+  font-size: 1.1rem;
+  margin: 0.75rem 0 0.5rem;
+}
+.badge {
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 0.4rem;
+  background: var(--stone);
+  padding: 0.25rem 0.6rem;
+}
+.thumbnail {
+  min-width: 0;
+}
+.thumbnail .photo {
+  height: 11rem;
+  border-radius: 0.6rem;
+  overflow: hidden;
+}
+.thumbnail .photo p {
+  font-size: 0.8rem;
+}
+.tableScroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+}
+.tableScroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  background: var(--panel);
+}
+.tableScroll caption {
+  padding: 1rem;
+  text-align: left;
+  color: var(--muted);
+}
+.tableScroll td,
+.tableScroll th {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.tableScroll thead {
+  background: var(--stone);
+}
+.tableScroll small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+.commentList {
+  display: grid;
+  gap: 0.75rem;
+}
+.commentCard {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 1.25rem;
+  min-width: 0;
+}
+.commentCard > div {
+  min-width: 0;
+}
+.commentCard h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+.commentCard button {
+  flex-shrink: 0;
+}
+.excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+}
+.projection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(8rem, 20vw, 19rem);
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  background: #1a1a1a;
+  color: #fdfbf7;
+}
+.exhibition {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.exhibition > .photoBlock,
+.exhibition > .photoBlock > .photo {
+  height: 100%;
+  border-radius: 0;
+}
+.exhibition > .photoBlock {
+  animation: sceneIn 0.35s ease-out both;
+}
+.exhibition .photo {
+  background: #1a1a1a;
+  overflow: hidden;
+}
+.statusRail {
+  background: var(--bg);
+  color: var(--text);
+  padding: clamp(0.8rem, 2.5vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.statusRail h2 {
+  font-size: clamp(1rem, 2vw, 1.7rem);
+}
+.statusRail p {
+  font-size: clamp(0.7rem, 1.2vw, 0.95rem);
+}
+.kicker {
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+}
+.railScore {
+  min-width: 0;
+}
+.railScore .bubbles {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.railScore .bubbles span {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: clamp(1rem, 2.2vw, 2rem);
+  background: var(--stone);
+  box-shadow: none;
+  animation: scoreIn 0.45s ease-out both;
+}
+.scoreTotal {
+  font-size: clamp(2rem, 5vw, 4.5rem) !important;
+  font-weight: 700;
+  margin-top: 1rem;
+  line-height: 1.2;
+}
+.scoreTotal small {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.voteDots {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.voteDots span {
+  height: 0.75rem;
+  width: 0.75rem;
+  border-radius: 50%;
+  background: var(--stone);
+  border: 1px solid #b3b0a8;
+}
+.voteDots span[data-confirmed="true"] {
+  background: #285a36;
+  border-color: #285a36;
+}
+.progressBlock label {
+  font-size: 0.8rem;
+}
+.progressBlock > strong {
+  display: block;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+}
+.progressBlock progress {
+  width: 100%;
+  height: 0.4rem;
+  border: 0;
+  border-radius: 1rem;
+  display: block;
+  background: var(--stone);
+  accent-color: var(--accent);
+  margin: 0.6rem 0;
+}
+.progressBlock progress::-webkit-progress-bar {
+  background: var(--stone);
+  border-radius: 1rem;
+}
+.progressBlock progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 1rem;
+  transition: width 0.4s ease;
+}
+.progressBlock progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.scene {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  height: 100%;
+  min-height: 50svh;
+  padding: 2rem;
+  gap: 1rem;
+  animation: sceneIn 0.4s ease-out both;
+}
+.scene h1 {
+  font-size: clamp(1.5rem, 4vw, 4rem);
+  max-width: 15ch;
+}
+.scene p {
+  max-width: 40ch;
+}
+.resultScene {
+  padding: clamp(0.75rem, 2vw, 2rem);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  animation: sceneIn 0.4s ease-out both;
+}
+.resultScene header h1 {
+  font-size: clamp(1.4rem, 3vw, 2.5rem);
+  margin-bottom: 0.4rem;
+}
+.resultScene header p {
+  font-size: 0.85rem;
+  margin: 0;
+}
+.resultScene > .compact {
+  color: #d9d2c3;
+  margin: 0;
+}
+.resultGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  flex: 1;
+  gap: 0.75rem;
+  min-height: 0;
+}
+.resultGrid figure {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #262521;
+  border: 1px solid #48453f;
+  border-radius: 0.7rem;
+}
+.resultGrid .thumbnail {
+  flex: 1;
+  min-height: 0;
+}
+.resultGrid .photo {
+  height: 100%;
+  border-radius: 0;
+}
+.resultGrid figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.8rem;
+}
+.resultGrid figcaption strong {
+  font-size: 1.2rem;
+}
+.resultGrid figcaption small {
+  font-weight: 400;
+  font-size: 0.7rem;
+}
+.resultGrid figcaption span {
+  color: #d9d2c3;
+}
+@keyframes checkIn {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes breathing {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes scoreIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.7rem) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sceneIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 55rem) {
+  .judgeWorkspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .judgeWorkspace .photo {
+    height: 42svh;
+  }
+  .voteSuccess {
+    min-height: 12rem;
+    padding: 1.25rem;
+  }
+  .confirmedScore {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .checkmark {
+    width: 3rem;
+    height: 3rem;
+  }
+  .commentCard {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tabs button {
+    padding: 0.7rem 0.65rem;
+    font-size: 0.85rem;
+  }
+  .resultGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .resultGrid figcaption {
+    font-size: 0.65rem;
+    padding: 0.25rem;
+  }
+  .resultGrid figcaption strong {
+    font-size: 0.9rem;
+  }
+  .resultScene header p {
+    font-size: 0.65rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkmark,
+  .waitDots,
+  .scene,
+  .resultScene,
+  .exhibition > .photoBlock,
+  .railScore .bubbles span {
+    animation: none;
+  }
+  .progressBlock progress::-webkit-progress-value {
+    transition: none;
+  }
+}
+.adminShell {
+  gap: 1rem;
+}
+.adminShell > a {
+  font-size: 0.85rem;
+}
+.actionStatus {
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--accent);
+  background: #fff;
+  font-size: 0.85rem;
+  margin: 0;
+}
+.scoreTotal small,
+.confirmedScore small,
+.resultGrid figcaption small {
+  display: inline;
+}
+.resultGrid figcaption small {
+  color: #d9d2c3;
+}
+.resultGrid:has(> figure:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.resultGrid:has(> figure:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 55.01rem) {
+  .resultGrid:has(> figure:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 55rem) {
+  .tabs button {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    white-space: normal;
+    gap: 0.25rem;
+    padding: 0.5rem 0.3rem;
+    font-size: 0.72rem;
   }
 }

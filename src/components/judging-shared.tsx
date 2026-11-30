@@ -53,7 +53,10 @@ export function useJudging(
           signal: controller.signal,
         });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
+        if (!response.ok) {
+          if ([401, 403].includes(response.status)) setView(null);
+          throw new Error(result.error);
+        }
         if (!stopped) {
           setView(result);
           setError("");
@@ -63,7 +66,6 @@ export function useJudging(
           setError(
             e instanceof Error ? e.message : "Sin conexión. Reconectando…",
           );
-          setView(null);
         }
       } finally {
         running = false;
@@ -89,91 +91,134 @@ export function JudgingPhoto({
   code,
   assignmentId,
   zoomControls = true,
+  thumbnail = false,
 }: {
   eventId: string;
-  photo: JudgingView["photo"];
+  photo: { id: string; label?: string; title?: string; code?: string } | null;
   bubbles?: number[];
   code?: string;
   assignmentId?: string;
   zoomControls?: boolean;
+  thumbnail?: boolean;
 }) {
-  const [url, setUrl] = useState(""),
-    [error, setError] = useState(""),
-    [zoom, setZoom] = useState(false);
+  const [image, setImage] = useState({ key: "", url: "", error: "" });
+  const [zoom, setZoom] = useState(false);
   const entryId = photo?.id;
+  const imageKey = `${entryId}-${thumbnail}-${code ?? assignmentId ?? "admin"}`;
   useEffect(() => {
     if (!entryId) return;
     const controller = new AbortController();
     let object = "";
     let stopped = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     async function load() {
       try {
         const response = await fetch(
-          `/api/judging/${eventId}/photo/${entryId}`,
+          `/api/judging/${eventId}/photo/${entryId}${thumbnail ? "?size=preview" : ""}`,
           {
             headers: viewHeaders({ code, assignmentId }),
             signal: controller.signal,
+            cache: "no-store",
           },
         );
         if (!response.ok)
-          throw new Error("No fue posible cargar la fotografía. Reintenta.");
+          throw new Error("No fue posible cargar la fotografía.");
         const blob = await response.blob();
         if (stopped) return;
         object = URL.createObjectURL(blob);
-        setUrl(object);
+        setImage({ key: imageKey, url: object, error: "" });
       } catch (e) {
-        if (!stopped)
-          setError(e instanceof Error ? e.message : "Error de imagen.");
+        if (!stopped) {
+          retry = setTimeout(() => void load(), 3000);
+          setImage({
+            key: imageKey,
+            url: "",
+            error: e instanceof Error ? e.message : "Error de imagen.",
+          });
+        }
       }
     }
     void load();
     return () => {
       stopped = true;
+      clearTimeout(retry);
       controller.abort();
       if (object) URL.revokeObjectURL(object);
     };
-  }, [eventId, entryId, code, assignmentId]);
+  }, [eventId, entryId, code, assignmentId, thumbnail, imageKey]);
+  const current = image.key === imageKey ? image : null;
   return (
-    <section>
+    <section className={thumbnail ? styles.thumbnail : styles.photoBlock}>
       <div className={`${styles.photo} ${zoom ? styles.zoomed : ""}`}>
-        {url ? (
+        {current?.url ? (
           // Private authenticated blob: bypass public image optimization.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={photo?.label ?? "Fotografía anónima"} />
+          <img src={current.url} alt={photo?.title ?? "Fotografía anónima"} />
         ) : (
-          <p role="status">{error || "Cargando fotografía…"}</p>
+          <p role="status">{current?.error || "Cargando fotografía…"}</p>
         )}
-        {bubbles.length > 0 && (
-          <div
-            className={styles.bubbles}
-            role="status"
-            aria-live="polite"
-            aria-label={`Punteos: ${bubbles.join(", ")}`}
-          >
-            {bubbles.map((s, i) => (
-              <span key={i}>{s}</span>
-            ))}
-          </div>
-        )}
+        {bubbles.length > 0 && <ScoreReveal scores={bubbles} />}
       </div>
-      <div className={styles.row}>
-        {zoomControls && (
+      {!thumbnail && zoomControls && (
+        <div className={styles.row}>
           <button
             type="button"
             className="secondary"
             onClick={() => setZoom(!zoom)}
-            disabled={!url}
+            disabled={!current?.url}
           >
             {zoom ? "Ver foto completa" : "Ampliar"}
           </button>
-        )}
-        <span className={styles.compact}>{photo?.label}</span>
-        {error && (
-          <button type="button" onClick={() => window.location.reload()}>
-            Reintentar
-          </button>
-        )}
-      </div>
+          {photo?.title && (
+            <span className={styles.compact}>
+              {photo.title} · {photo.code}
+            </span>
+          )}
+        </div>
+      )}
     </section>
+  );
+}
+
+export function ScoreReveal({ scores }: { scores: number[] }) {
+  return (
+    <div
+      className={styles.bubbles}
+      role="status"
+      aria-live="polite"
+      aria-label={`Punteos: ${scores.join(", ")}`}
+    >
+      {scores.map((score, index) => (
+        <span key={index}>{score}</span>
+      ))}
+    </div>
+  );
+}
+
+export function JudgingIcon({
+  name,
+}: {
+  name: "check" | "live" | "places" | "rounds" | "comments";
+}) {
+  const paths = {
+    check: "m5 12 4 4L19 6",
+    live: "M3 4h18v13H3z M8 21h8 M12 17v4",
+    places: "M3 13h6v8H3z M9 3h6v18H9z M15 9h6v12h-6z",
+    rounds: "M4 5h16 M4 12h16 M4 19h16",
+    comments: "M3 3h18v13H8l-5 5z",
+  };
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.icon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[name]} />
+    </svg>
   );
 }
