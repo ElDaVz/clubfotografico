@@ -19,6 +19,21 @@ describe("MED-13 safe diagnostics", () => {
       expect(mediaDiagnostic(error)).toEqual({ code, category });
     },
   );
+  it("recognizes safe HTTP-only storage failures without their SDK payload", () => {
+    expect(
+      mediaDiagnostic({
+        $metadata: { httpStatusCode: 403 },
+        message: "secret",
+      }),
+    ).toEqual({
+      category: "acceso al almacenamiento rechazado",
+      code: "AccessDenied",
+    });
+    expect(
+      mediaDiagnostic({ $metadata: { httpStatusCode: 404 }, message: "secret" })
+        .code,
+    ).toBe("NotFound");
+  });
   it("discards unknown codes and terminates on circular causes", () => {
     const error: { code: string; cause?: unknown } = { code: "secret" };
     error.cause = error;

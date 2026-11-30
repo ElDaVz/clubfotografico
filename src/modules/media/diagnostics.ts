@@ -14,6 +14,7 @@ const categories = {
   AccessDenied: "acceso al almacenamiento rechazado",
   InvalidAccessKeyId: "autenticación del almacenamiento rechazada",
   SignatureDoesNotMatch: "autenticación del almacenamiento rechazada",
+  ServiceUnavailable: "servicio no disponible",
   NoSuchBucket: "bucket no disponible",
   NoSuchKey: "archivo no encontrado",
   NotFound: "archivo no encontrado",
@@ -33,6 +34,7 @@ export function mediaDiagnostic(error: unknown): {
       name?: unknown;
       cause?: unknown;
       errors?: unknown;
+      $metadata?: { httpStatusCode?: unknown };
     };
     for (const key of [value.code, value.name]) {
       if (typeof key === "string" && Object.hasOwn(categories, key))
@@ -41,6 +43,11 @@ export function mediaDiagnostic(error: unknown): {
           code: key,
         };
     }
+    // HEAD responses may omit the XML error body and only supply HTTP status.
+    if (value.$metadata?.httpStatusCode === 403)
+      return { category: categories.AccessDenied, code: "AccessDenied" };
+    if (value.$metadata?.httpStatusCode === 404)
+      return { category: categories.NotFound, code: "NotFound" };
     pending.push(value.cause);
     if (Array.isArray(value.errors)) pending.push(...value.errors);
   }
