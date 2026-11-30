@@ -1,6 +1,6 @@
 # Monthly and Annual Awards
 
-Status: confirmed eligibility; judging details pending. See the [index](README.md), [judging](judging.md), and [standings](standings.md).
+Status: eligibility and shared judging experience confirmed; award competitions are not implemented. See the [index](README.md), [judging](judging.md), and [standings](standings.md).
 
 ## Confirmed requirements
 
@@ -9,6 +9,7 @@ Status: confirmed eligibility; judging details pending. See the [index](README.m
 - **AWD-03:** Each month's first-, second-, and third-place photos in all four divisions qualify for annual consideration. Remove that month's foto del mes winner from this pool: it enters Master Shot exclusively.
 - **AWD-04:** The remaining photos enter foto del año, separated into B&W and color. With twelve qualifying division photos per month, eleven remain each month: `3 × 4 × 11 − 11 = 121` annual entrants. These are photo entries, not necessarily distinct photographers.
 - **AWD-05:** Eligibility derives from finalized results and the recorded photographic category, not a manually maintained duplicate gallery.
+- **AWD-06:** Foto del mes, both Foto del año categories and Master Shot reuse the division judging experience: synchronized anonymous photos, integer 1–5 scores, definitive score/comment confirmation, fresh scores per round, administrator-started rounds, complete-vote checks, simultaneous anonymous reveal followed by a separate manual advance, and dedicated tie rounds. Apply the same judge acknowledgment, waiting and projection UX; keep eligibility and competition scope separate. This approval does not determine how many places each award competition grants or whether the same judges serve every competition.
 
 ## Acceptance scenarios
 
@@ -19,6 +20,6 @@ Status: confirmed eligibility; judging details pending. See the [index](README.m
 
 ## Open decisions
 
-- Monthly and annual judging formats, judge assignment, tie rules, and placements awarded.
+- Judge assignment across competitions, award placements and the precise elimination/placement sequence for each award field. The shared interaction and fresh-score/tie-round behavior are confirmed under AWD-06.
 - Withdrawal/disqualification, missing months, incomplete division fields, and eligibility recalculation after result corrections.
 - Which photo version is used at the gala, annual scheduling, and whether annual results affect league points.
