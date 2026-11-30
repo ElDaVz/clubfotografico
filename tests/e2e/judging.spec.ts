@@ -238,6 +238,12 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     },
   ]);
   const judgePages = await Promise.all(panel.map(() => judgeContext.newPage()));
+  const duplicateKeyErrors: string[] = [];
+  for (const judgePage of judgePages)
+    judgePage.on("console", (message) => {
+      if (message.type() === "error" && /same key/i.test(message.text()))
+        duplicateKeyErrors.push(message.text());
+    });
   let projector: Page | undefined;
   try {
     for (let i = 0; i < 3; i++) {
@@ -330,8 +336,12 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     await expect(
       judgePages[0].getByRole("heading", { name: "División C", exact: true }),
     ).toBeVisible();
-    await expect(projector.getByRole("img")).toBeVisible();
-    const firstPhoto = await projector.getByRole("img").getAttribute("alt");
+    await expect(
+      projector.getByRole("img", { name: /^Foto \d+$/ }),
+    ).toBeVisible();
+    const firstPhoto = await projector
+      .getByRole("img", { name: /^Foto \d+$/ })
+      .getAttribute("alt");
     await expect(
       judgePages[0].getByRole("button", { name: "Ampliar", exact: true }),
     ).toHaveCount(0);
@@ -354,6 +364,15 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     for (let index = 0; index < 2; index++) {
       for (let i = 0; i < 3; i++) {
         const p = judgePages[i];
+        await expect(p.getByRole("img", { name: /^Foto \d+$/ })).toHaveCount(1);
+        await expect(
+          p.getByRole("img", { name: /^Foto \d+$/ }),
+        ).toHaveAttribute(
+          "alt",
+          (await projector
+            .getByRole("img", { name: /^Foto \d+$/ })
+            .getAttribute("alt"))!,
+        );
         await expect(
           p.getByText(`Juez: ${panel[i].firstName} ${panel[i].lastName}`, {
             exact: true,
@@ -427,10 +446,9 @@ test("three judges and a separate projection follow immutable votes, reveal, man
         }),
       ).toBeVisible();
       if (index === 0) {
-        await expect(projector.getByRole("img")).toHaveAttribute(
-          "alt",
-          firstPhoto!,
-        );
+        await expect(
+          projector.getByRole("img", { name: /^Foto \d+$/ }),
+        ).toHaveAttribute("alt", firstPhoto!);
         await projector.screenshot({
           path: testInfo.outputPath("judging-projection.png"),
         });
@@ -472,10 +490,24 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       }
       await page.keyboard.press("ArrowRight");
       if (index === 0) {
-        await expect(projector.getByRole("img")).not.toHaveAttribute(
-          "alt",
-          firstPhoto!,
-        );
+        await expect(
+          projector.getByRole("img", { name: /^Foto \d+$/ }),
+        ).not.toHaveAttribute("alt", firstPhoto!);
+        const nextLabel = await projector
+          .getByRole("img", { name: /^Foto \d+$/ })
+          .getAttribute("alt");
+        for (const judgePage of judgePages) {
+          await expect(
+            judgePage.getByRole("img", { name: /^Foto \d+$/ }),
+          ).toHaveCount(1);
+          await expect(
+            judgePage.getByRole("img", { name: /^Foto \d+$/ }),
+          ).toHaveAttribute("alt", nextLabel!);
+          await expect(
+            judgePage.getByRole("group", { name: "Punteo", exact: true }),
+          ).toHaveCount(1);
+          await expect(judgePage.getByText(/Voto registrado/)).toHaveCount(0);
+        }
         await expect(projector.getByLabel(/Punteos:/)).toHaveCount(0);
       }
     }
@@ -550,6 +582,7 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     await judgeContext.close();
     await projector?.close();
   }
+  expect(duplicateKeyErrors).toEqual([]);
 });
 
 test("event panel issues single-display codes, revokes sessions and isolates judge access from administrator login", async ({

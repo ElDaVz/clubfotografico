@@ -155,7 +155,7 @@ export function JudgeConsole({
       {view?.photo ? (
         <>
           <JudgingPhoto
-            key={`${view.round?.id}-${view.photo.id}`}
+            key={`photo-${view.round?.id}-${view.photo.id}`}
             eventId={eventId}
             photo={view.photo}
             bubbles={view.bubbles}
@@ -163,7 +163,7 @@ export function JudgeConsole({
             zoomControls={false}
           />
           <Ballot
-            key={`${view.round?.id}-${view.photo.id}`}
+            key={`ballot-${view.round?.id}-${view.photo.id}`}
             view={view}
             refresh={refresh}
           />
