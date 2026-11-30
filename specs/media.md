@@ -1,6 +1,6 @@
 # Photo Storage and Processing
 
-Status: private JPEG submissions implemented; judging fidelity and active-entry retention remain pending. See the [index](README.md), [architecture](../architecture.md), and [publishing](publishing.md).
+Status: private JPEG submissions and full-resolution judging derivatives implemented; retention remains pending. See the [index](README.md), [architecture](../architecture.md), and [publishing](publishing.md).
 
 ## Requirements and technical defaults
 
@@ -19,9 +19,13 @@ Status: private JPEG submissions implemented; judging fidelity and active-entry 
 - **MED-10:** A durable PostgreSQL queue processes one image at a time, recovers interrupted work, and retries storage failures. Withdrawn, rejected, abandoned, and superseded files are cleaned up with durable retries; audit metadata remains. Never remove an accepted original before a replacement succeeds.
 - **MED-11:** Access to originals and previews is restricted to the active owner and administrators, with no public caching. Exact SHA-256 duplicates are rejected within the same owner's active submissions for one event. Cross-month reuse and visual similarity are not policed.
 
+## Guided judging images
+
+- **MED-12:** Judging uses a separate private full-resolution derivative, auto-oriented, uncropped, converted to sRGB, stripped of identifying metadata and encoded at JPEG quality 95. Preserve original bytes. Allow zoom/reset on phones and projection. Generate through the durable single-image worker, including existing accepted originals; failed preparation blocks judging readiness and retries. Extend cleanup to the judging derivative.
+
 ## Capacity and cost assumptions
 
-At an assumed average 8 MB per file, original submissions add approximately 52.8 GB annually; allowing derivatives gives an illustrative 60 GB/year. This is sizing, not a submission limit or measured average. At the approved 35 MB limit, 6,600 originals could instead total 231 GB per year before previews; actual storage depends on submitted sizes.
+At an assumed average 8 MB per file, original submissions add approximately 52.8 GB annually; the previous preview-only estimate was 60 GB/year including derivatives. Full-resolution judging derivatives under MED-12 add another stored JPEG per accepted photo, so 60 GB/year is no longer a complete planning estimate; measure actual derivative sizes. This is sizing, not a submission limit or measured average. At the approved 35 MB limit, 6,600 originals could instead total 231 GB per year before previews; actual storage depends on submitted sizes.
 
 At the R2 Standard rates checked during planning, 10 GB-month is included and additional storage is USD 0.015/GB-month: approximately USD 0.75/month at 60 GB stored. Included operations and free egress do not make all operations or other services free. Stored history accumulates. Verify current [R2 pricing](https://developers.cloudflare.com/r2/pricing/) before purchasing; this excludes hosting, PostgreSQL, backups, email, and processing.
 
@@ -36,8 +40,6 @@ At the R2 Standard rates checked during planning, 10 GB-month is included and ad
 
 ## Open decisions
 
-- Judging resolution, zoom, judging ICC/color-profile treatment, and public metadata policies. Upload size and private preview treatment are approved above. Judge-facing anonymity is confirmed in JDG-10. Do not silently change photographic fidelity for judging.
+- Public metadata policies and changes to the approved judging treatment in MED-12. Judge-facing anonymity is confirmed in JDG-10.
 - Retention of originals and losing entries, deletion requests, publication permissions, backup copies, recovery objectives, and restore validation.
 - Measured storage/request budgets and alerts. Budget notifications are not assumed to be hard spending caps.
-
-- **MED-12:** Judging uses a separate private full-resolution derivative, auto-oriented, uncropped, converted to sRGB, stripped of identifying metadata and encoded at JPEG quality 95. Preserve original bytes. Allow zoom/reset on phones and projection. Generate through the durable single-image worker, including existing accepted originals; failed preparation blocks judging readiness and retries. Extend cleanup to the judging derivative.

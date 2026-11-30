@@ -46,14 +46,14 @@ export function storageClient() {
   cached = { configuration, client };
   return client;
 }
-export function objectKey(id: string, preview = false) {
-  return `private/${id}/${preview ? "preview" : "original"}.jpg`;
+export function objectKey(id: string, preview: boolean | "judging" = false) {
+  return `private/${id}/${preview === "judging" ? "judging" : preview ? "preview" : "original"}.jpg`;
 }
 export async function putFile(
   id: string,
   body: Readable | Buffer,
   size: number,
-  preview = false,
+  preview: boolean | "judging" = false,
   signal?: AbortSignal,
 ) {
   await storageClient().send(
@@ -71,7 +71,10 @@ export async function putFile(
     },
   );
 }
-export async function openFile(id: string, preview = false) {
+export async function openFile(
+  id: string,
+  preview: boolean | "judging" = false,
+) {
   const response = await storageClient().send(
     new GetObjectCommand({
       Bucket: process.env.S3_BUCKET,
@@ -79,11 +82,18 @@ export async function openFile(id: string, preview = false) {
     }),
     { abortSignal: AbortSignal.timeout(30_000) },
   );
-  if (!response.Body || (response.ContentLength ?? MAX_BYTES + 1) > MAX_BYTES)
+  if (
+    !response.Body ||
+    (response.ContentLength ?? 100_000_001) >
+      (preview === "judging" ? 100_000_000 : MAX_BYTES)
+  )
     throw new Error("Invalid storage object size");
   return { body: response.Body as Readable, bytes: response.ContentLength! };
 }
-export async function getFile(id: string, preview = false) {
+export async function getFile(
+  id: string,
+  preview: boolean | "judging" = false,
+) {
   const { body } = await openFile(id, preview);
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -95,7 +105,7 @@ export async function getFile(id: string, preview = false) {
   return Buffer.concat(chunks);
 }
 export async function deleteFiles(id: string) {
-  for (const preview of [false, true])
+  for (const preview of [false, true, "judging"] as const)
     await storageClient().send(
       new DeleteObjectCommand({
         Bucket: process.env.S3_BUCKET,
