@@ -44,6 +44,13 @@ export default async function AdminEvent({
       )}
       <EventSummary event={event} />
       {event.announcedAt && (
+        <p>
+          <Link href={`/admin/eventos/${id}/juzgamiento`}>
+            Abrir modo evento →
+          </Link>
+        </p>
+      )}
+      {event.announcedAt && (
         <PhotoSubmissions
           event={event}
           initial={await listSubmissions(actor, id)}

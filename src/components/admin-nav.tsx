@@ -11,6 +11,7 @@ export function AdminNav() {
         ["/admin", "Resumen general"],
         ["/admin/socios", "Socios"],
         ["/admin/eventos", "Eventos"],
+        ["/admin/jueces", "Jueces"],
       ].map(([href, label]) => (
         <Link
           key={href}

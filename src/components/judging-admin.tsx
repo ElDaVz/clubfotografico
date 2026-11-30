@@ -1,0 +1,555 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import type { JudgingView } from "../modules/judging/service";
+import { EventDialog } from "./event-dialog";
+import { JudgingPhoto, judgingRequest, useJudging } from "./judging-shared";
+import styles from "./judging.module.css";
+type Judge = { id: string; firstName: string; lastName: string };
+export function JudgingAdmin({
+  eventId,
+  title,
+  judges,
+}: {
+  eventId: string;
+  title: string;
+  judges: Judge[];
+}) {
+  const { view, error, refresh } = useJudging(eventId, undefined, true);
+  const [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(""),
+    [failed, setFailed] = useState(false),
+    [secret, setSecret] = useState<{ label: string; value: string } | null>(
+      null,
+    ),
+    [projection, setProjection] = useState("");
+  const guard = useRef(false);
+  const advanceRef = useRef<() => void>(() => {});
+  async function act(action: string, extra: Record<string, unknown> = {}) {
+    if (guard.current) return;
+    guard.current = true;
+    setBusy(true);
+    setMessage("");
+    setFailed(false);
+    setSecret(null);
+    try {
+      const result = await judgingRequest(`/api/admin/judging/${eventId}`, {
+        action,
+        revision: view?.revision,
+        ...extra,
+      });
+      if (result.code)
+        setSecret({
+          label:
+            "Código individual. Cópialo ahora y compártelo únicamente con este juez.",
+          value: result.code,
+        });
+      if (result.projectionCode) {
+        const link = `${window.location.origin}/proyeccion/${eventId}#${result.projectionCode}`;
+        setProjection(link);
+      }
+      const messages: Record<string, string> = {
+        prepare: "Panel preparado.",
+        assign: "Juez asignado. Comparte su código.",
+        remove: "Juez retirado del evento.",
+        regenerate: "Código renovado. Comparte el nuevo código.",
+        projection: "Enlace de proyección generado.",
+        "revoke-projection": "Enlace de proyección revocado.",
+        start: "Evento iniciado. Selecciona una división.",
+        division: "División actualizada.",
+        advance: "Proyección actualizada.",
+        "next-round": "Resultado confirmado.",
+        finish: "Juzgamiento finalizado.",
+      };
+      setMessage(messages[action] ?? "Cambio guardado.");
+      refresh();
+    } catch (e) {
+      setFailed(true);
+      setMessage(e instanceof Error ? e.message : "No fue posible guardar.");
+      refresh();
+    } finally {
+      guard.current = false;
+      setBusy(false);
+    }
+  }
+  const canAdvance = Boolean(
+    view?.round &&
+      ["open", "revealed"].includes(view.round.state) &&
+      view.confirmed === 3,
+  );
+  useEffect(() => {
+    advanceRef.current = () => {
+      if (canAdvance && !busy) void act("advance");
+    };
+  });
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.repeat ||
+        !(e.key === "ArrowRight" || e.key === "Enter") ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey
+      )
+        return;
+      const t = e.target as HTMLElement;
+      if (
+        t.closest(
+          "input,textarea,select,button,a,dialog,[contenteditable=true]",
+        )
+      )
+        return;
+      e.preventDefault();
+      advanceRef.current();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const admin = view?.admin;
+  const stateLabel =
+    view?.state === "preparing"
+      ? "Preparación"
+      : view?.state === "active"
+        ? "En curso"
+        : view?.state === "finished"
+          ? "Juzgamiento finalizado"
+          : "Sin preparar";
+  const currentClosed = view?.round?.state === "closed";
+  const label = (id: string) =>
+    admin?.snapshot.find((p) => p.id === id)?.label ?? "Foto";
+  return (
+    <section className={styles.shell} aria-busy={busy}>
+      <Link href={`/admin/eventos/${eventId}`}>Volver al evento</Link>
+      <header className={styles.header}>
+        <div>
+          <p className="eyebrow">Modo evento · {stateLabel}</p>
+          <h1>{title}</h1>
+        </div>
+        <Link href="/admin/jueces">Administrar jueces</Link>
+      </header>
+      <p
+        role={failed ? "alert" : "status"}
+        className={message && !failed ? styles.notice : undefined}
+      >
+        {message}
+      </p>
+      {error && <p role="alert">{error}</p>}
+      {!view && (
+        <button disabled={busy} onClick={() => void act("prepare")}>
+          Preparar juzgamiento
+        </button>
+      )}
+      {secret && (
+        <aside className={styles.notice}>
+          <label>
+            {secret.label}
+            <input
+              readOnly
+              value={secret.value}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+          <button className="secondary" onClick={() => setSecret(null)}>
+            Ocultar código
+          </button>
+        </aside>
+      )}
+      {view && admin && (
+        <>
+          <details className={styles.card} open={view.state === "preparing"}>
+            <summary>
+              <strong>Panel de jueces</strong> · {admin.panel.length}/3
+            </summary>
+            <ul className={styles.list}>
+              {admin.panel.map((p) => (
+                <li key={p.id}>
+                  <strong>{p.name}</strong> ·{" "}
+                  {p.joined ? "Ingresó" : "Esperando ingreso"}
+                  {view.photo &&
+                    ` · ${p.voted ? "Voto confirmado" : "Voto pendiente"}`}
+                  <div className={styles.row}>
+                    {view.state !== "finished" && (
+                      <EventDialog
+                        id={`regenerate-${p.id}`}
+                        title="Regenerar código"
+                        triggerLabel="Nuevo código"
+                        busy={busy}
+                      >
+                        <p>
+                          Se cerrarán las sesiones de {p.name}. Sus votos se
+                          conservarán.
+                        </p>
+                        <button
+                          disabled={busy}
+                          onClick={(e) => {
+                            const d = e.currentTarget.closest("dialog");
+                            void act("regenerate", { assignmentId: p.id }).then(
+                              () => d?.close(),
+                            );
+                          }}
+                        >
+                          Regenerar código
+                        </button>
+                      </EventDialog>
+                    )}
+                    {view.state === "preparing" && (
+                      <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void act("remove", { assignmentId: p.id })
+                        }
+                      >
+                        Quitar del evento
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {view.state === "preparing" && admin.panel.length < 3 && (
+              <form
+                className={styles.row}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act("assign", {
+                    judgeId: new FormData(e.currentTarget).get("judgeId"),
+                  });
+                }}
+              >
+                <label>
+                  Juez
+                  <select name="judgeId" required>
+                    <option value="">Selecciona un juez</option>
+                    {judges
+                      .filter(
+                        (j) => !admin.panel.some((p) => p.judgeId === j.id),
+                      )
+                      .map((j) => (
+                        <option value={j.id} key={j.id}>
+                          {j.firstName} {j.lastName}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <button disabled={busy}>Asignar y generar código</button>
+              </form>
+            )}
+          </details>
+          {view.state !== "finished" && (
+            <details className={styles.card}>
+              <summary>
+                <strong>Proyección</strong>
+              </summary>
+              <p className={styles.compact}>
+                Abre esta pantalla en el proyector. El enlace permite ver
+                únicamente el juzgamiento anónimo.
+              </p>
+              <div className={styles.row}>
+                <button disabled={busy} onClick={() => void act("projection")}>
+                  Generar enlace de proyección
+                </button>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setProjection("");
+                    void act("revoke-projection");
+                  }}
+                >
+                  Revocar enlace
+                </button>
+              </div>
+              {projection && (
+                <>
+                  <a href={projection} target="_blank" rel="noreferrer">
+                    Abrir proyección ↗
+                  </a>
+                  <input
+                    aria-label="Enlace de proyección"
+                    readOnly
+                    value={projection}
+                  />
+                </>
+              )}
+            </details>
+          )}
+          {view.state === "preparing" && (
+            <button
+              disabled={
+                busy ||
+                admin.panel.length !== 3 ||
+                admin.panel.some((p) => !p.joined)
+              }
+              onClick={() => void act("start")}
+            >
+              Iniciar evento
+            </button>
+          )}
+          {view.state === "active" &&
+            (!view.division || admin.completed.includes(view.division)) && (
+              <section className={styles.card}>
+                <h2>Selecciona la división</h2>
+                <div className={styles.row}>
+                  {["Master", "A", "B", "C"].map((d) => {
+                    const count = admin.snapshot.filter(
+                      (p) => p.division === d,
+                    ).length;
+                    return (
+                      <EventDialog
+                        key={d}
+                        id={`division-${d}`}
+                        title={`Iniciar división ${d}`}
+                        triggerLabel={
+                          admin.completed.includes(d)
+                            ? `${d} · Finalizada`
+                            : `${d} · ${count} fotos`
+                        }
+                        busy={busy || admin.completed.includes(d)}
+                      >
+                        <p>
+                          {count === 1
+                            ? "Esta única fotografía obtendrá el primer puesto automáticamente."
+                            : count === 0
+                              ? "No hay fotos elegibles. La división finalizará sin ganador."
+                              : `Comenzará una ronda con ${count} fotografías.`}
+                        </p>
+                        <button
+                          disabled={busy}
+                          onClick={(e) => {
+                            const dialog = e.currentTarget.closest("dialog");
+                            void act("division", {
+                              division: d,
+                              confirmSingle: count === 1,
+                            }).then(() => dialog?.close());
+                          }}
+                        >
+                          Confirmar inicio
+                        </button>
+                      </EventDialog>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          {view.photo && (
+            <div className={styles.layout}>
+              <JudgingPhoto
+                key={`${view.round?.id}-${view.photo.id}`}
+                eventId={eventId}
+                photo={view.photo}
+                bubbles={view.bubbles}
+              />
+              <aside className={styles.card}>
+                <h2>División {view.division}</h2>
+                <p>
+                  Ronda {view.round?.number} · {stage(view.round?.kind)}
+                </p>
+                <p>
+                  Foto {view.round?.index} de {view.round?.count}
+                </p>
+                <ul className={styles.list}>
+                  {admin.panel.map((p) => (
+                    <li key={p.id}>
+                      {p.voted ? "✓" : "○"} {p.name}
+                      {p.score !== null ? ` · ${p.score} puntos` : ""}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  disabled={!canAdvance || busy}
+                  onClick={() => void act("advance")}
+                >
+                  {busy
+                    ? "Actualizando…"
+                    : view.round?.state === "revealed"
+                      ? view.round.index === view.round.count
+                        ? "Terminar ronda"
+                        : "Siguiente foto"
+                      : "Avanzar · Mostrar punteos"}
+                </button>
+                <p className={styles.compact}>
+                  {view.confirmed}/3 votos confirmados · Total:{" "}
+                  {admin.currentTotal}
+                </p>
+              </aside>
+            </div>
+          )}
+          {currentClosed && (
+            <section className={styles.card}>
+              <h2>Ronda terminada</h2>
+              <p>Revisa los resultados e inicia la siguiente etapa.</p>
+              <RoundTotals view={view} />
+              {admin.summary?.cutoff !== null &&
+                admin.summary?.cutoff !== undefined && (
+                  <p>
+                    Mediana: <strong>{admin.summary.cutoff}</strong>
+                    {admin.summary.medianDecision?.next &&
+                      ` · Avanzarían ${admin.summary.medianDecision.next.entries.length} fotos`}
+                  </p>
+                )}
+              {admin.summary?.medianError && (
+                <p className="muted">{admin.summary.medianError}</p>
+              )}
+              {admin.summary?.decision.next?.kind === "tie" && (
+                <p className={styles.notice}>
+                  Se necesita desempatar:{" "}
+                  {admin.summary.decision.next.entries.map(label).join(", ")}.
+                </p>
+              )}
+              {admin.summary?.decision.placed.map((p) => (
+                <p key={p.id}>
+                  <strong>{p.place}.º</strong> · {label(p.id)}
+                </p>
+              ))}
+              <div className={styles.row}>
+                {view.round?.kind === "elimination" ? (
+                  <>
+                    <button
+                      disabled={busy || !admin.summary?.medianDecision}
+                      onClick={() => void act("next-round", { mode: "median" })}
+                    >
+                      Nueva ronda por mediana
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void act("next-round", { mode: "top-five" })
+                      }
+                    >
+                      Seleccionar cinco finalistas
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    disabled={busy}
+                    onClick={() => void act("next-round", { mode: "median" })}
+                  >
+                    Confirmar resultado y continuar
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+          {admin.placements.length > 0 && (
+            <section className={styles.card}>
+              <h2>Puestos confirmados</h2>
+              <ul className={styles.list}>
+                {[...admin.placements]
+                  .sort(
+                    (a, b) =>
+                      a.division.localeCompare(b.division) || a.place - b.place,
+                  )
+                  .map((p) => (
+                    <li key={p.id}>
+                      {p.division} · <strong>{p.place}.º</strong> ·{" "}
+                      {label(p.id)}
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
+          {view.state === "active" && admin.completed.length === 4 && (
+            <EventDialog
+              id="finish-event"
+              title="Finalizar juzgamiento"
+              triggerLabel="Finalizar juzgamiento"
+              busy={busy}
+            >
+              <p>
+                Se cerrará el acceso de los jueces y de la proyección. Los
+                resultados quedarán privados y conservados.
+              </p>
+              <button
+                disabled={busy}
+                onClick={(e) => {
+                  const d = e.currentTarget.closest("dialog");
+                  void act("finish").then(() => d?.close());
+                }}
+              >
+                Confirmar finalización
+              </button>
+            </EventDialog>
+          )}
+          {admin.history.length > 0 && (
+            <details className={styles.card}>
+              <summary>Historial de rondas</summary>
+              {admin.history.map((r) => (
+                <section key={r.id}>
+                  <h3>
+                    {r.division} · Ronda {r.number} · {stage(r.kind)}
+                  </h3>
+                  <p>
+                    {r.state === "decided"
+                      ? "Resultado confirmado"
+                      : r.state === "closed"
+                        ? "Pendiente de siguiente etapa"
+                        : "En curso"}
+                  </p>
+                  <ul>
+                    {r.totals.map((p) => (
+                      <li key={p.id}>
+                        {label(p.id)}: {p.total}
+                      </li>
+                    ))}
+                  </ul>
+                  {r.decision?.next && (
+                    <p>
+                      {r.decision.next.kind === "tie"
+                        ? "Desempatan"
+                        : "Avanzan"}
+                      : {r.decision.next.entries.map(label).join(", ")}
+                    </p>
+                  )}
+                  {r.decision?.placed.map((p) => (
+                    <p key={p.id}>
+                      {p.place}.º · {label(p.id)}
+                    </p>
+                  ))}
+                </section>
+              ))}
+            </details>
+          )}
+          {admin.comments.length > 0 && (
+            <details className={styles.card}>
+              <summary>Comentarios privados</summary>
+              {admin.comments.map((c, i) => (
+                <blockquote key={i}>
+                  <strong>
+                    {label(c.entryId)} ·{" "}
+                    {admin.panel.find((p) => p.id === c.assignmentId)?.name}
+                  </strong>
+                  <p>{c.comment}</p>
+                </blockquote>
+              ))}
+              <p className={styles.compact}>
+                Los autores podrán ver sus comentarios anónimos cuando exista
+                publicación de resultados.
+              </p>
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+function stage(value: string | undefined) {
+  return value === "tie"
+    ? "Desempate"
+    : value === "placement"
+      ? "Definición de puestos"
+      : "Eliminación";
+}
+function RoundTotals({ view }: { view: JudgingView }) {
+  const r = view.admin?.history.find((r) => r.id === view.round?.id);
+  return (
+    <ul className={styles.list}>
+      {r?.totals.map((p) => (
+        <li key={p.id}>
+          {view.admin?.snapshot.find((s) => s.id === p.id)?.label}:{" "}
+          <strong>{p.total} puntos</strong>
+        </li>
+      ))}
+    </ul>
+  );
+}
