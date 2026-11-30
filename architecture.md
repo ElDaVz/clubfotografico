@@ -66,3 +66,7 @@ Competitions owns entry slots, revision checks, division snapshots and eligibili
 Manual division corrections use Membership's authorized identity transaction and reviewed previous division. Preserve event-entry snapshots and record a separate audited division-change action under [MEM-08](specs/membership.md); points are not recalculated.
 
 Event titles use an additive nullable column for legacy compatibility. New event creation/draft edits require a custom title; independently audited renaming is revision checked, including after announcement or closure, under [EVT-23 and EVT-24](specs/competitions.md#event-titles).
+
+## Guided judging milestone
+
+Judging owns invited identities, event-scoped credentials, rounds, immutable votes/comments and placement decisions under [JDG-16 through JDG-21](specs/judging.md). Authentication issues a separately scoped judge session; projection uses an independent revocable read-only capability. Event-row judging locks serialize votes, reveal, advancement and stage decisions. Competitions supplies accepted entry snapshots; Media supplies sanitized full-resolution judging derivatives. Publishing must authorize future author comment access against its real publication record.
