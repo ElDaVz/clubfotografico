@@ -258,10 +258,6 @@ export async function adminAction(
       await saveEvent(tx, event, { projectionHash: tokenHash(projectionCode) });
       await recordAudit(tx, actor.id, "judging.projection_rotated", id);
       return { projectionCode };
-    } else if (body.action === "revoke-projection") {
-      await saveEvent(tx, event, { projectionHash: null });
-      await recordAudit(tx, actor.id, "judging.projection_revoked", id);
-      return result;
     } else if (body.action === "start") {
       if (
         event.state !== "preparing" ||

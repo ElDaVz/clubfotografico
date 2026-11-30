@@ -160,6 +160,7 @@ export function JudgeConsole({
             photo={view.photo}
             bubbles={view.bubbles}
             assignmentId={assignmentId}
+            zoomControls={false}
           />
           <Ballot
             key={`${view.round?.id}-${view.photo.id}`}

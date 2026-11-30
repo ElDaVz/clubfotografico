@@ -21,8 +21,8 @@ export function JudgingAdmin({
     [failed, setFailed] = useState(false),
     [secret, setSecret] = useState<{ label: string; value: string } | null>(
       null,
-    ),
-    [projection, setProjection] = useState("");
+    );
+  const projectionWindow = useRef<Window | null>(null);
   const guard = useRef(false);
   const advanceRef = useRef<() => void>(() => {});
   async function act(action: string, extra: Record<string, unknown> = {}) {
@@ -44,17 +44,11 @@ export function JudgingAdmin({
             "Código individual. Cópialo ahora y compártelo únicamente con este juez.",
           value: result.code,
         });
-      if (result.projectionCode) {
-        const link = `${window.location.origin}/proyeccion/${eventId}#${result.projectionCode}`;
-        setProjection(link);
-      }
       const messages: Record<string, string> = {
         prepare: "Panel preparado.",
         assign: "Juez asignado. Comparte su código.",
         remove: "Juez retirado del evento.",
         regenerate: "Código renovado. Comparte el nuevo código.",
-        projection: "Enlace de proyección generado.",
-        "revoke-projection": "Enlace de proyección revocado.",
         start: "Evento iniciado. Selecciona una división.",
         division: "División actualizada.",
         advance: "Proyección actualizada.",
@@ -66,6 +60,59 @@ export function JudgingAdmin({
     } catch (e) {
       setFailed(true);
       setMessage(e instanceof Error ? e.message : "No fue posible guardar.");
+      refresh();
+    } finally {
+      guard.current = false;
+      setBusy(false);
+    }
+  }
+  async function openProjection() {
+    if (guard.current || !view) return;
+    setFailed(false);
+    if (projectionWindow.current && !projectionWindow.current.closed) {
+      projectionWindow.current.focus();
+      setMessage("Proyección abierta.");
+      return;
+    }
+    const popup = window.open("about:blank", "_blank");
+    if (!popup) {
+      setFailed(true);
+      setMessage(
+        "El navegador bloqueó la proyección. Permite las ventanas emergentes de este sitio e intenta de nuevo.",
+      );
+      return;
+    }
+    popup.opener = null;
+    popup.document.title = "Proyección";
+    popup.document.body.textContent = "Abriendo proyección…";
+    projectionWindow.current = popup;
+    guard.current = true;
+    setBusy(true);
+    setMessage("Abriendo proyección…");
+    try {
+      const result = await judgingRequest(`/api/admin/judging/${eventId}`, {
+        action: "projection",
+        revision: view.revision,
+      });
+      if (popup.closed) {
+        projectionWindow.current = null;
+        setMessage(
+          "La ventana de proyección se cerró. Puedes abrirla de nuevo.",
+        );
+      } else {
+        popup.location.replace(
+          `${window.location.origin}/proyeccion/${eventId}#${result.projectionCode}`,
+        );
+        setMessage("Proyección abierta.");
+      }
+      refresh();
+    } catch (e) {
+      if (!popup.closed) popup.close();
+      projectionWindow.current = null;
+      setFailed(true);
+      setMessage(
+        e instanceof Error ? e.message : "No fue posible abrir la proyección.",
+      );
       refresh();
     } finally {
       guard.current = false;
@@ -237,42 +284,15 @@ export function JudgingAdmin({
             )}
           </details>
           {view.state !== "finished" && (
-            <details className={styles.card}>
-              <summary>
-                <strong>Proyección</strong>
-              </summary>
-              <p className={styles.compact}>
-                Abre esta pantalla en el proyector. El enlace permite ver
-                únicamente el juzgamiento anónimo.
-              </p>
-              <div className={styles.row}>
-                <button disabled={busy} onClick={() => void act("projection")}>
-                  Generar enlace de proyección
-                </button>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    setProjection("");
-                    void act("revoke-projection");
-                  }}
-                >
-                  Revocar enlace
-                </button>
-              </div>
-              {projection && (
-                <>
-                  <a href={projection} target="_blank" rel="noreferrer">
-                    Abrir proyección ↗
-                  </a>
-                  <input
-                    aria-label="Enlace de proyección"
-                    readOnly
-                    value={projection}
-                  />
-                </>
-              )}
-            </details>
+            <div className={styles.row}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void openProjection()}
+              >
+                Abrir proyección
+              </button>
+            </div>
           )}
           {view.state === "preparing" && (
             <button
