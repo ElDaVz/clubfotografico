@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { randomInt } from "node:crypto";
+import { photoCode, roundProgress, RESULTS_PAGE_SIZE } from "./presentation";
 import {
   database,
   identityTransaction,
@@ -72,6 +73,10 @@ async function newRound(
   plan: Plan,
   number: number,
 ) {
+  await tx
+    .update(judgingEvents)
+    .set({ projectionPage: 0 })
+    .where(eq(judgingEvents.eventId, event.eventId));
   await tx.insert(judgingRounds).values({
     eventId: event.eventId,
     division: event.activeDivision!,
@@ -258,6 +263,30 @@ export async function adminAction(
       await saveEvent(tx, event, { projectionHash: tokenHash(projectionCode) });
       await recordAudit(tx, actor.id, "judging.projection_rotated", id);
       return { projectionCode };
+    } else if (body.action === "projection-page") {
+      const round = await latest(tx, event);
+      if (
+        !round ||
+        !["closed", "decided"].includes(round.state) ||
+        body.roundId !== round.id
+      )
+        throw new AppError(
+          "Los resultados de esta ronda ya no están proyectados.",
+          409,
+        );
+      const page = body.page;
+      if (
+        typeof page !== "number" ||
+        !Number.isInteger(page) ||
+        page < 0 ||
+        page >= Math.ceil(round.totals.length / RESULTS_PAGE_SIZE)
+      )
+        throw new AppError("Página de resultados inválida.");
+      await saveEvent(tx, event, { projectionPage: page });
+      await recordAudit(tx, actor.id, "judging.projection_page", round.id, {
+        page,
+      });
+      return result;
     } else if (body.action === "start") {
       if (
         event.state !== "preparing" ||
@@ -288,6 +317,7 @@ export async function adminAction(
         snapshot: photos.map((p, i) => ({
           ...p,
           label: `Foto ${String(i + 1).padStart(3, "0")}`,
+          code: photoCode(p, photos),
         })),
       });
       await recordAudit(tx, actor.id, "judging.started", id, {
@@ -315,6 +345,7 @@ export async function adminAction(
       if (photos.length <= 1)
         await saveEvent(tx, event, {
           activeDivision: division,
+          projectionPage: 0,
           completed: [...event.completed, division],
           placements: photos.length
             ? [...event.placements, { id: photos[0], division, place: 1 }]
@@ -514,6 +545,52 @@ export async function readJudging(id: string, viewer: Viewer) {
       (d) => d.division === event.activeDivision,
     );
     const panel = viewer.kind === "admin" ? await assignments(tx, id) : [];
+    const historyVotes =
+      viewer.kind === "admin"
+        ? await tx
+            .select({
+              entryId: judgeVotes.entryId,
+              assignmentId: judgeVotes.assignmentId,
+              roundId: judgeVotes.roundId,
+              score: judgeVotes.score,
+              comment: judgeVotes.comment,
+            })
+            .from(judgeVotes)
+            .innerJoin(judgingRounds, eq(judgeVotes.roundId, judgingRounds.id))
+            .where(eq(judgingRounds.eventId, id))
+        : [];
+    const closed = round && ["closed", "decided"].includes(round.state);
+    const sorted = closed
+      ? [...round.totals].sort(
+          (a, b) => b.total - a.total || a.id.localeCompare(b.id),
+        )
+      : [];
+    const results =
+      viewer.kind !== "judge" && closed
+        ? {
+            page: event.projectionPage,
+            pages: Math.ceil(sorted.length / RESULTS_PAGE_SIZE),
+            count: sorted.length,
+            decided: round.state === "decided",
+            photos: sorted
+              .slice(
+                event.projectionPage * RESULTS_PAGE_SIZE,
+                (event.projectionPage + 1) * RESULTS_PAGE_SIZE,
+              )
+              .map((p) => ({
+                id: p.id,
+                total: p.total,
+                tied:
+                  sorted.filter((other) => other.total === p.total).length > 1,
+                place:
+                  round.decision?.placed.find((placed) => placed.id === p.id)
+                    ?.place ?? null,
+                advances: round.decision?.next
+                  ? round.decision.next.entries.includes(p.id)
+                  : null,
+              })),
+          }
+        : null;
     return {
       eventId: id,
       state: event.state,
@@ -521,7 +598,20 @@ export async function readJudging(id: string, viewer: Viewer) {
       division: event.activeDivision,
       theme: divisionInfo?.theme ?? "",
       category: divisionInfo?.category ?? null,
-      photo: photo ? { id: photo.id, label: photo.label } : null,
+      photo: photo
+        ? {
+            id: photo.id,
+            ...(viewer.kind === "admin"
+              ? {
+                  title: photo.title,
+                  code: photo.code,
+                  label: `${photo.title} · ${photo.code}`,
+                }
+              : {}),
+          }
+        : null,
+      progress: roundProgress(round),
+      results,
       round: round
         ? {
             id: round.id,
@@ -568,6 +658,8 @@ export async function readJudging(id: string, viewer: Viewer) {
                 id: p.id,
                 label: p.label,
                 division: p.division,
+                title: p.title,
+                code: p.code,
               })),
               history: (
                 await tx
@@ -583,23 +675,15 @@ export async function readJudging(id: string, viewer: Viewer) {
                 state: r.state,
                 totals: r.totals,
                 decision: r.decision,
+                votes: historyVotes
+                  .filter((v) => v.roundId === r.id)
+                  .map((v) => ({
+                    entryId: v.entryId,
+                    assignmentId: v.assignmentId,
+                    score: v.score,
+                  })),
               })),
-              comments: (
-                await tx
-                  .select({
-                    entryId: judgeVotes.entryId,
-                    assignmentId: judgeVotes.assignmentId,
-                    roundId: judgeVotes.roundId,
-                    score: judgeVotes.score,
-                    comment: judgeVotes.comment,
-                  })
-                  .from(judgeVotes)
-                  .innerJoin(
-                    judgingRounds,
-                    eq(judgeVotes.roundId, judgingRounds.id),
-                  )
-                  .where(eq(judgingRounds.eventId, id))
-              ).filter((v) => v.comment),
+              comments: historyVotes.filter((v) => v.comment),
             }
           : null,
     };
@@ -615,11 +699,24 @@ export async function judgingMedia(
     const event = await lockEvent(tx, uuid(id));
     await authorize(tx, event, viewer);
     const round = await latest(tx, event);
+    const active =
+      round &&
+      ["open", "revealed"].includes(round.state) &&
+      round.plan.entries[round.cursor] === entryId;
+    const resultIds =
+      round && ["closed", "decided"].includes(round.state)
+        ? [...round.totals]
+            .sort((a, b) => b.total - a.total || a.id.localeCompare(b.id))
+            .slice(
+              event.projectionPage * RESULTS_PAGE_SIZE,
+              (event.projectionPage + 1) * RESULTS_PAGE_SIZE,
+            )
+            .map((p) => p.id)
+        : [];
     if (
       viewer.kind !== "admin" &&
-      (!round ||
-        !["open", "revealed"].includes(round.state) ||
-        round.plan.entries[round.cursor] !== entryId)
+      !active &&
+      !(viewer.kind === "projection" && resultIds.includes(entryId))
     )
       throw new AppError("Fotografía no disponible.", 403);
     const photo = event.snapshot.find((p) => p.id === uuid(entryId));

@@ -411,5 +411,6 @@ export async function judgingEntries(tx: Transaction, eventId: string) {
       id: entry.id,
       mediaId: entry.mediaId!,
       division: entry.division,
+      title: entry.title,
     }));
 }

@@ -29,6 +29,7 @@ export const judgingEvents = pgTable("judging_events", {
     .default("preparing"),
   revision: integer("revision").notNull().default(1),
   projectionHash: text("projection_hash"),
+  projectionPage: integer("projection_page").notNull().default(0),
   activeDivision: divisionEnum("active_division"),
   snapshot: jsonb("snapshot")
     .$type<
@@ -37,6 +38,8 @@ export const judgingEvents = pgTable("judging_events", {
         mediaId: string;
         division: "Master" | "A" | "B" | "C";
         label: string;
+        title: string;
+        code: string;
       }[]
     >()
     .notNull()

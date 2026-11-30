@@ -17,7 +17,8 @@ export async function GET(
       p.entryId,
       await viewerFor(request),
     );
-    const { body, bytes } = await openFile(id, "judging");
+    const preview = new URL(request.url).searchParams.get("size") === "preview";
+    const { body, bytes } = await openFile(id, preview ? true : "judging");
     return new Response(Readable.toWeb(body) as ReadableStream, {
       headers: {
         ...privateHeaders,

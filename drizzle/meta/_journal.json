@@ -43,6 +43,13 @@
       "when": 1796003000000,
       "tag": "0005_guided_judging",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796004000000,
+      "tag": "0006_judging_workspace",
+      "breakpoints": true
     }
   ]
 }
