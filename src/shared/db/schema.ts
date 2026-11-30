@@ -19,3 +19,5 @@ export const audit = pgTable("audit", {
 
 export * from "../../modules/media/schema";
 export * from "../../modules/competitions/entries-schema";
+
+export * from "../../modules/judging/schema";

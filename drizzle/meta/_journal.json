@@ -36,6 +36,13 @@
       "when": 1796002000000,
       "tag": "0004_judging_media",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796003000000,
+      "tag": "0005_guided_judging",
+      "breakpoints": true
     }
   ]
 }

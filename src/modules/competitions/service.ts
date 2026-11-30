@@ -379,3 +379,14 @@ export async function renameEvent(
     });
   });
 }
+
+export async function judgingDivisionInfo(tx: Transaction, eventId: string) {
+  return tx
+    .select({
+      division: eventDivisions.division,
+      theme: eventDivisions.theme,
+      category: eventDivisions.category,
+    })
+    .from(eventDivisions)
+    .where(eq(eventDivisions.eventId, eventId));
+}
