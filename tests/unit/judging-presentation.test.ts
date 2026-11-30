@@ -22,3 +22,31 @@ it("JDG-26 counts revealed photos but reserves completion for manual closure", (
   expect(roundProgress({ ...round, cursor: 1, state: "closed" })).toBe(100);
   expect(roundProgress({ ...round, state: "decided" })).toBe(100);
 });
+
+it("does not mislabel retained finalists or uninvolved photos as eliminated during a tie", async () => {
+  const { decide } = await import("../../src/modules/judging/rules");
+  const { roundOutcome } = await import(
+    "../../src/modules/judging/presentation"
+  );
+  const entries = ["a", "b", "c", "d", "e", "f", "g"];
+  const decision = decide(
+    { kind: "elimination", entries },
+    entries.map((id, i) => ({ id, total: [15, 14, 13, 12, 10, 10, 8][i] })),
+    "top-five",
+  );
+  expect(roundOutcome("a", decision)).toBe("Clasificada");
+  expect(roundOutcome("e", decision)).toBe("Desempate");
+  expect(roundOutcome("g", decision)).toBe("No continúa");
+  const placement = decide(
+    { kind: "placement", entries: ["a", "b", "c"] },
+    [
+      { id: "a", total: 12 },
+      { id: "b", total: 7 },
+      { id: "c", total: 7 },
+    ],
+    "median",
+  );
+  expect(roundOutcome("a", placement)).toBe("En espera");
+  expect(roundOutcome("b", placement)).toBe("Desempate");
+  expect(roundOutcome("a", null)).toBe("Pendiente");
+});

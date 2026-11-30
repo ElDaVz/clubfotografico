@@ -29,3 +29,22 @@ export function roundProgress(
 }
 
 export const RESULTS_PAGE_SIZE = 12;
+
+/** Describe only confirmed decisions, including photos retained outside a tie. */
+export function roundOutcome(
+  id: string,
+  decision: import("./rules").Decision | null,
+) {
+  if (!decision) return "Pendiente";
+  const place = decision.placed.find((p) => p.id === id)?.place;
+  if (place) return `${place}.º puesto`;
+  const next = decision.next;
+  if (next?.entries.includes(id))
+    return next.kind === "tie" ? "Desempate" : "Clasificada";
+  if (next?.kind === "tie") {
+    if (next.tie?.retained.includes(id)) return "Clasificada";
+    if (next.tie?.purpose === "last" && next.tie.base.some((p) => p.id === id))
+      return "En espera";
+  }
+  return "No continúa";
+}
