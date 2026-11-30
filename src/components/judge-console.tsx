@@ -2,7 +2,12 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { EventDialog } from "./event-dialog";
-import { JudgingPhoto, judgingRequest, useJudging } from "./judging-shared";
+import {
+  JudgingPhoto,
+  JudgingIcon,
+  judgingRequest,
+  useJudging,
+} from "./judging-shared";
 import type { JudgingView } from "../modules/judging/service";
 import styles from "./judging.module.css";
 function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
@@ -10,7 +15,7 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
     [comment, setComment] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [saved, setSaved] = useState(false);
+    [saved, setSaved] = useState<number | null>(null);
   const pending = useRef(false);
   async function vote(button: HTMLButtonElement) {
     if (pending.current) return;
@@ -29,7 +34,7 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
         },
         { "x-judge-assignment": view.judge!.id },
       );
-      setSaved(true);
+      setSaved(selected);
       dialog?.close();
       refresh();
     } catch (e) {
@@ -40,12 +45,26 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
       setBusy(false);
     }
   }
-  if (view.myVote || saved)
+  if (view.myVote || saved !== null)
     return (
-      <p className={styles.success} role="status">
-        ✓ Voto registrado{view.myVote ? `: ${view.myVote.score} puntos` : ""}.
-        Espera la siguiente fotografía.
-      </p>
+      <section className={styles.voteSuccess} aria-label="Voto confirmado">
+        <div className={styles.checkmark}>
+          <JudgingIcon name="check" />
+        </div>
+        <h2>Voto registrado</h2>
+        <p className={styles.confirmedScore}>
+          {view.myVote?.score ?? saved}
+          <small> / 5</small>
+        </p>
+        <p className={styles.waiting} role="status">
+          <span className={styles.waitDots} aria-hidden="true" />
+          {view.round?.state === "revealed"
+            ? "Esperando siguiente fotografía"
+            : view.confirmed === 3
+              ? "Esperando revelación del administrador"
+              : "Esperando a los demás jueces"}
+        </p>
+      </section>
     );
   if (view.round?.state !== "open")
     return <p role="status">Espera al administrador.</p>;
@@ -153,12 +172,11 @@ export function JudgeConsole({
         </p>
       )}
       {view?.photo ? (
-        <>
+        <div className={styles.judgeWorkspace}>
           <JudgingPhoto
             key={`photo-${view.round?.id}-${view.photo.id}`}
             eventId={eventId}
             photo={view.photo}
-            bubbles={view.bubbles}
             assignmentId={assignmentId}
             zoomControls={false}
           />
@@ -167,12 +185,14 @@ export function JudgeConsole({
             view={view}
             refresh={refresh}
           />
-        </>
+        </div>
       ) : (
         !error && (
-          <p className={styles.notice} role="status">
-            Esperando a que el administrador inicie la siguiente ronda.
-          </p>
+          <section className={styles.waitScene} role="status">
+            <span className={styles.waitDots} aria-hidden="true" />
+            <h2>Todo listo</h2>
+            <p>Esperando a que el administrador inicie la siguiente ronda.</p>
+          </section>
         )
       )}
     </main>
