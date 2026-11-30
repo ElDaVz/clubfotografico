@@ -209,9 +209,21 @@ test("admin prepares and announces an event; members see themes and rescheduling
     await expect(
       member.getByRole("heading", { name: "Mis fotografías", exact: true }),
     ).toBeVisible();
+    const photoTrigger = member.getByRole("button", {
+      name: "Ver mis fotografías",
+      exact: true,
+    });
+    await expect(photoTrigger).toBeVisible();
     await expect(
       member.getByRole("button", { name: "Subir fotografía", exact: true }),
-    ).toHaveCount(4);
+    ).toHaveCount(0);
+    await photoTrigger.click();
+    await expect(
+      member.getByRole("button", { name: "Subir fotografía", exact: true }),
+    ).toHaveCount(1);
+    await member
+      .getByRole("button", { name: "Cerrar mis fotografías", exact: true })
+      .click();
     await page.screenshot({
       path: testInfo.outputPath("admin-event-mobile.png"),
       fullPage: true,

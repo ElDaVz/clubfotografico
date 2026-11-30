@@ -89,6 +89,19 @@ for (const width of [375, 1280])
     await expect(
       page.getByText(/División C · Retrato C · Blanco y negro/),
     ).toBeVisible();
+    await expect(
+      page.getByRole("article", { name: "Fotografía 1", exact: true }),
+    ).toHaveCount(0);
+    const trigger = page.getByRole("button", {
+      name: "Ver mis fotografías",
+      exact: true,
+    });
+    await trigger.click();
+    const gallery = page.getByRole("dialog", {
+      name: "Mis fotografías",
+      exact: true,
+    });
+    await expect(gallery).toBeVisible();
     const slot = page.getByRole("article", {
       name: "Fotografía 1",
       exact: true,
@@ -106,9 +119,59 @@ for (const width of [375, 1280])
       mimeType: "image/jpeg",
       buffer: bytes,
     });
-    await slot
-      .getByRole("button", { name: "Subir fotografía", exact: true })
+    await expect(
+      slot.getByRole("img", { name: "Vista previa del archivo seleccionado" }),
+    ).toBeVisible();
+    await gallery
+      .getByRole("button", { name: "Fotografía siguiente", exact: true })
       .click();
+    const second = page.getByRole("article", {
+      name: "Fotografía 2",
+      exact: true,
+    });
+    await second.getByLabel("Título de la fotografía").fill("Sin guardar");
+    await gallery
+      .getByRole("button", { name: "Fotografía anterior", exact: true })
+      .click();
+    await expect(slot.getByLabel("Título de la fotografía")).toHaveValue(
+      "Mi retrato",
+    );
+    await page.keyboard.press("Escape");
+    await expect(gallery).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await expect(slot.getByLabel("Título de la fotografía")).toHaveValue(
+      "Mi retrato",
+    );
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/submissions/*/upload", async (route) => {
+      await gate;
+      await route.continue();
+    });
+    try {
+      await slot
+        .getByRole("button", { name: "Subir fotografía", exact: true })
+        .click();
+      await expect(
+        gallery.getByRole("button", {
+          name: "Fotografía siguiente",
+          exact: true,
+        }),
+      ).toBeDisabled();
+      await expect(
+        gallery.getByRole("button", {
+          name: "Cerrar mis fotografías",
+          exact: true,
+        }),
+      ).toBeDisabled();
+      await page.keyboard.press("Escape");
+      await expect(gallery).toBeVisible();
+    } finally {
+      release();
+    }
     await expect(slot.getByText("Procesando", { exact: true })).toBeVisible();
     expect(
       await processMediaJob({
@@ -150,9 +213,12 @@ for (const width of [375, 1280])
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await gallery
+      .getByRole("button", { name: "Fotografía anterior", exact: true })
+      .scrollIntoViewIfNeeded();
     await page.screenshot({
       path: testInfo.outputPath("private-submissions.png"),
-      fullPage: true,
+      fullPage: false,
     });
     await slot
       .getByRole("button", { name: "Retirar fotografía", exact: true })
@@ -185,6 +251,9 @@ test("administrator uploads for an unactivated member and filters entries", asyn
   await expect(page).toHaveURL(/\/mi-cuenta$/);
   await page.goto(`/admin/eventos/${eventId}`);
   await page.getByLabel("Socio", { exact: true }).selectOption(owner.id);
+  await page
+    .getByRole("button", { name: "Administrar fotografías", exact: true })
+    .click();
   const slot = page.getByRole("article", { name: "Fotografía 1", exact: true });
   await slot.getByLabel("Título de la fotografía").fill("Del socio");
   const bytes = await sharp({
@@ -208,6 +277,9 @@ test("administrator uploads for an unactivated member and filters entries", asyn
   await expect(slot.getByRole("img", { name: "Del socio" })).toBeVisible({
     timeout: 15000,
   });
+  await page
+    .getByRole("button", { name: "Cerrar fotografías del socio", exact: true })
+    .click();
   await page.getByLabel("Estado de fotografía").selectOption("ready");
   await expect(
     page.getByRole("cell", { name: "Del socio", exact: true }),

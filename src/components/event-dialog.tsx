@@ -8,6 +8,7 @@ export function EventDialog({
   title,
   triggerLabel,
   busy = false,
+  wide = false,
   destructive = false,
   openFromHash = false,
   children,
@@ -16,6 +17,7 @@ export function EventDialog({
   title: string;
   triggerLabel: string;
   busy?: boolean;
+  wide?: boolean;
   destructive?: boolean;
   openFromHash?: boolean;
   children: React.ReactNode;
@@ -70,7 +72,7 @@ export function EventDialog({
       <dialog
         ref={dialog}
         id={id}
-        className={styles.dialog}
+        className={`${styles.dialog} ${wide ? styles.wide : ""}`}
         aria-labelledby={`${id}-title`}
         aria-busy={busy}
         tabIndex={-1}

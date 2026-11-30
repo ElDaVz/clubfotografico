@@ -69,6 +69,9 @@ function PhotoSlot({
   onRefresh,
   eventId,
   memberId,
+  hidden,
+  galleryBusy,
+  onBusyChange,
 }: {
   slot: number;
   entry?: Row;
@@ -77,14 +80,37 @@ function PhotoSlot({
   onRefresh: () => Promise<void>;
   eventId: string;
   memberId: string;
+  hidden: boolean;
+  galleryBusy: boolean;
+  onBusyChange: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [progress, setProgress] = useState<number | null>(null);
   const confirmation = useRef<HTMLFormElement>(null);
+  const [localPreview, setLocalPreview] = useState<{
+    url: string;
+    baseline: string | null;
+    revision: number;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      if (localPreview) URL.revokeObjectURL(localPreview.url);
+    },
+    [localPreview],
+  );
+  const showLocal =
+    localPreview &&
+    localPreview.baseline === (entry?.mediaId ?? null) &&
+    (localPreview.revision === (entry?.revision ?? 0) ||
+      Boolean(entry?.pendingId));
+  function setWorking(value: boolean) {
+    setBusy(value);
+    onBusyChange(value);
+  }
   const pending = Boolean(entry?.pendingId),
     accepted = Boolean(entry?.mediaId);
-  const disabled = closed || busy || pending || !enabled;
+  const disabled = closed || busy || galleryBusy || pending || !enabled;
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled) return;
@@ -95,7 +121,7 @@ function PhotoSlot({
       Object.keys(technicalFields).map((key) => [key, data.get(key) ?? ""]),
     );
     setMessage("");
-    setBusy(true);
+    setWorking(true);
     try {
       if (file?.size) {
         if (file.size > MAX_BYTES)
@@ -131,13 +157,13 @@ function PhotoSlot({
       );
       await onRefresh().catch(() => {});
     } finally {
-      setBusy(false);
+      setWorking(false);
       setProgress(null);
     }
   }
   async function withdraw() {
     if (!entry || closed || busy) return;
-    setBusy(true);
+    setWorking(true);
     setMessage("");
     try {
       await post("/api/submissions", {
@@ -145,6 +171,7 @@ function PhotoSlot({
         id: entry.id,
         revision: entry.revision,
       });
+      setLocalPreview(null);
       confirmation.current?.closest("dialog")?.close();
       await onRefresh();
     } catch (error) {
@@ -154,12 +181,13 @@ function PhotoSlot({
           : "No fue posible retirar la fotografía.",
       );
     } finally {
-      setBusy(false);
+      setWorking(false);
     }
   }
   return (
     <article
-      className={`panel ${styles.slot}`}
+      hidden={hidden}
+      className={styles.slot}
       aria-label={`Fotografía ${slot}`}
     >
       <div className={styles.heading}>
@@ -168,129 +196,164 @@ function PhotoSlot({
           {busy ? "Transfiriendo" : statuses[entry?.status ?? "empty"]}
         </span>
       </div>
-      <div className={styles.preview}>
-        {accepted ? (
-          // Authenticated previews retain composition and must bypass public optimization caches.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={`/api/submissions/${entry!.mediaId}/file`}
-            alt={entry!.title}
-          />
-        ) : (
-          <p>
-            {pending
-              ? "Estamos preparando tu fotografía…"
-              : "Tu próxima mirada empieza aquí"}
-          </p>
-        )}
-      </div>
-      {accepted && (
-        <a href={`/api/submissions/${entry!.mediaId}/file?original=1`}>
-          Descargar original
-        </a>
-      )}
-      {pending && (
-        <p role="status">
-          {entry?.pendingTitle} · En espera de validación.{" "}
-          {accepted
-            ? "La fotografía anterior sigue inscrita."
-            : "Todavía no está inscrita."}
-        </p>
-      )}
-      {entry?.error && (
-        <p role="alert">
-          {entry.error}{" "}
-          {accepted
-            ? "Conservamos tu fotografía anterior."
-            : "Puedes intentarlo otra vez antes del cierre."}
-        </p>
-      )}
-      <form key={entry?.revision ?? 0} className="stack" onSubmit={save}>
-        <fieldset disabled={disabled} className={styles.fields}>
-          <label>
-            Título de la fotografía
-            <input
-              name="title"
-              required
-              maxLength={120}
-              defaultValue={entry?.title ?? ""}
-            />
-          </label>
-          <label>
-            {accepted ? "Reemplazar JPEG" : "Archivo JPEG"}
-            <input
-              name="photo"
-              type="file"
-              accept="image/jpeg,.jpg,.jpeg"
-              required={!accepted}
-            />
-          </label>
-          <p className="muted">
-            Hasta 35 MB y 100 megapíxeles. Conservamos el archivo original.
-          </p>
-          <details>
-            <summary>Datos técnicos (Opcional)</summary>
-            <div className={styles.technical}>
-              {Object.entries(technicalFields).map(([key, label]) => (
-                <label key={key}>
-                  {label} (Opcional)
-                  <input
-                    name={key}
-                    maxLength={100}
-                    defaultValue={entry?.technical[key] ?? ""}
-                  />
-                </label>
-              ))}
-            </div>
-          </details>
-          <button>
-            {accepted ? "Guardar datos o reemplazar" : "Subir fotografía"}
-          </button>
-        </fieldset>
-        {progress !== null && (
-          <label>
-            Transferencia: {progress}%<progress max={100} value={progress} />
-          </label>
-        )}
-        <p role="status">{message}</p>
-      </form>
-      {(accepted || pending) && !closed && (
-        <EventDialog
-          id={`retirar-${entry!.id}`}
-          title={`Retirar fotografía ${slot}`}
-          triggerLabel="Retirar fotografía"
-          busy={busy}
-          destructive
-        >
-          <p>
-            Se retirará{" "}
-            {entry?.title || entry?.pendingTitle || `la fotografía ${slot}`} y
-            cualquier reemplazo pendiente. Sus archivos se eliminarán; el
-            registro de auditoría se conserva.
-          </p>
-          <p role="alert">{message}</p>
-          <form
-            ref={confirmation}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void withdraw();
-            }}
-            className="toolbar"
-          >
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => confirmation.current?.closest("dialog")?.close()}
-            >
-              Cancelar
-            </button>
-            <button disabled={busy}>
-              {busy ? "Retirando…" : "Confirmar retiro"}
-            </button>
+      <div className={styles.content}>
+        <div className={styles.visual}>
+          <div className={styles.preview}>
+            {showLocal || accepted ? (
+              // Authenticated previews retain composition and must bypass public optimization caches.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={
+                  showLocal
+                    ? localPreview.url
+                    : `/api/submissions/${entry!.mediaId}/file`
+                }
+                alt={
+                  showLocal
+                    ? "Vista previa del archivo seleccionado"
+                    : entry!.title
+                }
+              />
+            ) : (
+              <p>
+                {pending
+                  ? "Estamos preparando tu fotografía…"
+                  : "Tu próxima mirada empieza aquí"}
+              </p>
+            )}
+          </div>
+          {showLocal && (
+            <p className="muted">
+              Vista previa del archivo seleccionado. Se inscribirá cuando
+              termine la validación.
+            </p>
+          )}
+          {accepted && (
+            <a href={`/api/submissions/${entry!.mediaId}/file?original=1`}>
+              Descargar original
+            </a>
+          )}
+          {pending && (
+            <p role="status">
+              {entry?.pendingTitle} · En espera de validación.{" "}
+              {accepted
+                ? "La fotografía anterior sigue inscrita."
+                : "Todavía no está inscrita."}
+            </p>
+          )}
+          {entry?.error && (
+            <p role="alert">
+              {entry.error}{" "}
+              {accepted
+                ? "Conservamos tu fotografía anterior."
+                : "Puedes intentarlo otra vez antes del cierre."}
+            </p>
+          )}
+        </div>
+        <div className={styles.editor}>
+          <form key={entry?.revision ?? 0} className="stack" onSubmit={save}>
+            <fieldset disabled={disabled} className={styles.fields}>
+              <label>
+                Título de la fotografía
+                <input
+                  name="title"
+                  required
+                  maxLength={120}
+                  defaultValue={entry?.title ?? ""}
+                />
+              </label>
+              <label>
+                {accepted ? "Reemplazar JPEG" : "Archivo JPEG"}
+                <input
+                  name="photo"
+                  type="file"
+                  accept="image/jpeg,.jpg,.jpeg"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    setLocalPreview(
+                      file
+                        ? {
+                            url: URL.createObjectURL(file),
+                            baseline: entry?.mediaId ?? null,
+                            revision: entry?.revision ?? 0,
+                          }
+                        : null,
+                    );
+                  }}
+                  required={!accepted}
+                />
+              </label>
+              <p className="muted">
+                Hasta 35 MB y 100 megapíxeles. Conservamos el archivo original.
+              </p>
+              <details>
+                <summary>Datos técnicos (Opcional)</summary>
+                <div className={styles.technical}>
+                  {Object.entries(technicalFields).map(([key, label]) => (
+                    <label key={key}>
+                      {label} (Opcional)
+                      <input
+                        name={key}
+                        maxLength={100}
+                        defaultValue={entry?.technical[key] ?? ""}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </details>
+              <button>
+                {accepted ? "Guardar datos o reemplazar" : "Subir fotografía"}
+              </button>
+            </fieldset>
+            {progress !== null && (
+              <label>
+                Transferencia: {progress}%
+                <progress max={100} value={progress} />
+              </label>
+            )}
+            <p role="status">{message}</p>
           </form>
-        </EventDialog>
-      )}
+          {(accepted || pending) && !closed && (
+            <EventDialog
+              id={`retirar-${entry!.id}`}
+              title={`Retirar fotografía ${slot}`}
+              triggerLabel="Retirar fotografía"
+              busy={busy}
+              destructive
+            >
+              <p>
+                Se retirará{" "}
+                {entry?.title || entry?.pendingTitle || `la fotografía ${slot}`}{" "}
+                y cualquier reemplazo pendiente. Sus archivos se eliminarán; el
+                registro de auditoría se conserva.
+              </p>
+              <p role="alert">{message}</p>
+              <form
+                ref={confirmation}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void withdraw();
+                }}
+                className="toolbar"
+              >
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    confirmation.current?.closest("dialog")?.close()
+                  }
+                >
+                  Cancelar
+                </button>
+                <button disabled={busy}>
+                  {busy ? "Retirando…" : "Confirmar retiro"}
+                </button>
+              </form>
+            </EventDialog>
+          )}
+        </div>
+      </div>
     </article>
   );
 }
@@ -315,6 +378,8 @@ export function PhotoSubmissions({
     [status, setStatus] = useState(""),
     [error, setError] = useState(""),
     [closed, setClosed] = useState(event.status === "closed");
+  const [activeSlot, setActiveSlot] = useState(1);
+  const [galleryBusy, setGalleryBusy] = useState(false);
   const refresh = useCallback(async () => {
     const response = await fetch(`/api/submissions?event=${event.id}`, {
       cache: "no-store",
@@ -467,13 +532,75 @@ export function PhotoSubmissions({
               ? ` · ${config.theme} · ${config.category === "bw" ? "Blanco y negro" : "Color"}`
               : ""}
           </p>
-          <div className={styles.grid}>
+          <p>
+            {owned.filter((row) => row.mediaId).length} de 4 fotografías
+            inscritas · {owned.filter((row) => row.pendingId).length} en
+            validación
+          </p>
+          <EventDialog
+            key={owner}
+            id={`fotografias-${owner}`}
+            title={owners ? "Fotografías del socio" : "Mis fotografías"}
+            triggerLabel={
+              owners ? "Administrar fotografías" : "Ver mis fotografías"
+            }
+            busy={galleryBusy}
+            wide
+          >
+            <nav
+              className={styles.carousel}
+              aria-label="Carrusel de fotografías"
+            >
+              <button
+                type="button"
+                className="secondary"
+                disabled={galleryBusy}
+                aria-label="Fotografía anterior"
+                onClick={() =>
+                  setActiveSlot((value) => (value === 1 ? 4 : value - 1))
+                }
+              >
+                ←
+              </button>
+              <div className={styles.positions}>
+                {[1, 2, 3, 4].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="secondary"
+                    disabled={galleryBusy}
+                    aria-label={`Ir a fotografía ${value}`}
+                    aria-current={activeSlot === value ? "step" : undefined}
+                    onClick={() => setActiveSlot(value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                disabled={galleryBusy}
+                aria-label="Fotografía siguiente"
+                onClick={() =>
+                  setActiveSlot((value) => (value === 4 ? 1 : value + 1))
+                }
+              >
+                →
+              </button>
+            </nav>
+            <p role="status" className={styles.position}>
+              Fotografía {activeSlot} de 4
+            </p>
             {[1, 2, 3, 4].map((slot) => {
               const entry = owned.find((row) => row.slot === slot);
               return (
                 <PhotoSlot
                   key={`${owner}-${slot}`}
                   slot={slot}
+                  hidden={activeSlot !== slot}
+                  galleryBusy={galleryBusy}
+                  onBusyChange={setGalleryBusy}
                   entry={entry}
                   closed={closed}
                   enabled={
@@ -487,7 +614,7 @@ export function PhotoSubmissions({
                 />
               );
             })}
-          </div>
+          </EventDialog>
         </>
       )}
     </section>

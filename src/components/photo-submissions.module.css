@@ -1,14 +1,46 @@
 .section {
   margin-top: 3rem;
 }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-}
 .slot {
   min-width: 0;
-  margin: 0;
+}
+.slot[hidden] {
+  display: none;
+}
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+.visual,
+.editor {
+  min-width: 0;
+}
+.carousel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.positions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.carousel > button {
+  flex-shrink: 0;
+}
+.positions button[aria-current] {
+  background: var(--text);
+  color: var(--panel);
+}
+.position {
+  margin: 0.75rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 .heading {
   display: flex;
@@ -27,7 +59,7 @@
   font-size: 0.8rem;
 }
 .preview {
-  aspect-ratio: 4/3;
+  height: min(58svh, 38rem);
   background: #eee6d8;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
@@ -90,8 +122,17 @@
   border-bottom: 1px solid var(--line);
 }
 @media (max-width: 45rem) {
-  .grid,
+  .content,
   .technical {
     grid-template-columns: 1fr;
+  }
+  .preview {
+    height: min(38svh, 22rem);
+  }
+  .positions button,
+  .carousel > button {
+    padding: 0.5rem 0.7rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 }

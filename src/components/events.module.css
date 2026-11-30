@@ -176,3 +176,7 @@
     padding: 0.5rem 0.7rem;
   }
 }
+
+.wide {
+  width: min(76rem, calc(100% - 2rem));
+}
