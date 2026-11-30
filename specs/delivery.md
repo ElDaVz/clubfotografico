@@ -30,3 +30,9 @@ Status: accepted workflow; first application gates defined, execution readiness 
 ## Acceptance and remaining setup
 
 Verify link-check failures block CI; after scaffolding, verify intentional test/build failures block merging. Confirm protections through GitHub settings/API and exercise failed rollout/rollback in an isolated environment before launch. GitHub plan/visibility support, credentials, hosting, human-review requirements, and release operations remain to be verified. Do not claim remote enforcement until confirmed.
+
+## CI repair acceptance
+
+- **DEV-20:** Preserve license wording while removing trailing whitespace; documentation, whitespace and aggregate required checks remain mandatory.
+- **DEV-21:** Dialog dismissal restores scrolling and trigger focus, including Escape, backdrop, programmatic close and rapid reopening; saving blocks dismissal. Native delayed close events must not affect a reopened dialog.
+- **DEV-22:** Worker startup checks PostgreSQL schema and authenticated storage, even with an empty queue. Diagnostics contain only allowlisted categories/codes, never connection strings, credentials or SDK payloads. See [media requirements](media.md).
