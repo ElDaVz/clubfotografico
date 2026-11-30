@@ -1,13 +1,13 @@
 # Architecture
 
-Status: modular foundation, onboarding, and monthly event management implemented; remaining competition modules planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
+Status: onboarding, event management, private uploads and guided division judging implemented; standings, awards and publication remain planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
 
 ## Technical decisions
 
 - TypeScript in strict mode, React, and Next.js App Router for the public site, member area, mobile judging, and administration.
 - PostgreSQL for relational data, transactions, constraints, and audit records; Drizzle for typed access and versioned SQL migrations.
 - S3-compatible object storage for JPEG files and derivatives, initially Cloudflare R2 Standard. Store object keys and metadata in PostgreSQL, not image binaries or expiring signed URLs.
-- Sharp for controlled image processing. Preserve submissions separately from public derivatives; judging resolution and color handling require approval before implementation.
+- Sharp for controlled image processing. Preserve submissions separately from public derivatives; judging derivatives follow the approved full-resolution sRGB treatment in MED-12.
 - One modular application initially. The [onboarding milestone](specs/onboarding.md) selects NextAuth.js v4 Credentials, Vitest, and Playwright for the first slice. Hosting and deployment infrastructure remain undecided.
 
 Pin supported package versions and the Node runtime when scaffolding. Commit the package lockfile; do not depend on floating latest versions.
@@ -25,7 +25,7 @@ Pin supported package versions and the Node runtime when scaffolding. Commit the
 | Media | Upload lifecycle, metadata, private files, public derivatives |
 | Publishing | Approved public results, landing page content, contact flow |
 
-The source root is `src/`: `app/` handles routes and delivery, `modules/` contains implemented authentication, membership, and competition services, and `shared/` holds database/audit infrastructure. Competition services own monthly drafts, announcement, schedules, and division themes; private submissions are implemented under EVT-19 through EVT-22; judging remains planned. The remaining modules are planned rather than scaffolded. Route groups `(public)`, `(account)`, and `(admin)` separate public, member/account, and administrator layouts without changing account or API URLs. The `/home` page is currently static and independent of PostgreSQL, showing empty states until the publication backend exists. Modules expose explicit application services; one module must not mutate another module's tables directly.
+The source root is `src/`: `app/` handles routes and delivery, `modules/` contains implemented authentication, membership, competition and judging services, and `shared/` holds database/audit infrastructure. Competition services own monthly drafts, announcement, schedules, and division themes; private submissions are implemented under EVT-19 through EVT-22; guided judging follows JDG-16 through JDG-21. The remaining modules are planned rather than scaffolded. Route groups `(public)`, `(account)`, and `(admin)` separate public, member/account, and administrator layouts without changing account or API URLs. The `/home` page is currently static and independent of PostgreSQL, showing empty states until the publication backend exists. Modules expose explicit application services; one module must not mutate another module's tables directly.
 
 The first-slice credential adapter uses NextAuth.js v4 Credentials with encrypted JWT cookies. Protected operations reload account and membership status and compare credential versions, rather than trusting role claims in a cookie. PostgreSQL transactions serialize identity/roster writes using a transaction-scoped advisory lock, keeping invitation redemption, deactivation, and capacity checks consistent. Password hashing happens before acquiring that lock. This simple write boundary can be narrowed later if measured demand justifies it.
 

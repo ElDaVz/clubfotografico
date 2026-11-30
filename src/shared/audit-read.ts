@@ -4,6 +4,13 @@ import { database } from "./db";
 import { audit } from "./db/schema";
 
 const activityLabels: Record<string, string> = {
+  "judge.created": "Juez invitado registrado",
+  "judge.updated": "Datos de juez actualizados",
+  "judge.archived": "Juez retirado del catálogo",
+  "judging.prepared": "Panel de juzgamiento preparado",
+  "judging.started": "Juzgamiento iniciado",
+  "judging.round_decided": "Resultado de ronda confirmado",
+  "judging.finished": "Juzgamiento finalizado",
   "member.division_changed": "División de socio actualizada",
   "member.created": "Socio registrado",
   "member.updated": "Datos de socio actualizados",
