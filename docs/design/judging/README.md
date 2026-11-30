@@ -1,20 +1,17 @@
 # Guided judging interface review
 
-See the approved [judging requirements](../../../specs/judging.md) and [UI requirements](../../../specs/publishing.md).
+Approved revision: see [JDG-24 through JDG-27](../../../specs/judging.md) and [PUB-37](../../../specs/publishing.md).
 
-- Administrator: division selector and one primary advance action beside the full photo; judge completion indicators above. Closed rounds replace advance with a concise result summary and explicit next-stage actions. Judge management remains in a disclosure panel; one Abrir proyección button opens/focuses the anonymous window without link-management fields.
-- Phone: own judge name and anonymous photo first, native browser pinch zoom, five large score buttons, optional comment and review action. Confirmation repeats the judge identity and selected score/comment and explains finality. After acknowledgment show Voto registrado and wait for the administrator.
-- Projection: neutral background, full uncropped image, small division/round label. Score bubbles appear together only on administrator reveal. No identity, title, judge mapping, management controls or comments.
+## Judge
 
-Clara Minimal surfaces; local Poppins/Inter. Desktop control stacks on mobile. Statuses use text and icons as well as color. Fullscreen projection opens independently of the private administrator workspace.
+Compact judge identity and round header, one anonymous full-composition photograph, and one ballot. After server acknowledgment, a check and confirmed score replace controls; a restrained waiting indicator distinguishes other judges, reveal and next photo. No title or code appears. Native pinch zoom remains available.
 
-## Next UX iteration — proposal awaiting review
+## Administrator
 
-Requested improvements: a bounded judge workspace, an unmistakable acknowledged-vote check and waiting animation, a richer administrator dashboard, readable photo identification, and animated projection transitions/reveals with purposeful icons. The duplicate-key repair is covered independently by JDG-24; the redesign below is not implemented or approved in detail.
+A compact event header precedes En vivo, Puestos, Rondas and Comentarios tabs. En vivo pairs the photo with judge statuses and one phase-specific action; setup and irreversible confirmations stay here. Puestos uses thumbnail cards and division filters. Rondas selects one division/round and shows a vote table and actual decisions. Comentarios offers filters, pagination and private detail instead of an expanding feed. Original titles and stable codes appear only here.
 
-- Judge: keep one current photo in a stable workspace. Replace scoring controls with the confirmed score, a check and a subtle waiting indicator after server acknowledgment. Distinguish waiting for judges, waiting for administrator reveal, and waiting for the next photo. A new round/entry resets the ballot; polling does not replay transitions or append cards.
-- Administrator: propose tabs En vivo, Puestos, Rondas and Comentarios. En vivo combines the current photo, three judge statuses and one phase-appropriate primary action. Puestos uses photo thumbnails, identity and placement; Rondas provides a selectable timeline with totals and advancement/tie decisions; Comentarios provides filters and a private detail panel instead of an ever-growing feed.
-- Projection: propose division/theme opening scenes, uncropped photo scenes, simultaneous animated anonymous score reveal, and concise round transitions. Retain manual administrator advancement; animations never change voting, auto-advance or reveal early. Use accessible fullscreen controls with labels/tooltips and support reduced motion. Sounds and reactions are explicitly deferred; do not implement them in this iteration.
-- Identification: current Foto 003 labels come from the event's shuffled snapshot at event start, not the current round position. The user selected the original submitted title, plus a stable event-unique code shown consistently in all rounds and administrative records. Show Foto 2 de 12 separately as progress. Keep the author hidden; the approved title exception is tracked in JDG-25 and is not implemented yet.
+## Projection
 
-Confirmed follow-up: use submitted titles rather than generated aliases, and defer both sounds and reactions. Review the redesigned layouts and transitions before implementation. Audience input is outside this iteration.
+A full-window stage pairs an uncropped image with a narrow right status rail. The rail contains division, round, vote status, revealed anonymous scores and a 0–100 progress track. Reveal all scores together. Closed rounds replace the image with twelve-photo result pages controlled by the administrator; preserve tied totals and distinguish pending decisions. No buttons, links, audio or reactions appear. Preparation, round closure and termination have deliberate empty scenes. Reduced motion disables nonessential transitions.
+
+Clara Minimal with local Poppins/Inter; matte photo surround, cream rail, orange restricted to accents. Photographs keep their entire composition. Use accessible text in addition to status icons. Animations run on phase changes, never on polling ticks. Foto del mes, annual awards and public publication remain separate features.
