@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   outputFileTracingRoot: process.cwd(),
   // Keep build-time checking on the compiler API supported by TypeScript 5.
   experimental: { useTypeScriptCli: false },

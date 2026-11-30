@@ -232,7 +232,7 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     {
       name: "club_judge",
       value: "legacy-session",
-      url: "http://127.0.0.1:3000",
+      url: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
       httpOnly: true,
       sameSite: "Strict",
     },

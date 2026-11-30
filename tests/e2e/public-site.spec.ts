@@ -5,7 +5,10 @@ test("anonymous visitors reach the public home without sample results or fake co
 }) => {
   const externalRequests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).origin !== "http://127.0.0.1:3000") {
+    if (
+      new URL(request.url()).origin !==
+      (process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000")
+    ) {
       externalRequests.push(request.url());
     }
   });

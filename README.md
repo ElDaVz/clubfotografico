@@ -128,3 +128,11 @@ Photos remain anonymous during judging and preserve their complete compositions.
 ### Judging workspace update
 
 Apply `npm run db:migrate` for migration `0006_judging_workspace`. It adds projection pagination and backfills submitted titles/stable codes in administrative snapshots without changing votes or presentation order. Titles and codes remain private to administrators. Judge screens show a confirmed-score check and waiting state; projection shows anonymous images, vote reveal, photo-based progress and closed-round results. No sounds, reactions, public publication or champion judging are introduced. See [JDG-25 through JDG-27](specs/judging.md).
+
+## Isolated verification
+
+With PostgreSQL and storage running, use `node --env-file=.env scripts/verify-isolated.mjs`. It creates a temporary test database and bucket, applies migrations, runs unit/integration tests, builds into `.next-verification`, and runs all browser workflows on port 3100. Cleanup removes only resources created by that invocation. Your database role must permit creating databases and storage credentials must permit creating a test bucket. Your development server remains on port 3000. See the [delivery requirements](specs/delivery.md).
+
+The worker now checks PostgreSQL and authenticated storage even when its queue is empty. Start the separate storage Compose service before running it. Reload judging after recovering an unavailable storage service: image retries are bounded, and successful worker startup alone does not reconstruct missing files. Announced event information appears in `/agenda`; photographs/results remain private until their separate publication feature is implemented.
+
+A nominal month may contain several competitions; creating another requires reviewing which event remains official. Only the official selection is eligible for future league points and official awards. Administrators can change that selection before either event starts judging. Event descriptions, locations and optional JPEG banners are edited in drafts and become public when announced.

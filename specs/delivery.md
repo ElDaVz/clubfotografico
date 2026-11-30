@@ -36,3 +36,5 @@ Verify link-check failures block CI; after scaffolding, verify intentional test/
 - **DEV-20:** Preserve license wording while removing trailing whitespace; documentation, whitespace and aggregate required checks remain mandatory.
 - **DEV-21:** Dialog dismissal restores scrolling and trigger focus, including Escape, backdrop, programmatic close and rapid reopening; saving blocks dismissal. Native delayed close events must not affect a reopened dialog.
 - **DEV-22:** Worker startup checks PostgreSQL schema and authenticated storage, even with an empty queue. Diagnostics contain only allowlisted categories/codes, never connection strings, credentials or SDK payloads. See [media requirements](media.md).
+
+- **DEV-23:** Isolated full verification creates and removes a uniquely named `_test` database and `-test` bucket, uses a separate production build directory and browser port, and preserves running development services. `PLAYWRIGHT_BASE_URL` and `NEXT_DIST_DIR` default to the usual local values; overrides support isolated verification. See [repository setup](../README.md).
