@@ -1,4 +1,5 @@
 import {
+  boolean,
   check,
   index,
   integer,
@@ -15,6 +16,7 @@ export const mediaFiles = pgTable(
   {
     id: uuid("id").primaryKey(),
     state: text("state").notNull(),
+    judgingReady: boolean("judging_ready").notNull().default(false),
     title: text("title").notNull(),
     technical: jsonb("technical").$type<Record<string, string>>().notNull(),
     hash: text("hash"),

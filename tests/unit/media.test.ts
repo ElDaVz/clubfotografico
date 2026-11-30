@@ -18,6 +18,27 @@ describe("MED-08 full JPEG validation and private previews", () => {
     expect(preview).toMatchObject({ width: 80, height: 40, space: "srgb" });
     expect(preview.exif).toBeUndefined();
     expect(preview.orientation).toBeUndefined();
+    const judging = await sharp(result.judging).metadata();
+    expect(judging).toMatchObject({ width: 80, height: 40, space: "srgb" });
+    expect(judging.exif).toBeUndefined();
+    expect(judging.xmp).toBeUndefined();
+    expect(judging.iptc).toBeUndefined();
+    expect(judging.orientation).toBeUndefined();
+  });
+  it("MED-12 preserves judging resolution while bounding the separate upload preview", async () => {
+    const bytes = await sharp({
+      create: { width: 2600, height: 80, channels: 3, background: "blue" },
+    })
+      .jpeg()
+      .toBuffer();
+    const result = await decodePhoto(bytes);
+    expect(await sharp(result.preview).metadata()).toMatchObject({
+      width: 2048,
+    });
+    expect(await sharp(result.judging).metadata()).toMatchObject({
+      width: 2600,
+      height: 80,
+    });
   });
   it("rejects a disguised PNG and a truncated JPEG rather than trusting headers", async () => {
     const png = await sharp({

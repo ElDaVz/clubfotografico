@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
+import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { closeDatabase, database } from "../../src/shared/db";
 import {
   accounts,
@@ -29,6 +30,7 @@ import {
   getFile,
   objectKey,
   storageConfigured,
+  storageClient,
 } from "../../src/modules/media/storage";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
@@ -362,6 +364,7 @@ describe("EVT-19–22 private submissions against PostgreSQL and S3", () => {
     await work();
     await expect(getFile(first.fileId)).rejects.toBeTruthy();
     await expect(getFile(first.fileId, true)).rejects.toBeTruthy();
+    await expect(getFile(first.fileId, "judging")).rejects.toBeTruthy();
     expect(
       await database()
         .select()
@@ -444,5 +447,33 @@ describe("EVT-19–22 private submissions against PostgreSQL and S3", () => {
         .where(eq(audit.action, "submission.accepted")),
     ).toHaveLength(1);
     expect(await database().select().from(entries)).toHaveLength(1);
+  });
+});
+
+it("MED-12 backfills judging derivatives for existing accepted photos without changing their original or entry", async () => {
+  const first = await ready();
+  await storageClient().send(
+    new DeleteObjectCommand({
+      Bucket: process.env.S3_BUCKET,
+      Key: objectKey(first.fileId, "judging"),
+    }),
+  );
+  await database()
+    .update(mediaFiles)
+    .set({ judgingReady: false })
+    .where(eq(mediaFiles.id, first.fileId));
+  await expect(getFile(first.fileId, "judging")).rejects.toBeTruthy();
+  await work();
+  expect(await getFile(first.fileId)).toEqual(first.bytes);
+  expect(
+    await sharp(await getFile(first.fileId, "judging")).metadata(),
+  ).toMatchObject({ width: 80, height: 50, space: "srgb" });
+  const [file] = await database()
+    .select()
+    .from(mediaFiles)
+    .where(eq(mediaFiles.id, first.fileId));
+  expect(file).toMatchObject({ state: "accepted", judgingReady: true });
+  expect((await listSubmissions(member, eventId))[0]).toMatchObject({
+    status: "ready",
   });
 });

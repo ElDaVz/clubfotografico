@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { database } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { mediaFiles } from "./schema";
@@ -36,7 +36,15 @@ export async function decodePhoto(bytes: Buffer) {
       .jpeg({ quality: 88 })
       .timeout({ seconds: 60 })
       .toBuffer();
-    return { width: metadata.width, height: metadata.height, preview };
+    const judging = await sharp(bytes, options)
+      .autoOrient()
+      .withIccProfile("srgb")
+      .jpeg({ quality: 95 })
+      .timeout({ seconds: 60 })
+      .toBuffer();
+    if (judging.length > 100_000_000)
+      throw new Error("Judging derivative too large");
+    return { width: metadata.width, height: metadata.height, preview, judging };
   } catch {
     throw new AppError(
       "JPEG inválido, incompleto o mayor de 100 megapíxeles. Selecciona otro archivo.",
@@ -62,7 +70,13 @@ export async function processMediaJob(callbacks: Callbacks) {
       .from(mediaFiles)
       .where(
         and(
-          inArray(mediaFiles.state, ["queued", "processing", "deleting"]),
+          or(
+            inArray(mediaFiles.state, ["queued", "processing", "deleting"]),
+            and(
+              eq(mediaFiles.state, "accepted"),
+              eq(mediaFiles.judgingReady, false),
+            ),
+          ),
           lte(mediaFiles.availableAt, sql`clock_timestamp()`),
         ),
       )
@@ -79,27 +93,45 @@ export async function processMediaJob(callbacks: Callbacks) {
             and(eq(mediaFiles.id, file.id), eq(mediaFiles.state, "deleting")),
           );
       } else {
-        const [claimed] = await database()
-          .update(mediaFiles)
-          .set({ state: "processing" })
-          .where(
-            and(
-              eq(mediaFiles.id, file.id),
-              inArray(mediaFiles.state, ["queued", "processing"]),
-            ),
-          )
-          .returning();
+        const [claimed] =
+          file.state === "accepted"
+            ? [file]
+            : await database()
+                .update(mediaFiles)
+                .set({ state: "processing" })
+                .where(
+                  and(
+                    eq(mediaFiles.id, file.id),
+                    inArray(mediaFiles.state, ["queued", "processing"]),
+                  ),
+                )
+                .returning();
         if (!claimed) return true;
         const bytes = await getFile(file.id);
         const decoded = await decodePhoto(bytes);
         await putFile(file.id, decoded.preview, decoded.preview.length, true);
-        await callbacks.accept(file.id, {
-          width: decoded.width,
-          height: decoded.height,
-        });
+        await putFile(
+          file.id,
+          decoded.judging,
+          decoded.judging.length,
+          "judging",
+        );
+        await database()
+          .update(mediaFiles)
+          .set({ judgingReady: true })
+          .where(eq(mediaFiles.id, file.id));
+        if (file.state !== "accepted")
+          await callbacks.accept(file.id, {
+            width: decoded.width,
+            height: decoded.height,
+          });
       }
     } catch (error) {
-      if (error instanceof AppError && error.status < 500)
+      if (
+        file.state !== "accepted" &&
+        error instanceof AppError &&
+        error.status < 500
+      )
         await callbacks.reject(file.id, error.message);
       else {
         await database()
