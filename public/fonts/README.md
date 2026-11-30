@@ -4,8 +4,8 @@ Local font assets support the [approved visual reference](../../specs/publishing
 
 | Family | Source | License |
 | --- | --- | --- |
-| Cormorant Garamond | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/cormorantgaramond) | [SIL Open Font License](CormorantGaramond-OFL.txt) |
-| Outfit | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/outfit) | [SIL Open Font License](Outfit-OFL.txt) |
+| Poppins Semibold | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/poppins) | [SIL Open Font License](Poppins-OFL.txt) |
+| Inter, normal and italic | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/inter) | [SIL Open Font License](Inter-OFL.txt) |
 | Fira Code | [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/firacode) | [SIL Open Font License](FiraCode-OFL.txt) |
 
-The unmodified variable TTF files and their license notices are committed together. Next.js serves these assets locally with font-display swap and system fallbacks.
+The unmodified static and variable TTF files and their license notices are committed together. Next.js serves these assets locally with font-display swap and system fallbacks.

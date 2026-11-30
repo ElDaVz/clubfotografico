@@ -105,7 +105,7 @@
   border-radius: 1.25rem;
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 1.5rem 5rem #14110f44;
+  box-shadow: 0 1.5rem 5rem #1a1a1a44;
   overflow: hidden;
 }
 .dialog[open] {
@@ -113,7 +113,7 @@
   flex-direction: column;
 }
 .dialog::backdrop {
-  background: #14110f99;
+  background: #1a1a1a99;
 }
 .dialogHeader {
   display: flex;
