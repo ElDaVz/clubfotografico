@@ -337,20 +337,29 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       judgePages[0].getByRole("heading", { name: "División C", exact: true }),
     ).toBeVisible();
     await expect(
-      projector.getByRole("img", { name: /^Foto \d+$/ }),
+      projector.getByRole("img", { name: "Fotografía anónima", exact: true }),
     ).toBeVisible();
     const firstPhoto = await projector
-      .getByRole("img", { name: /^Foto \d+$/ })
-      .getAttribute("alt");
+      .getByRole("img", { name: "Fotografía anónima", exact: true })
+      .getAttribute("src");
     await expect(
       judgePages[0].getByRole("button", { name: "Ampliar", exact: true }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Ampliar", exact: true }),
     ).toBeVisible();
+    await expect(projector.locator("main").getByRole("button")).toHaveCount(0);
+    await expect(projector.locator("main").getByRole("link")).toHaveCount(0);
     await expect(
-      projector.getByRole("button", { name: "Ampliar", exact: true }),
-    ).toBeVisible();
+      projector.getByRole("progressbar", { name: "Progreso de ronda" }),
+    ).toHaveAttribute("value", "0");
+    const firstJudgeImages = await Promise.all(
+      judgePages.map((p) =>
+        p
+          .getByRole("img", { name: "Fotografía anónima", exact: true })
+          .getAttribute("src"),
+      ),
+    );
     expect(
       await judgePages[0]
         .locator('meta[name="viewport"]')
@@ -364,14 +373,11 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     for (let index = 0; index < 2; index++) {
       for (let i = 0; i < 3; i++) {
         const p = judgePages[i];
-        await expect(p.getByRole("img", { name: /^Foto \d+$/ })).toHaveCount(1);
         await expect(
-          p.getByRole("img", { name: /^Foto \d+$/ }),
-        ).toHaveAttribute(
-          "alt",
-          (await projector
-            .getByRole("img", { name: /^Foto \d+$/ })
-            .getAttribute("alt"))!,
+          p.getByRole("img", { name: "Fotografía anónima", exact: true }),
+        ).toHaveCount(1);
+        expect(await p.locator("main").innerText()).not.toMatch(
+          /Título privado|C-[0-9A-F]{8}/,
         );
         await expect(
           p.getByText(`Juez: ${panel[i].firstName} ${panel[i].lastName}`, {
@@ -417,6 +423,35 @@ test("three judges and a separate projection follow immutable votes, reveal, man
             .getByRole("button", { name: "Revisar voto", exact: true })
             .click();
         }
+        if (i === 0 && index === 0) {
+          await p.route(
+            `**/api/judging/${eventId}/vote`,
+            (route) =>
+              route.fulfill({
+                status: 503,
+                contentType: "application/json",
+                body: JSON.stringify({ error: "Error de guardado de prueba" }),
+              }),
+            { times: 1 },
+          );
+          await dialog
+            .getByRole("button", { name: "Confirmar voto", exact: true })
+            .click();
+          await expect(dialog.getByRole("alert")).toHaveText(
+            "Error de guardado de prueba",
+          );
+          await expect(
+            p.getByRole("region", { name: "Voto confirmado", exact: true }),
+          ).toHaveCount(0);
+          await p.waitForResponse(
+            (response) =>
+              response.request().method() === "GET" &&
+              new URL(response.url()).pathname === `/api/judging/${eventId}`,
+          );
+          await expect(
+            p.getByLabel("Comentario", { exact: false }),
+          ).toHaveValue("Detalle bien logrado");
+        }
         await dialog
           .getByRole("button", { name: "Confirmar voto", exact: true })
           .click();
@@ -445,10 +480,16 @@ test("three judges and a separate projection follow immutable votes, reveal, man
           exact: true,
         }),
       ).toBeVisible();
+      await expect(
+        projector.getByRole("progressbar", { name: "Progreso de ronda" }),
+      ).toHaveAttribute("value", index === 0 ? "50" : "99");
       if (index === 0) {
         await expect(
-          projector.getByRole("img", { name: /^Foto \d+$/ }),
-        ).toHaveAttribute("alt", firstPhoto!);
+          projector.getByRole("img", {
+            name: "Fotografía anónima",
+            exact: true,
+          }),
+        ).toHaveAttribute("src", firstPhoto!);
         await projector.screenshot({
           path: testInfo.outputPath("judging-projection.png"),
         });
@@ -491,18 +532,24 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       await page.keyboard.press("ArrowRight");
       if (index === 0) {
         await expect(
-          projector.getByRole("img", { name: /^Foto \d+$/ }),
-        ).not.toHaveAttribute("alt", firstPhoto!);
-        const nextLabel = await projector
-          .getByRole("img", { name: /^Foto \d+$/ })
-          .getAttribute("alt");
-        for (const judgePage of judgePages) {
+          projector.getByRole("img", {
+            name: "Fotografía anónima",
+            exact: true,
+          }),
+        ).not.toHaveAttribute("src", firstPhoto!);
+        for (const [judgeIndex, judgePage] of judgePages.entries()) {
           await expect(
-            judgePage.getByRole("img", { name: /^Foto \d+$/ }),
+            judgePage.getByRole("img", {
+              name: "Fotografía anónima",
+              exact: true,
+            }),
           ).toHaveCount(1);
           await expect(
-            judgePage.getByRole("img", { name: /^Foto \d+$/ }),
-          ).toHaveAttribute("alt", nextLabel!);
+            judgePage.getByRole("img", {
+              name: "Fotografía anónima",
+              exact: true,
+            }),
+          ).not.toHaveAttribute("src", firstJudgeImages[judgeIndex]!);
           await expect(
             judgePage.getByRole("group", { name: "Punteo", exact: true }),
           ).toHaveCount(1);
@@ -514,15 +561,62 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     await expect(
       page.getByRole("heading", { name: "Ronda terminada", exact: true }),
     ).toBeVisible();
+    await expect(
+      projector.getByRole("progressbar", { name: "Progreso de ronda" }),
+    ).toHaveAttribute("value", "100");
+    await expect(
+      projector.getByRole("region", { name: "Resultados de la ronda" }),
+    ).toBeVisible();
+    await projector.screenshot({
+      path: testInfo.outputPath("judging-round-results.png"),
+    });
+    await expect(
+      projector.getByRole("img", { name: "Fotografía anónima", exact: true }),
+    ).toHaveCount(2);
+    await expect(
+      projector.getByText("Pendiente de decisión administrativa", {
+        exact: true,
+      }),
+    ).toBeVisible();
     await page
       .getByRole("button", {
         name: "Confirmar resultado y continuar",
         exact: true,
       })
       .click();
+    await page.getByRole("tab", { name: "Puestos", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Puestos confirmados", exact: true }),
     ).toBeVisible();
+    await expect(page.getByRole("tabpanel").getByRole("img")).toHaveCount(2);
+    await page.setViewportSize({ width: 375, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("judging-places-phone.png"),
+      fullPage: true,
+    });
+    await page.getByLabel("División", { exact: true }).selectOption("A");
+    await expect(
+      page.getByText("Aún no hay puestos confirmados para esta selección.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: "Rondas", exact: true }).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: "12", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: "En vivo", exact: true }).click();
     for (const [d, count] of [
       ["A", 1],
       ["Master", 0],
@@ -544,13 +638,35 @@ test("three judges and a separate projection follow immutable votes, reveal, man
         .click();
       await expect(dialog).not.toBeVisible();
     }
-    await page.getByText("Comentarios privados", { exact: true }).click();
+    await page.getByRole("tab", { name: "Comentarios", exact: true }).click();
+
+    await page
+      .getByRole("button", { name: "Ver comentario", exact: true })
+      .click();
     await expect(
-      page.getByText("Detalle bien logrado", { exact: true }),
+      page.getByRole("dialog", { name: "Detalle del comentario", exact: true }),
     ).toBeVisible();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Detalle del comentario", exact: true })
+        .locator("blockquote"),
+    ).toHaveText("Detalle bien logrado");
+    await page
+      .getByRole("dialog", { name: "Detalle del comentario", exact: true })
+      .getByRole("button", { name: /Cerrar/ })
+      .click();
+    await page
+      .getByLabel("Juez del comentario", { exact: true })
+      .selectOption({ label: "Juez2 Invitado" });
+    await expect(
+      page.getByText("No hay comentarios para esta selección.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: "En vivo", exact: true }).click();
     // Projection and judge HTML never include private titles, authors or others' comments.
     expect(await projector.locator("body").innerText()).not.toMatch(
-      /Autor oculto|Título privado|Detalle bien logrado|Invitado/,
+      /Autor oculto|Título privado|Detalle bien logrado|Invitado|[CMAB]-[0-9A-F]{8}/,
     );
     await page
       .getByRole("button", { name: "Finalizar juzgamiento", exact: true })
