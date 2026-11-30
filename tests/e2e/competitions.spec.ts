@@ -341,10 +341,22 @@ for (const width of [375, 1280]) {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
-    expect(await page.evaluate(() => document.body.style.overflow)).not.toBe(
-      "hidden",
-    );
-    await trigger.click();
+    await expect
+      .poll(() => page.evaluate(() => document.body.style.overflow))
+      .not.toBe("hidden");
+    // Close and reopen in the same task before the queued native close event.
+    await page.evaluate(() => {
+      const dialog =
+        document.querySelector<HTMLDialogElement>("#crear-evento")!;
+      dialog.close();
+      document
+        .querySelector<HTMLButtonElement>('[aria-controls="crear-evento"]')!
+        .click();
+    });
+    await expect(dialog).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.body.style.overflow))
+      .toBe("hidden");
     await expect(
       dialog.getByLabel("Temática de Master", { exact: true }),
     ).toHaveValue("Tema retenido");
@@ -372,6 +384,17 @@ for (const width of [375, 1280]) {
     });
     await page.mouse.click(1, 1);
     await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect
+      .poll(() => page.evaluate(() => document.body.style.overflow))
+      .not.toBe("hidden");
+    await trigger.click();
+    await dialog.evaluate((element: HTMLDialogElement) => element.close());
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect
+      .poll(() => page.evaluate(() => document.body.style.overflow))
+      .not.toBe("hidden");
     await page.goto("/admin");
     await page
       .getByRole("link", { name: "Crear competencia", exact: true })

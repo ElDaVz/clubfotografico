@@ -53,8 +53,21 @@ export function EventDialog({
   useEffect(() => {
     if (busy && dialog.current?.open) dialog.current.focus();
   }, [busy]);
+  function finishClose() {
+    if (dialog.current?.open) return;
+    restoreScroll();
+    if (openFromHash && window.location.hash === `#${id}`)
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    trigger.current?.focus({ preventScroll: true });
+  }
   function close() {
-    if (!busy) dialog.current?.close();
+    if (busy) return;
+    dialog.current?.close();
+    finishClose();
   }
   return (
     <>
@@ -106,18 +119,10 @@ export function EventDialog({
           }
         }}
         onCancel={(event) => {
-          if (busy) event.preventDefault();
+          event.preventDefault();
+          close();
         }}
-        onClose={() => {
-          restoreScroll();
-          if (openFromHash && window.location.hash === `#${id}`)
-            window.history.replaceState(
-              window.history.state,
-              "",
-              window.location.pathname + window.location.search,
-            );
-          trigger.current?.focus({ preventScroll: true });
-        }}
+        onClose={finishClose}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;
           const bounds = event.currentTarget.getBoundingClientRect();
