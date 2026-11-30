@@ -250,7 +250,7 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       await p
         .getByRole("button", { name: "Ingresar como juez", exact: true })
         .click();
-      await expect(p).toHaveURL(/\/juez$/);
+      await expect(p).toHaveURL(/\/juez\/[0-9a-f-]{36}$/);
     }
     await expect(
       page.getByRole("button", { name: "Iniciar evento", exact: true }),
@@ -495,7 +495,7 @@ test("event panel issues single-display codes, revokes sessions and isolates jud
     await invited
       .getByRole("button", { name: "Ingresar como juez", exact: true })
       .click();
-    await expect(invited).toHaveURL(/\/juez$/);
+    await expect(invited).toHaveURL(/\/juez\/[0-9a-f-]{36}$/);
     const denied = await context.request.get(`/api/judging/${event.id}`, {
       headers: { "x-judging-view": "admin" },
     });
@@ -523,8 +523,11 @@ test("event panel issues single-display codes, revokes sessions and isolates jud
     await page
       .getByRole("button", { name: "Ingresar como juez", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/juez$/);
-    const judgeView = await page.request.get(`/api/judging/${event.id}`);
+    await expect(page).toHaveURL(/\/juez\/[0-9a-f-]{36}$/);
+    const assignmentId = new URL(page.url()).pathname.split("/").at(-1)!;
+    const judgeView = await page.request.get(`/api/judging/${event.id}`, {
+      headers: { "x-judge-assignment": assignmentId },
+    });
     expect((await judgeView.json()).admin).toBeNull();
     const adminView = await page.request.get(`/api/judging/${event.id}`, {
       headers: { "x-judging-view": "admin" },

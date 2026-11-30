@@ -3,7 +3,7 @@ import { useSyncExternalStore, useRef } from "react";
 import { JudgingPhoto, useJudging } from "./judging-shared";
 import styles from "./judging.module.css";
 function Screen({ eventId, code }: { eventId: string; code: string }) {
-  const { view, error } = useJudging(eventId, code);
+  const { view, error } = useJudging(eventId, { code });
   const root = useRef<HTMLDivElement>(null);
   return (
     <main ref={root} className={styles.projection} id="contenido">

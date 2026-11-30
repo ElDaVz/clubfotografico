@@ -14,8 +14,11 @@ export function ClubLogin({ returnTo }: { returnTo: string }) {
     setBusy(true);
     setError("");
     try {
-      await judgingRequest("/api/judging/login", Object.fromEntries(form));
-      router.replace("/juez");
+      const result = await judgingRequest(
+        "/api/judging/login",
+        Object.fromEntries(form),
+      );
+      router.replace(`/juez/${result.assignmentId}`);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No fue posible ingresar.");

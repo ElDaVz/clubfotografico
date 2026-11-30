@@ -5,20 +5,34 @@ import styles from "./judging.module.css";
 export async function judgingRequest(
   url: string,
   body: Record<string, unknown>,
+  headers: Record<string, string> = {},
 ) {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? "No fue posible guardar.");
   return result;
 }
+type ViewContext = {
+  code?: string;
+  administrator?: boolean;
+  assignmentId?: string;
+};
+function viewHeaders({
+  code,
+  administrator,
+  assignmentId,
+}: ViewContext): Record<string, string> {
+  if (code) return { "x-projection-code": code };
+  if (administrator) return { "x-judging-view": "admin" };
+  return assignmentId ? { "x-judge-assignment": assignmentId } : {};
+}
 export function useJudging(
   eventId: string,
-  code?: string,
-  administrator = false,
+  { code, administrator = false, assignmentId }: ViewContext = {},
 ) {
   const [view, setView] = useState<JudgingView | null>(null),
     [error, setError] = useState("");
@@ -35,11 +49,7 @@ export function useJudging(
       try {
         const response = await fetch(`/api/judging/${eventId}`, {
           cache: "no-store",
-          headers: code
-            ? { "x-projection-code": code }
-            : administrator
-              ? { "x-judging-view": "admin" }
-              : {},
+          headers: viewHeaders({ code, administrator, assignmentId }),
           signal: controller.signal,
         });
         const result = await response.json();
@@ -69,7 +79,7 @@ export function useJudging(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [eventId, code, administrator]);
+  }, [eventId, code, administrator, assignmentId]);
   return { view, error, refresh: useCallback(() => refresh.current(), []) };
 }
 export function JudgingPhoto({
@@ -77,11 +87,13 @@ export function JudgingPhoto({
   photo,
   bubbles = [],
   code,
+  assignmentId,
 }: {
   eventId: string;
   photo: JudgingView["photo"];
   bubbles?: number[];
   code?: string;
+  assignmentId?: string;
 }) {
   const [url, setUrl] = useState(""),
     [error, setError] = useState(""),
@@ -97,7 +109,7 @@ export function JudgingPhoto({
         const response = await fetch(
           `/api/judging/${eventId}/photo/${entryId}`,
           {
-            headers: code ? { "x-projection-code": code } : {},
+            headers: viewHeaders({ code, assignmentId }),
             signal: controller.signal,
           },
         );
@@ -118,7 +130,7 @@ export function JudgingPhoto({
       controller.abort();
       if (object) URL.revokeObjectURL(object);
     };
-  }, [eventId, entryId, code]);
+  }, [eventId, entryId, code, assignmentId]);
   return (
     <section>
       <div className={`${styles.photo} ${zoom ? styles.zoomed : ""}`}>

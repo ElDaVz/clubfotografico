@@ -2,12 +2,15 @@ import { cookies } from "next/headers";
 import { decode, encode } from "next-auth/jwt";
 import { and, eq } from "drizzle-orm";
 import { database, identityTransaction } from "../../shared/db";
-import { AppError, text } from "../../shared/errors";
+import { AppError, text, uuid } from "../../shared/errors";
 import { tokenHash } from "../authentication/credentials";
 import { throttle } from "../authentication/throttle";
 import { judgeAssignments, judgingEvents } from "./schema";
 
-export const JUDGE_COOKIE = "club_judge";
+export const LEGACY_JUDGE_COOKIE = "club_judge";
+export function judgeCookieName(assignmentId: unknown) {
+  return `club_judge_${uuid(assignmentId).toLowerCase()}`;
+}
 export type JudgeClaims = { id: string; version: number };
 export function normalizeName(value: string) {
   return value
@@ -48,22 +51,26 @@ export async function judgeLogin(
       .where(eq(judgeAssignments.id, row.a.id));
     return { id: row.a.id, version: row.a.version };
   });
-  return encode({
+  const token = await encode({
     secret: process.env.NEXTAUTH_SECRET!,
     maxAge: 86400,
     token: { sub: claims.id, version: claims.version },
   });
+  return { token, assignmentId: claims.id };
 }
-export async function currentJudge(): Promise<JudgeClaims | null> {
-  const value = (await cookies()).get(JUDGE_COOKIE)?.value;
-  if (!value) return null;
+export async function currentJudge(
+  assignmentId: unknown,
+): Promise<JudgeClaims | null> {
   try {
+    const id = uuid(assignmentId).toLowerCase();
+    const value = (await cookies()).get(judgeCookieName(id))?.value;
+    if (!value) return null;
     const token = await decode({
       secret: process.env.NEXTAUTH_SECRET!,
       token: value,
     });
-    return token?.sub && typeof token.version === "number"
-      ? { id: token.sub, version: token.version }
+    return token?.sub === id && typeof token.version === "number"
+      ? { id, version: token.version }
       : null;
   } catch {
     return null;

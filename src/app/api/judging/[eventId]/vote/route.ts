@@ -9,7 +9,7 @@ export async function POST(
 ) {
   try {
     const body = await mutationBody(request);
-    const judge = await currentJudge();
+    const judge = await currentJudge(request.headers.get("x-judge-assignment"));
     if (!judge) throw new AppError("Ingresa como juez.", 401);
     return NextResponse.json(
       await confirmVote(judge, (await params).eventId, body),

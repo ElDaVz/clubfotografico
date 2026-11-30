@@ -541,6 +541,12 @@ export async function readJudging(id: string, viewer: Viewer) {
         round?.state === "revealed"
           ? current.map((v) => v.score).sort((a, b) => a - b)
           : [],
+      judge: assignment
+        ? {
+            id: assignment.id,
+            name: `${assignment.firstName} ${assignment.lastName}`,
+          }
+        : null,
       myVote: assignment
         ? (current
             .filter((v) => v.assignmentId === assignment.id)

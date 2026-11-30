@@ -13,8 +13,13 @@ export async function viewerFor(request: Request): Promise<Viewer> {
     if (actor?.role !== "admin") throw new AppError("Sin permiso.", 403);
     return { kind: "admin", claims: actor };
   }
-  const judge = await currentJudge();
-  if (judge) return { kind: "judge", claims: judge };
+  const assignmentId = request.headers.get("x-judge-assignment");
+  if (assignmentId) {
+    const judge = await currentJudge(assignmentId);
+    if (!judge)
+      throw new AppError("Ingresa como este juez para continuar.", 401);
+    return { kind: "judge", claims: judge };
+  }
   const actor = await currentActor();
   if (actor?.role === "admin") return { kind: "admin", claims: actor };
   throw new AppError("Ingresa para continuar.", 401);
