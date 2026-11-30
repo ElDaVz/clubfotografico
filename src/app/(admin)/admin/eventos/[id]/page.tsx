@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "../../../../../modules/authentication/session";
-import { eventDetails } from "../../../../../modules/competitions/service";
+import { OfficialEventControl } from "../../../../../components/official-event-control";
+import {
+  eventDetails,
+  listEvents,
+} from "../../../../../modules/competitions/service";
 import { periodLabel } from "../../../../../modules/competitions/rules";
 import {
   EventForm,
@@ -20,8 +24,10 @@ import { storageConfigured } from "../../../../../modules/media/storage";
 export const dynamic = "force-dynamic";
 export default async function AdminEvent({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ carga?: string }>;
 }) {
   const actor = await requireAdmin();
   const { id } = await params;
@@ -33,6 +39,8 @@ export default async function AdminEvent({
       notFound();
     throw error;
   });
+  const allEvents = await listEvents(actor, true);
+  const { carga } = await searchParams;
   return (
     <>
       <Link href="/admin/eventos">Volver a competencias</Link>
@@ -42,6 +50,21 @@ export default async function AdminEvent({
       {event.announcedAt && (
         <EventTitleForm key={`title-${event.revision}`} event={event} />
       )}
+      {carga === "fallida" && (
+        <p role="alert">
+          El borrador se guardó, pero el banner no pudo cargarse. Revisa el
+          almacenamiento y selecciona el archivo otra vez.
+        </p>
+      )}
+      <OfficialEventControl
+        event={event}
+        current={allEvents.find(
+          (item) =>
+            item.official &&
+            item.year === event.year &&
+            item.month === event.month,
+        )}
+      />
       <EventSummary event={event} />
       {event.announcedAt && (
         <p>
@@ -67,8 +90,9 @@ export default async function AdminEvent({
       )}
       {event.status === "draft" && (
         <EventForm
-          key={event.revision}
+          key={event.id}
           event={event}
+          knownEvents={allEvents}
           defaultYear={event.year}
           defaultMonth={event.month}
         />

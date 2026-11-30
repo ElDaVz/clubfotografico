@@ -14,6 +14,7 @@ export default function PublicLayout({
             <Link href="/home" aria-current="page">
               Inicio
             </Link>
+            <Link href="/agenda">Agenda</Link>
             <Link href="/home#foto-del-mes">Foto del mes</Link>
             <Link href="/home#ganadores-del-mes">Ganadores del mes</Link>
             <Link href="/home#galeria">Galería del mes</Link>

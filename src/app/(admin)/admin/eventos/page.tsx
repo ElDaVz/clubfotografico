@@ -28,19 +28,24 @@ export default async function AdminEvents({
       month = 1;
     }
   }
+  const events = await listEvents(actor, true);
   return (
     <>
       <p className="eyebrow">Administración · Salones mensuales</p>
       <div className="toolbar">
         <h1>Competencias del club</h1>
-        <CreateEventDialog defaultYear={year} defaultMonth={month} />
+        <CreateEventDialog
+          defaultYear={year}
+          defaultMonth={month}
+          knownEvents={events}
+        />
       </div>
       {eliminado === "1" && <p role="status">Borrador eliminado.</p>}
       <p className="muted">
         Prepara el calendario, configura las cuatro divisiones y anuncia cada
         encuentro cuando esté listo.
       </p>
-      <AdminEventList events={await listEvents(actor, true)} />
+      <AdminEventList events={events} />
     </>
   );
 }

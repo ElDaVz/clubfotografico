@@ -44,6 +44,12 @@ const event = (
 ): EventView => ({
   id,
   title: "Miradas del club",
+  official: true,
+  description: "",
+  location: "",
+  bannerId: null,
+  pendingBannerId: null,
+  bannerError: "",
   status,
   startsAt,
   year,

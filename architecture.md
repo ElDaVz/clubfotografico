@@ -74,3 +74,7 @@ Judging owns invited identities, event-scoped credentials, rounds, immutable vot
 Judge sessions are selected by an explicit assignment route/request context and verified against an assignment-specific encrypted HttpOnly cookie under [JDG-22](specs/judging.md). Shared browser cookies must not select a last-login identity implicitly. Projection opening manages the existing scoped capability internally under JDG-23. No schema migration or vote rewrite is needed.
 
 The judging workspace revision follows [JDG-25 through JDG-27](specs/judging.md): titles/codes live only in administrative snapshots, projection receives a narrow closed-round result page, and its image capability follows the latest round/page. Persist administrator-controlled projection pagination with event revision checks. Never expose the administrator history DTO to projection or judges.
+
+## Event identity and presentation
+
+Separate competition identity from official monthly league selection under [EVT-26–28](specs/competitions.md). A partial unique index and serialized, audited replacement protect one official event per period; judging row locks prevent selection changes racing the first round. Preserve existing event IDs and history. Public information uses a narrow DTO rather than the administrator event object. Banners reuse the Media queue through competition-owned acceptance callbacks, independently of competing entry slots, under [MED-14](specs/media.md). Activities and new competition formats remain future work.

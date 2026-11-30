@@ -7,10 +7,11 @@ import {
   boolean,
   text,
   timestamp,
-  unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { mediaFiles } from "../media/schema";
 import { accounts } from "../authentication/schema";
 import { divisionEnum } from "../membership/schema";
 
@@ -25,6 +26,12 @@ export const events = pgTable(
     year: integer("year").notNull(),
     month: integer("month").notNull(),
     title: text("title"),
+    official: boolean("official").notNull().default(true),
+    description: text("description").notNull().default(""),
+    location: text("location").notNull().default(""),
+    bannerId: uuid("banner_id").references(() => mediaFiles.id),
+    pendingBannerId: uuid("pending_banner_id").references(() => mediaFiles.id),
+    bannerError: text("banner_error").notNull().default(""),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     announcedAt: timestamp("announced_at", { withTimezone: true }),
     revision: integer("revision").notNull().default(1),
@@ -37,7 +44,13 @@ export const events = pgTable(
       .defaultNow(),
   },
   (table) => [
-    unique("events_period_unique").on(table.year, table.month),
+    uniqueIndex("events_official_period_unique")
+      .on(table.year, table.month)
+      .where(sql`${table.official}`),
+    check(
+      "events_presentation_check",
+      sql`length(${table.description}) <= 2000 AND length(${table.location}) <= 300`,
+    ),
     check(
       "events_title_check",
       sql`${table.title} IS NULL OR length(trim(${table.title})) BETWEEN 1 AND 120`,

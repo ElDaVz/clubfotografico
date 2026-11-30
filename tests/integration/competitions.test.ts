@@ -8,11 +8,14 @@ import {
   eventDivisions,
   events,
   members,
+  judgingEvents,
 } from "../../src/shared/db/schema";
 import { hashPassword } from "../../src/modules/authentication/password";
 import type { Claims } from "../../src/modules/authentication/service";
 import {
   announceEvent,
+  selectOfficialEvent,
+  publicEvents,
   renameEvent,
   createEvent,
   deleteDraft,
@@ -110,7 +113,7 @@ describe("EVT transactional event management", () => {
     expect(log[0].actorId).toBe(admin.id);
   });
 
-  it("enforces one event per nominal month even for concurrent creation and rejects December", async () => {
+  it("requires explicit review for duplicate periods even during concurrent creation and rejects December", async () => {
     const results = await Promise.allSettled([
       createEvent(admin, draft()),
       createEvent(admin, draft()),
@@ -566,4 +569,121 @@ it("EVT-23 keeps legacy events readable and requires a title before announcement
     title: "Nuevo nombre",
     status: "announced",
   });
+});
+
+describe("EVT-26 official monthly selection", () => {
+  it("keeps independent results, rejects unreviewed/stale choices and replaces the official event with audit", async () => {
+    const first = await createEvent(admin, draft());
+    const review = {
+      reviewedOfficialId: first.id,
+      reviewedOfficialRevision: 1,
+    };
+    await expect(
+      createEvent(admin, { ...draft(), periodChoice: "keep" }),
+    ).rejects.toMatchObject({ status: 409 });
+    const second = await createEvent(admin, {
+      ...draft(),
+      ...review,
+      periodChoice: "keep",
+    });
+    expect((await eventDetails(admin, second.id, true)).official).toBe(false);
+    await expect(
+      selectOfficialEvent(member, { id: second.id, revision: 1, ...review }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      selectOfficialEvent(admin, {
+        id: second.id,
+        revision: 1,
+        ...review,
+        reviewedOfficialRevision: 2,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    await selectOfficialEvent(admin, { id: second.id, revision: 1, ...review });
+    expect(
+      (await listEvents(admin, true))
+        .filter((event) => event.official)
+        .map((event) => event.id),
+    ).toEqual([second.id]);
+    expect((await eventDetails(admin, first.id, true)).revision).toBe(2);
+    const log = await database()
+      .select()
+      .from(audit)
+      .where(eq(audit.action, "event.official_selected"));
+    expect(log[0].metadata.previousId).toBe(first.id);
+  });
+  it("serializes concurrent replacements against the reviewed official revision", async () => {
+    const first = await createEvent(admin, draft());
+    const input = {
+      ...draft(),
+      periodChoice: "replace",
+      reviewedOfficialId: first.id,
+      reviewedOfficialRevision: 1,
+    };
+    const results = await Promise.allSettled([
+      createEvent(admin, input),
+      createEvent(admin, input),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    expect(
+      (await listEvents(admin, true)).filter((event) => event.official),
+    ).toHaveLength(1);
+  });
+  it.each(["old", "new"])(
+    "blocks replacement when %s competition judging has started",
+    async (started) => {
+      const first = await createEvent(admin, draft());
+      const second = await createEvent(admin, {
+        ...draft(),
+        periodChoice: "keep",
+        reviewedOfficialId: first.id,
+        reviewedOfficialRevision: 1,
+      });
+      await database()
+        .insert(judgingEvents)
+        .values({
+          eventId: started === "old" ? first.id : second.id,
+          state: "active",
+        });
+      await expect(
+        selectOfficialEvent(admin, {
+          id: second.id,
+          revision: 1,
+          reviewedOfficialId: first.id,
+          reviewedOfficialRevision: 1,
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await eventDetails(admin, first.id, true)).official).toBe(true);
+    },
+  );
+});
+it("PUB-34 publishes only informational event fields after announcement", async () => {
+  const { id } = await createEvent(admin, {
+    ...draft(),
+    description: "Encuentro abierto",
+    location: "Quetzaltenango",
+  });
+  expect(await publicEvents(id)).toEqual([]);
+  await announceEvent(admin, { id, revision: 1 });
+  const [event] = await publicEvents(id);
+  expect(event).toMatchObject({
+    id,
+    description: "Encuentro abierto",
+    location: "Quetzaltenango",
+    official: true,
+  });
+  expect(Object.keys(event).sort()).toEqual(
+    [
+      "id",
+      "title",
+      "startsAt",
+      "year",
+      "month",
+      "description",
+      "location",
+      "bannerId",
+      "official",
+    ].sort(),
+  );
 });

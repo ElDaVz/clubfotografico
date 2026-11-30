@@ -1,3 +1,10 @@
+import sharp from "sharp";
+import { processMediaJob } from "../../src/modules/media/processing";
+import { deleteFiles } from "../../src/modules/media/storage";
+import {
+  acceptBanner,
+  rejectBanner,
+} from "../../src/modules/competitions/banners";
 import { expect, test, type Page } from "@playwright/test";
 import {
   bootstrapAdmin,
@@ -108,7 +115,9 @@ test("admin prepares and announces an event; members see themes and rescheduling
     expect(
       (
         await request.post("/api/admin/eventos", {
-          headers: { Origin: "http://127.0.0.1:3000" },
+          headers: {
+            Origin: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
+          },
           data: { action: "announce", id, revision: 1 },
         })
       ).status(),
@@ -348,6 +357,9 @@ for (const width of [375, 1280]) {
     await page.evaluate(() => {
       const dialog =
         document.querySelector<HTMLDialogElement>("#crear-evento")!;
+      document
+        .querySelector<HTMLButtonElement>('[aria-controls="crear-evento"]')!
+        .click();
       dialog.close();
       document
         .querySelector<HTMLButtonElement>('[aria-controls="crear-evento"]')!
@@ -582,7 +594,9 @@ test("EVT-18 deletion requires confirmation and fresh revision; announced events
   expect(
     (
       await page.request.post("/api/admin/eventos", {
-        headers: { Origin: "http://127.0.0.1:3000" },
+        headers: {
+          Origin: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
+        },
         data: { action: "delete", id: replacement.id, revision: 2 },
       })
     ).status(),
@@ -590,7 +604,9 @@ test("EVT-18 deletion requires confirmation and fresh revision; announced events
   expect(
     (
       await request.post("/api/admin/eventos", {
-        headers: { Origin: "http://127.0.0.1:3000" },
+        headers: {
+          Origin: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
+        },
         data: { action: "delete", id: replacement.id, revision: 2 },
       })
     ).status(),
@@ -645,5 +661,134 @@ test("EVT-23 and EVT-24 show a custom event name and safely rename announced eve
     ).toHaveCount(0);
   } finally {
     await context.close();
+  }
+});
+
+test("EVT-26 repeated month requires a reviewed official choice and permits explicit replacement", async ({
+  page,
+}) => {
+  const first = await seededEvent();
+  await login(page, "admin.eventos");
+  await page.goto("/admin/eventos#crear-evento");
+  const dialog = page.getByRole("dialog", {
+    name: "Crear evento",
+    exact: true,
+  });
+  await dialog
+    .getByLabel("Título del evento", { exact: true })
+    .fill("Segunda convocatoria");
+  await dialog.getByLabel("Año de la competencia").fill(String(year));
+  await dialog.getByLabel("Mes de la competencia").selectOption("1");
+  await dialog.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
+  await expect(
+    dialog.getByRole("group", {
+      name: "Ya hay una competencia oficial este mes",
+    }),
+  ).toContainText("Miradas del club");
+  await dialog
+    .getByRole("button", { name: "Guardar borrador", exact: true })
+    .click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Resultados de este evento").selectOption("keep");
+  await dialog
+    .getByRole("button", { name: "Guardar borrador", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/eventos\/[a-f0-9-]+$/);
+  const secondId = page.url().split("/").at(-1)!;
+  expect((await eventDetails(admin, first.id, true)).official).toBe(true);
+  expect((await eventDetails(admin, secondId, true)).official).toBe(false);
+  await page
+    .getByText("Este evento no suma a la liga", { exact: true })
+    .click();
+  await page
+    .getByLabel("Confirmo que este evento será la competencia oficial del mes.")
+    .check();
+  await page
+    .getByRole("button", { name: "Seleccionar como oficial", exact: true })
+    .click();
+  await expect(
+    page.getByText("Oficial del mes · Cuenta para la liga y premios"),
+  ).toBeVisible();
+  expect((await eventDetails(admin, first.id, true)).official).toBe(false);
+});
+
+test("PUB-34 event banner and information become public on announcement without exposing draft media", async ({
+  page,
+  request,
+}, testInfo) => {
+  const { id } = await seededEvent();
+  let fileId: string | null = null;
+  try {
+    await login(page, "admin.eventos");
+    await page.goto(`/admin/eventos/${id}`);
+    const form = page.getByRole("form", {
+      name: "Editar borrador",
+      exact: true,
+    });
+    await form
+      .getByLabel("Descripción del evento")
+      .fill("Una tarde para compartir miradas.");
+    await form
+      .getByLabel("Lugar o enlace del encuentro")
+      .fill("Casa de la Cultura, Quetzaltenango");
+    const jpeg = await sharp({
+      create: { width: 1000, height: 400, channels: 3, background: "#d9d2c3" },
+    })
+      .jpeg()
+      .toBuffer();
+    await form.getByLabel("Banner del evento (JPEG opcional)").setInputFiles({
+      name: "banner.jpg",
+      mimeType: "image/jpeg",
+      buffer: jpeg,
+    });
+    await expect(
+      form.getByAltText("Vista previa del banner del evento"),
+    ).toBeVisible();
+    await form
+      .getByRole("button", { name: "Guardar borrador", exact: true })
+      .click();
+    await expect(
+      page.getByText("Borrador guardado.", { exact: true }),
+    ).toBeVisible();
+    const event = await eventDetails(admin, id, true);
+    fileId = event.pendingBannerId;
+    expect(fileId).not.toBeNull();
+    expect((await request.get(`/agenda/${id}`)).status()).toBe(404);
+    expect((await request.get(`/api/events/${id}/banner`)).status()).toBe(404);
+    await processMediaJob({ accept: acceptBanner, reject: rejectBanner });
+    await page.reload();
+    await expect(page.getByAltText("Banner de Miradas del club")).toBeVisible();
+    await page.getByText("Revisar anuncio", { exact: true }).click();
+    await page
+      .getByRole("button", { name: "Anunciar competencia", exact: true })
+      .click();
+    await expect(page.getByText("Anunciado", { exact: true })).toBeVisible();
+    const bannerResponse = await request.get(`/api/events/${id}/banner`);
+    expect(bannerResponse.status()).toBe(200);
+    expect(bannerResponse.headers()["content-type"]).toBe("image/jpeg");
+    await page.goto(`/agenda/${id}`);
+    await expect(
+      page.getByRole("heading", { name: "Miradas del club", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Una tarde para compartir miradas.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Lugar o enlace: Casa de la Cultura, Quetzaltenango", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("public-event.png"),
+      fullPage: true,
+    });
+  } finally {
+    if (fileId) await deleteFiles(fileId);
   }
 });

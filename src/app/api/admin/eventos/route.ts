@@ -1,7 +1,9 @@
+import { reserveBanner } from "../../../../modules/competitions/banners";
 import { NextResponse } from "next/server";
 import { currentActor } from "../../../../modules/authentication/session";
 import {
   announceEvent,
+  selectOfficialEvent,
   renameEvent,
   createEvent,
   deleteDraft,
@@ -20,6 +22,20 @@ export async function POST(request: Request) {
       throw new AppError("No tienes permiso para realizar esta acción.", 403);
     let result: unknown;
     switch (body.action) {
+      case "banner":
+        result = await reserveBanner(actor, {
+          id: body.id,
+          revision: body.revision,
+        });
+        break;
+      case "official":
+        result = await selectOfficialEvent(actor, {
+          id: body.id,
+          revision: body.revision,
+          reviewedOfficialId: body.reviewedOfficialId,
+          reviewedOfficialRevision: body.reviewedOfficialRevision,
+        });
+        break;
       case "rename":
         result = await renameEvent(actor, {
           id: body.id,
@@ -30,6 +46,11 @@ export async function POST(request: Request) {
       case "create":
         result = await createEvent(actor, {
           title: body.title,
+          description: body.description,
+          location: body.location,
+          periodChoice: body.periodChoice,
+          reviewedOfficialId: body.reviewedOfficialId,
+          reviewedOfficialRevision: body.reviewedOfficialRevision,
           year: body.year,
           month: body.month,
           startsAt: body.startsAt,
@@ -47,6 +68,11 @@ export async function POST(request: Request) {
           id: body.id,
           revision: body.revision,
           title: body.title,
+          description: body.description,
+          location: body.location,
+          periodChoice: body.periodChoice,
+          reviewedOfficialId: body.reviewedOfficialId,
+          reviewedOfficialRevision: body.reviewedOfficialRevision,
           year: body.year,
           month: body.month,
           startsAt: body.startsAt,

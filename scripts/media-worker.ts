@@ -12,6 +12,16 @@ import {
   rejectSubmission,
 } from "../src/modules/competitions/submissions";
 
+async function acceptFile(
+  id: string,
+  dimensions: { width: number; height: number },
+) {
+  if (!(await acceptBanner(id, dimensions)))
+    await acceptSubmission(id, dimensions);
+}
+async function rejectFile(id: string, message: string) {
+  if (!(await rejectBanner(id, message))) await rejectSubmission(id, message);
+}
 let running = true;
 process.on("SIGINT", () => {
   running = false;
@@ -32,13 +42,13 @@ try {
   }
   while (running) {
     for (const file of await expireTransfers())
-      await rejectSubmission(
+      await rejectFile(
         file.id,
         "La transferencia expiró. Selecciona el archivo otra vez.",
       );
     const worked = await processMediaJob({
-      accept: acceptSubmission,
-      reject: rejectSubmission,
+      accept: acceptFile,
+      reject: rejectFile,
     });
     if (process.argv.includes("--once")) break;
     if (!worked) await setTimeout(1000);

@@ -47,3 +47,4 @@ At the R2 Standard rates checked during planning, 10 GB-month is included and ad
 ## Availability and event banners
 
 - **MED-13:** Check authenticated storage and PostgreSQL schema before starting the worker, including an empty queue. Report only allowlisted error categories and codes. Private reads distinguish unavailable storage (503) from missing files (404), without SDK details. Judge image requests retry transient failures at most three times with increasing delays; authorization and missing-file errors are terminal.
+- **MED-14:** Event banners use the bounded JPEG transfer/processing queue separately from competing entries. Preserve the accepted banner until its replacement is accepted. Only the sanitized preview of the currently accepted banner of an announced event is public; drafts, pending uploads and originals remain private. Retired banners use durable cleanup. See [event presentation](competitions.md).

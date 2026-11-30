@@ -118,3 +118,7 @@ Propose responsive web experiences rather than native applications initially. Pr
 ## Judging workspace redesign
 
 - **PUB-37:** Apply JDG-24 through JDG-27 with Clara Minimal, local Poppins/Inter and purposeful icons. Administration uses En vivo, Puestos, Rondas and Comentarios tabs; only the active panel renders. En vivo owns judges, division/start/advance/round decisions, projection opening and finalization. Puestos shows private thumbnails/title/code/place with a division filter. Rondas selects division/round and shows individual votes, totals and confirmed decisions. Comentarios filters division, judge and photo with twenty records per page and an accessible detail dialog. Projection has no buttons, links, zoom or fullscreen controls; image-first scenes and a right status rail replace the former page. Paginate results in administration, twelve photos per projected page. Public publication and champion competitions remain separate pending milestones.
+
+## Public event information
+
+- **PUB-34:** Announced competitions have public informational list/detail pages with title, date, description, location and optional processed banner. Drafts and pending/retired banner files are inaccessible anonymously. Announcement does not publish competition entries or results. See [EVT-26–28](competitions.md).

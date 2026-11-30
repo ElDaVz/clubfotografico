@@ -11,6 +11,8 @@ Status: confirmed point values; correction policy pending. See the [index](READM
 - **PTS-05:** Provide `/tablas` with general standings and filters for division, photographic category, month, and year. Keep color/B&W categories distinct from league divisions in data and labels.
 - **PTS-06:** Preserve auditable point entries and corrections. Repeating an award posting must not duplicate points. Standings must reconcile to the ledger and historical division assignments.
 
+- **PTS-07:** Only the event selected as official for its nominal month under [EVT-26](competitions.md) contributes league participation/placement points and official monthly/annual qualification. Other events retain independent results without league points or qualification. These awards/ledger features remain planned; event selection does not post points or publish results.
+
 ## Acceptance scenarios
 
 - Four non-placing participating photos earn four points.

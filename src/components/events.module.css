@@ -180,3 +180,12 @@
 .wide {
   width: min(76rem, calc(100% - 2rem));
 }
+
+.banner {
+  display: block;
+  width: 100%;
+  max-height: 28rem;
+  object-fit: contain;
+  border-radius: 1rem;
+  background: var(--surface, #d9d2c3);
+}

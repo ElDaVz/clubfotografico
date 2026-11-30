@@ -27,7 +27,10 @@ export function EventList({
               <strong className={styles.period}>
                 {event.title ?? "Evento sin título"}
               </strong>
-              <span>{periodLabel(event.year, event.month)}</span>
+              <span>
+                {periodLabel(event.year, event.month)} ·{" "}
+                {event.official ? "Oficial de liga" : "No suma a la liga"}
+              </span>
               <span>{formatStart(event.startsAt)} · Guatemala</span>
             </span>
             <span className={styles.badge} data-status={event.status}>
@@ -52,6 +55,16 @@ export function EventList({
 export function EventSummary({ event }: { event: EventView }) {
   return (
     <>
+      {event.bannerId && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className={styles.banner}
+          src={`/api/events/${event.id}/banner?r=${event.revision}`}
+          alt={`Banner de ${event.title ?? "la competencia"}`}
+        />
+      )}
+      {event.description && <p>{event.description}</p>}
+      {event.location && <p>Lugar o enlace: {event.location}</p>}
       <div className={`panel ${styles.schedule}`}>
         <span className={styles.badge} data-status={event.status}>
           {statusLabels[event.status]}

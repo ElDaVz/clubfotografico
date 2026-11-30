@@ -1,3 +1,13 @@
+import {
+  reserveBanner,
+  uploadBanner,
+  acceptBanner,
+  rejectBanner,
+} from "../../src/modules/competitions/banners";
+import {
+  announceEvent,
+  eventDetails,
+} from "../../src/modules/competitions/service";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -9,6 +19,7 @@ import {
   audit,
   entries,
   events,
+  eventDivisions,
   mediaFiles,
   members,
 } from "../../src/shared/db/schema";
@@ -476,4 +487,72 @@ it("MED-12 backfills judging derivatives for existing accepted photos without ch
   expect((await listSubmissions(member, eventId))[0]).toMatchObject({
     status: "ready",
   });
+});
+
+it("MED-14 keeps banners separate, preserves the accepted banner during failed replacement and blocks early announcement", async () => {
+  await database()
+    .update(events)
+    .set({ announcedAt: null, startsAt: new Date(Date.now() + 86_400_000) })
+    .where(eq(events.id, eventId));
+  await database()
+    .insert(eventDivisions)
+    .values(
+      (["Master", "A", "B", "C"] as const).map((division) => ({
+        eventId,
+        division,
+        theme: "Tema del banner",
+        category: "color" as const,
+      })),
+    );
+  let event = await eventDetails(admin, eventId, true);
+  await expect(
+    reserveBanner(member, { id: eventId, revision: event.revision }),
+  ).rejects.toMatchObject({ status: 403 });
+  const reserved = await reserveBanner(admin, {
+    id: eventId,
+    revision: event.revision,
+  });
+  fileIds.add(reserved.fileId);
+  event = await eventDetails(admin, eventId, true);
+  await expect(
+    announceEvent(admin, { id: eventId, revision: event.revision }),
+  ).rejects.toMatchObject({ status: 409 });
+  const bytes = await jpeg();
+  const stream = (bytes: Buffer) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(bytes));
+        controller.close();
+      },
+    });
+  await uploadBanner(
+    admin,
+    eventId,
+    reserved.fileId,
+    stream(bytes),
+    bytes.length,
+  );
+  await processMediaJob({ accept: acceptBanner, reject: rejectBanner });
+  event = await eventDetails(admin, eventId, true);
+  expect(event.bannerId).toBe(reserved.fileId);
+  expect(event.pendingBannerId).toBeNull();
+  expect(await database().select().from(entries)).toHaveLength(0);
+  const replacement = await reserveBanner(admin, {
+    id: eventId,
+    revision: event.revision,
+  });
+  fileIds.add(replacement.fileId);
+  await uploadBanner(
+    admin,
+    eventId,
+    replacement.fileId,
+    stream(Buffer.from("invalid jpeg")),
+    12,
+  );
+  await processMediaJob({ accept: acceptBanner, reject: rejectBanner });
+  event = await eventDetails(admin, eventId, true);
+  expect(event.bannerId).toBe(reserved.fileId);
+  expect(event.pendingBannerId).toBeNull();
+  expect(event.bannerError).toMatch(/JPEG/);
+  expect(await getFile(reserved.fileId, true)).not.toHaveLength(0);
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { EventView } from "../modules/competitions/service";
 import {
@@ -31,12 +31,22 @@ export function EventForm({
   defaultYear,
   defaultMonth,
   onBusyChange,
+  knownEvents = [],
 }: {
   event?: EventView;
+  knownEvents?: EventView[];
   defaultYear: number;
   defaultMonth: number;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const [banner, setBanner] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [periodChoice, setPeriodChoice] = useState("");
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
   const router = useRouter();
   const [date, setDate] = useState(
     event
@@ -52,6 +62,17 @@ export function EventForm({
   const [time, setTime] = useState(
     event ? localStart(event.startsAt).slice(11) : "",
   );
+  const currentOfficial = knownEvents.find(
+    (item) =>
+      item.official &&
+      item.id !== event?.id &&
+      item.year === Number(year) &&
+      item.month === month,
+  );
+  const reviewPeriod = Boolean(
+    currentOfficial &&
+      (!event || event.year !== Number(year) || event.month !== month),
+  );
   const scheduleChanged = Boolean(
     event && `${date}T${time}` !== localStart(event.startsAt),
   );
@@ -64,6 +85,7 @@ export function EventForm({
   );
 
   function changePeriod(nextYear: string, nextMonth: number) {
+    setPeriodChoice("");
     setYear(nextYear);
     setMonth(nextMonth);
     if (
@@ -87,6 +109,13 @@ export function EventForm({
         id: event?.id,
         revision: event?.revision,
         title: data.get("title"),
+        description: data.get("description"),
+        location: data.get("location"),
+        periodChoice: reviewPeriod ? periodChoice : undefined,
+        reviewedOfficialId: reviewPeriod ? currentOfficial?.id : undefined,
+        reviewedOfficialRevision: reviewPeriod
+          ? currentOfficial?.revision
+          : undefined,
         year: Number(year),
         month,
         startsAt: `${date}T${time}`,
@@ -97,7 +126,38 @@ export function EventForm({
           category: data.get(`category-${division}`) || null,
         })),
       });
-      if (!event) router.push(`/admin/eventos/${response.result.id}`);
+      const eventId = event?.id ?? response.result.id;
+      if (banner) {
+        try {
+          const reserved = await post<{ result: { fileId: string } }>(
+            endpoint,
+            {
+              action: "banner",
+              id: eventId,
+              revision: event ? event.revision + 1 : 1,
+            },
+          );
+          const uploaded = await fetch(
+            `${endpoint}/${eventId}/banner/${reserved.result.fileId}`,
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "image/jpeg",
+                "x-upload-size": String(banner.size),
+              },
+              body: banner,
+            },
+          );
+          if (!uploaded.ok) throw new Error("No se pudo cargar el banner.");
+          setBanner(null);
+          setPreview("");
+        } catch {
+          router.push(`/admin/eventos/${eventId}?carga=fallida`);
+          router.refresh();
+          return;
+        }
+      }
+      if (!event) router.push(`/admin/eventos/${eventId}`);
       else {
         setMessage("Borrador guardado.");
         setDirty(false);
@@ -154,6 +214,62 @@ export function EventForm({
             placeholder="Ej. Miradas de Xela"
           />
         </label>
+        <label>
+          Descripción del evento
+          <textarea
+            name="description"
+            maxLength={2000}
+            defaultValue={event?.description ?? ""}
+            disabled={busy}
+            rows={3}
+          />
+        </label>
+        <label>
+          Lugar o enlace del encuentro
+          <input
+            name="location"
+            maxLength={300}
+            defaultValue={event?.location ?? ""}
+            disabled={busy}
+          />
+        </label>
+        <label>
+          Banner del evento (JPEG opcional)
+          <input
+            type="file"
+            accept="image/jpeg"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              if (
+                file &&
+                (file.type !== "image/jpeg" || file.size > 35_000_000)
+              ) {
+                setError("Selecciona un JPEG de hasta 35 MB.");
+                e.target.value = "";
+                return;
+              }
+              setBanner(file);
+              setPreview(file ? URL.createObjectURL(file) : "");
+            }}
+          />
+        </label>
+        {(preview || event?.bannerId) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            className={styles.banner}
+            src={
+              preview || `/api/events/${event?.id}/banner?r=${event?.revision}`
+            }
+            alt="Vista previa del banner del evento"
+          />
+        )}
+        {event?.pendingBannerId && (
+          <p role="status">
+            Preparando banner. Actualiza la página cuando termine el worker.
+          </p>
+        )}
+        {event?.bannerError && <p role="alert">{event.bannerError}</p>}
         <div className={styles.fields}>
           <label>
             Año de la competencia
@@ -211,6 +327,38 @@ export function EventForm({
           inicio es el límite de la convocatoria. Diciembre se reserva para la
           gala anual.
         </p>
+        {reviewPeriod && currentOfficial && (
+          <fieldset className="panel stack">
+            <legend>Ya hay una competencia oficial este mes</legend>
+            <p>
+              {currentOfficial.title} cuenta para la liga y los premios
+              oficiales.
+            </p>
+            <label>
+              Resultados de este evento
+              <select
+                required
+                value={periodChoice}
+                disabled={busy}
+                onChange={(e) => setPeriodChoice(e.target.value)}
+              >
+                <option value="">Selecciona una opción</option>
+                <option value="keep">
+                  Conservar la oficial; este evento no suma a la liga
+                </option>
+                <option value="replace">
+                  Este evento será el oficial del mes
+                </option>
+              </select>
+            </label>
+            {periodChoice === "replace" && (
+              <label>
+                <input type="checkbox" required disabled={busy} /> Confirmo
+                sustituir la competencia oficial del mes.
+              </label>
+            )}
+          </fieldset>
+        )}
         {scheduleChanged && (
           <div>
             <label>
@@ -285,14 +433,18 @@ export function EventForm({
               anunciar.
             </p>
           )}
-          <details>
+          <details key={event.revision}>
             <summary>Revisar anuncio</summary>
             <p>
-              La competencia será visible en el calendario privado de socios. La
-              fecha de inicio debe estar en el futuro.
+              Se publicarán el título, descripción, lugar, fecha y banner en la
+              agenda pública y el calendario de socios. Las fotografías y
+              resultados siguen privados. La fecha de inicio debe estar en el
+              futuro.
             </p>
             <button
-              disabled={busy || dirty || !complete}
+              disabled={
+                busy || dirty || !complete || Boolean(event.pendingBannerId)
+              }
               onClick={() => void announce()}
             >
               Anunciar competencia

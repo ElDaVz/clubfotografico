@@ -11,6 +11,8 @@ Status: eligibility and shared judging experience confirmed; award competitions 
 - **AWD-05:** Eligibility derives from finalized results and the recorded photographic category, not a manually maintained duplicate gallery.
 - **AWD-06:** Foto del mes, both Foto del año categories and Master Shot reuse the division judging experience: synchronized anonymous photos, integer 1–5 scores, definitive score/comment confirmation, fresh scores per round, administrator-started rounds, complete-vote checks, simultaneous anonymous reveal followed by a separate manual advance, and dedicated tie rounds. Apply the same judge acknowledgment, waiting and projection UX; keep eligibility and competition scope separate. This approval does not determine how many places each award competition grants or whether the same judges serve every competition.
 
+- **AWD-07:** Only the event selected as official for its nominal month under [EVT-26](competitions.md) contributes league participation/placement points and official monthly/annual qualification. Other events retain independent results without league points or qualification. These awards/ledger features remain planned; event selection does not post points or publish results.
+
 ## Acceptance scenarios
 
 - A monthly winner appears in Master Shot and is excluded from both foto del año categories.
