@@ -19,12 +19,16 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
     setError("");
     const dialog = button.closest("dialog");
     try {
-      await judgingRequest(`/api/judging/${view.eventId}/vote`, {
-        roundId: view.round!.id,
-        entryId: view.photo!.id,
-        score: selected,
-        comment,
-      });
+      await judgingRequest(
+        `/api/judging/${view.eventId}/vote`,
+        {
+          roundId: view.round!.id,
+          entryId: view.photo!.id,
+          score: selected,
+          comment,
+        },
+        { "x-judge-assignment": view.judge!.id },
+      );
       setSaved(true);
       dialog?.close();
       refresh();
@@ -79,6 +83,9 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
           busy={busy}
         >
           <p>
+            Juez: <strong>{view.judge?.name}</strong>
+          </p>
+          <p>
             <strong>{selected} / 5</strong>
           </p>
           {comment.trim() && <blockquote>{comment}</blockquote>}
@@ -96,8 +103,14 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
     </section>
   );
 }
-export function JudgeConsole({ eventId }: { eventId: string }) {
-  const { view, error, refresh } = useJudging(eventId);
+export function JudgeConsole({
+  eventId,
+  assignmentId,
+}: {
+  eventId: string;
+  assignmentId: string;
+}) {
+  const { view, error, refresh } = useJudging(eventId, { assignmentId });
   const router = useRouter();
   return (
     <main
@@ -110,7 +123,11 @@ export function JudgeConsole({ eventId }: { eventId: string }) {
         <button
           className="secondary"
           onClick={async () => {
-            await judgingRequest("/api/judging/logout", {});
+            await judgingRequest(
+              "/api/judging/logout",
+              {},
+              { "x-judge-assignment": assignmentId },
+            );
             router.replace("/ingresar");
             router.refresh();
           }}
@@ -118,6 +135,11 @@ export function JudgeConsole({ eventId }: { eventId: string }) {
           Salir
         </button>
       </header>
+      {view?.judge && (
+        <p className={styles.compact}>
+          Juez: <strong>{view.judge.name}</strong>
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {view?.theme && (
         <p className="muted">
@@ -137,6 +159,7 @@ export function JudgeConsole({ eventId }: { eventId: string }) {
             eventId={eventId}
             photo={view.photo}
             bubbles={view.bubbles}
+            assignmentId={assignmentId}
           />
           <Ballot
             key={`${view.round?.id}-${view.photo.id}`}

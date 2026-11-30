@@ -1,15 +1,23 @@
 import { NextResponse } from "next/server";
-import { judgeLogin, JUDGE_COOKIE } from "../../../../modules/judging/access";
+import {
+  judgeLogin,
+  judgeCookieName,
+  LEGACY_JUDGE_COOKIE,
+} from "../../../../modules/judging/access";
 import { mutationBody, failure, sourceAddress } from "../../../../shared/http";
 export async function POST(request: Request) {
   try {
     const body = await mutationBody(request);
-    const token = await judgeLogin(body, sourceAddress(request.headers));
+    const { token, assignmentId } = await judgeLogin(
+      body,
+      sourceAddress(request.headers),
+    );
     const response = NextResponse.json(
-      { ok: true },
+      { assignmentId },
       { headers: { "Cache-Control": "no-store" } },
     );
-    response.cookies.set(JUDGE_COOKIE, token, {
+    response.cookies.delete(LEGACY_JUDGE_COOKIE);
+    response.cookies.set(judgeCookieName(assignmentId), token, {
       httpOnly: true,
       secure:
         process.env.NODE_ENV === "production" &&

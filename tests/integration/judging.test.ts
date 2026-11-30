@@ -84,7 +84,7 @@ async function setupPanel() {
       lastName: "Invitado",
     });
     const { code } = await act("assign", { judgeId: j!.id });
-    const token = await judgeLogin(
+    const { token } = await judgeLogin(
       { firstName: `Juez${i}`, lastName: "Invitado", code },
       `judge-test-${i}`,
     );
@@ -210,7 +210,7 @@ it("JDG-17/19 keeps confirmed votes immutable, blocks early advance, reveals tog
   expect(revealed.bubbles).toEqual([3, 4, 5]);
   expect(revealed.photo?.id).toBe(v.photo!.id);
   expect(JSON.stringify(revealed)).not.toMatch(
-    /Autor secreto|Título secreto|Cámara secreta|Comentario privado|Invitado/,
+    /Autor secreto|Título secreto|Cámara secreta|Comentario privado|Juez0|Juez2/,
   );
   await act("advance");
   const next = await readJudging(eventId, {
@@ -269,6 +269,14 @@ it("JDG-18 scopes projection, media and code regeneration, preserving used judge
     ),
   ).rejects.toMatchObject({ status: 401 });
   expect(replacement.code).toBeTruthy();
+  expect(
+    (await readJudging(eventId, { kind: "judge", claims: panel[1].claims }))
+      .myVote,
+  ).toMatchObject({ score: 4 });
+  expect(
+    (await readJudging(eventId, { kind: "judge", claims: panel[2].claims }))
+      .myVote,
+  ).toMatchObject({ score: 3 });
   const [a] = await database()
     .select()
     .from(judgeAssignments)

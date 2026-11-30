@@ -15,7 +15,7 @@ export function JudgingAdmin({
   title: string;
   judges: Judge[];
 }) {
-  const { view, error, refresh } = useJudging(eventId, undefined, true);
+  const { view, error, refresh } = useJudging(eventId, { administrator: true });
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [failed, setFailed] = useState(false),

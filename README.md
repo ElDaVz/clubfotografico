@@ -118,7 +118,7 @@ Apply `npm run db:migrate`, then keep `npm run media:worker` running. The worker
 
 1. Register invited judges under `/admin/jueces`.
 2. Open an announced event and choose **Abrir modo evento**. Prepare its panel, assign exactly three judges and privately share each generated code. Codes display once; regeneration revokes that judge's previous sessions. Catalog name edits apply to future assignments.
-3. Judges choose **Soy juez** on `/ingresar`, entering first name, last name and their individual event code. All three must enter before the administrator starts, after the submission cutoff.
+3. Judges choose **Soy juez** on `/ingresar`, entering first name, last name and their individual event code. Each opens `/juez/[assignmentId]` with a separate HttpOnly session; multiple judges can use different tabs of the same browser. Their name appears on the screen and vote review. All three must enter before the administrator starts, after the submission cutoff. Legacy `/juez` pages require fresh login.
 4. Generate a projection link and open it on a separate screen. The link is a private, revocable viewing credential; share it only with the projection operator.
 5. Start a division. Judges confirm an integer 1–5 score and optional comment together; both are definitive. **Avanzar** first reveals all anonymous scores, then a second activation shows the next photograph. Right arrow and Enter work outside inputs, buttons and dialogs.
 6. Review each closed round and explicitly start the next elimination, finalist or tie stage. Finish all four divisions before finalizing judging and revoking judge/projection access.
