@@ -1,10 +1,10 @@
 # Club Fotográfico Quetzaltenango
 
-A specification-driven platform for Club Fotográfico Quetzaltenango, Guatemala. Start with the [architecture](architecture.md), [specification index](specs/README.md), and [contributor guide](AGENTS.md).
+A platform for Club Fotográfico Quetzaltenango, Guatemala, developed in small, reviewable deliveries. Start with the [architecture](architecture.md), [club rules and roadmap](specs/README.md), and [contributor guide](AGENTS.md). Agree on one useful outcome, implement and validate it, update affected documentation, then review before continuing. The user manages staging and commits through Neovim/LazyGit.
 
 ## Current implementation
 
-The first [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI milestone](specs/publishing.md) adds `/home` and redirects `/` there, with the approved cream/orange palette, interim club logo, full-width empty Foto del Mes banner, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions now add four member slots, administrator assistance, original preservation, and background validation. Public profiles, judging, results publication, and hosting remain deferred.
+The [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and Spanish account screens. The [public UI](specs/publishing.md) adds `/home` and redirects `/` there, with the Clara Minimal palette, interim club logo, full-width empty Foto del Mes banner, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions add four member slots, administrator assistance, original preservation, and background validation. [Division judging](specs/judging.md) and [private league standings](specs/standings.md) are implemented. Monthly/annual awards, public profiles, results publication, and hosting remain deferred.
 
 A resolved npm lockfile and passing CI are required before merging. No default administrator or real club records are seeded. See the verification limits below before treating this milestone as release-ready.
 
@@ -27,13 +27,13 @@ npm run admin:bootstrap
 npm run dev
 ```
 
-Once dependency resolution succeeds, commit the generated `package-lock.json`; subsequent installations and CI use `npm ci`. Never create a placeholder lockfile. Administrative bootstrap reads passwords invisibly from the terminal. To recover an existing administrator, use `npm run admin:bootstrap -- --recover` from the trusted operator environment.
+The committed `package-lock.json` supports reproducible installation with `npm ci`. Update it deliberately when changing dependencies. Administrative bootstrap reads passwords invisibly from the terminal. To recover an existing administrator, use `npm run admin:bootstrap -- --recover` from the trusted operator environment.
 
 ## Administrator overview
 
 After signing in at `/ingresar`, choose Resumen general in Mi cuenta or open `/admin`. The overview shows real member/event totals, active members awaiting account activation, draft competitions, the next announced event, and recent administrative actions. Private audit metadata is never displayed. Socios combines name/username search with division, membership, and activation filters; Eventos combines year and status filters. These controls do not alter records.
 
-The sidebar links to working administrator sections. Rounds, points, and publication appear only in a small Próximamente summary until those features are implemented. No new migration is needed for the [working UI milestone](specs/publishing.md).
+The sidebar links to working administrator sections, including Tabla de liga at `/admin/tablas`. Event detail opens division judging; monthly/annual awards and results publication remain pending. See the [private league workflow](#private-league-standings).
 
 ## Member workflow
 

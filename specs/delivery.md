@@ -1,23 +1,23 @@
 # Development, Tests, and Delivery
 
-Status: accepted workflow; first application gates defined, execution readiness tracked in the [repository README](../README.md); hosting pending. See the [index](README.md), [contributor guide](../AGENTS.md), and [architecture](../architecture.md).
+Status: incremental delivery workflow accepted; application checks implemented, hosting pending. See the [repository README](../README.md), [index](README.md), [contributor guide](../AGENTS.md), and [architecture](../architecture.md).
 
 ## Git workflow
 
-- **DEV-01:** Use `https://github.com/ElDaVz/clubfotografico.git` as the intended origin. Each commit completes one task with a scoped Conventional Commit message. There was no preexisting commit history when these conventions were agreed.
-- **DEV-02:** Initial specifications, project setup, and CI may go directly onto `main`. Once the foundation passes its checks, configure protection and end this exception. Subsequent work uses short-lived branches such as `feat/round-scoring` and focused pull requests. Rebase merge to preserve atomic commits.
+- **DEV-01:** Use `https://github.com/ElDaVz/clubfotografico.git` as the intended origin. Each commit completes one task with a scoped Conventional Commit message.
+- **DEV-02:** Use short-lived branches such as `feat/round-scoring` and focused pull requests unless the user explicitly requests work on the current branch. Initial foundation work on `main` is complete. Rebase merge to preserve atomic commits; repository protection requires separate verification.
 - **DEV-03:** PRs link requirement IDs and include changed behavior, validation, migration implications, and screenshots for UI changes. Require resolved conversations and passing checks on the up-to-date branch; block force pushes and deletion of `main`. Repository settings must be configured and verified separately; a workflow file alone does not protect a branch.
 
 ## Test quality and code health
 
 - **DEV-04:** Tests reflect current approved behavior and actual production code. Update affected tests with every behavior change, remove obsolete tests, and cover meaningful outcomes and failure modes. Never weaken assertions, skip failures, or retain obsolete snapshots merely to get green checks.
 - **DEV-05:** Remove dead code, unused imports/dependencies, abandoned feature flags, and commented-out implementations. Do not create speculative modules or tests that simply repeat implementation details. No arbitrary coverage percentage is approved; prioritize domain and integration risk.
-- **DEV-06:** Application checks must cover independent round scoring, variable finalists, elimination placements, ties, complete-vote closure, concurrent/duplicate requests, additive photo points, annual eligibility, authorization, uploads, and consistent publication. Use unit tests for domain rules, isolated PostgreSQL integration tests for persistence/transactions, and browser smoke tests for critical workflows.
+- **DEV-06:** Application checks cover implemented behavior: independent round scoring, variable finalists, elimination placements, ties, complete-vote closure, concurrent/duplicate requests, additive photo points, authorization and uploads. Add annual eligibility and publication coverage when those behaviors are implemented. Use unit tests for domain rules, isolated PostgreSQL integration tests for persistence/transactions, and browser smoke tests for critical workflows. Run affected checks during development and the full application suite before integration; documentation-only tasks use documentation checks.
 
 ## CI rollout
 
-- **DEV-07:** Current documentation CI runs on pull requests and pushes to `main`: validate required Markdown, local links/anchors, and validator regression tests. It installs no third-party runtime dependencies. It does not claim to test an unimplemented application.
-- **DEV-08:** The first scaffold uses locked npm installation, Prettier, ESLint, TypeScript checking, Vitest unit/PostgreSQL integration tests, production build, and Playwright Chromium workflow tests. A genuinely resolved and committed lockfile is required; failed dependency installation must block CI rather than fall back to floating resolution or a placeholder job.
+- **DEV-07:** Documentation CI runs on pull requests and pushes to `main`: validate required Markdown, local links/anchors, and validator regression tests. Its documentation job installs no third-party runtime dependencies; application verification is separate.
+- **DEV-08:** Application CI uses locked npm installation, Prettier, ESLint, TypeScript checking, Vitest unit/PostgreSQL integration tests, production build, and Playwright Chromium workflow tests. A genuinely resolved and committed lockfile is required; failed dependency installation must block CI rather than fall back to floating resolution or a placeholder job.
 - **DEV-09:** Documentation-only changes may use documentation checks. Once application gates exist, ensure the required aggregate check always runs and cannot skip affected application validation. Never run tests against production data.
 - **DEV-10:** Keep workflow tokens read-only unless a job specifically needs more; pin external actions to full commit SHAs, set timeouts, and cancel superseded PR checks. Production deployments must be serialized separately and not cancelled mid-promotion by a newer run.
 
@@ -29,7 +29,13 @@ Status: accepted workflow; first application gates defined, execution readiness 
 
 ## Acceptance and remaining setup
 
-Verify link-check failures block CI; after scaffolding, verify intentional test/build failures block merging. Confirm protections through GitHub settings/API and exercise failed rollout/rollback in an isolated environment before launch. GitHub plan/visibility support, credentials, hosting, human-review requirements, and release operations remain to be verified. Do not claim remote enforcement until confirmed.
+Verify link-check and application test/build failures block merging. Confirm protections through GitHub settings/API and exercise failed rollout/rollback in an isolated environment before launch. GitHub plan/visibility support, credentials, hosting, human-review requirements, and release operations remain to be verified. Do not claim remote enforcement until confirmed.
+
+## Incremental deliveries
+
+- **DEV-24:** Keep one task in progress, delivering one small, demonstrable behavior across the layers it needs. Agree on its outcome, acceptance criteria and exclusions before coding; splitting a large delivery into several commits does not make it incremental. Update affected documentation alongside implementation rather than requiring a specification-first phase. Retain stable requirement IDs and consult unresolved club policy before implementation. Explain the result and wait for user review before starting the next task.
+- **DEV-25:** Audit cleanup candidates with evidence. Remove proven unused code, dependencies, empty or obsolete tests and contradictory documentation in focused deliveries. Check references, framework entrypoints, dynamic loading and meaningful coverage before removal. Pending features, migrations and compatibility paths are not obsolete merely because they are old. Preserve unrelated files and existing data.
+- **DEV-26:** The user controls staging, commits and pushes through Neovim/LazyGit unless explicitly delegated. The agent prepares a focused diff, reports checks and teaches review and selective staging; it must not stage, commit or push on the user's behalf by default.
 
 ## CI repair acceptance
 

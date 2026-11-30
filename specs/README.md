@@ -4,10 +4,10 @@ Read the [contributor guide](../AGENTS.md) and [architecture](../architecture.md
 
 ## Workflow
 
-1. Identify the requirement and its stable ID below.
-2. Resolve relevant open decisions with the club before implementing dependent behavior.
-3. Update the specification, implement its approved behavior, and add meaningful validation in the same focused change.
-4. Include requirement IDs and validation evidence in the PR. Keep implementation and specs aligned as behavior changes.
+1. Choose one small, useful behavior; agree on acceptance criteria and exclusions. Use existing requirement IDs where relevant.
+2. Resolve ambiguous club rules before implementing dependent behavior.
+3. Implement and validate the behavior, updating affected documentation in the same delivery. A specification-first phase is not required.
+4. Explain the diff and validation; the user reviews and creates the commit in Neovim/LazyGit before the next task starts. See [DEV-24 through DEV-26](delivery.md#incremental-deliveries).
 
 Confirmed requirements reflect the founder's decisions. Proposed technical defaults are labeled. Open decisions are not approved behavior and must not be silently implemented. Material changes to confirmed policy require explicit agreement and specification updates.
 
@@ -28,7 +28,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 
 ## Implementation order
 
-Foundation documentation and documentation CI come first. Private member accounts and administrator-maintained membership are confirmed; resolve remaining authentication operations, judging operations, image fidelity, and UI details before scaffolding dependent features. Add real build, lint, type, and test checks with the application. Implement membership and event entry before judging; implement standings and annual awards against the approved judging contract. Enable public publication only after result finalization is defined.
+Accounts, membership, events, private uploads, division judging and private standings are implemented. Deliver subsequent capabilities in small, reviewable steps against these existing boundaries. Monthly awards precede their official publication and annual qualification; the roadmap below does not authorize implementing an entire milestone at once.
 
 ## Open decision ownership
 

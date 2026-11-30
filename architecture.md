@@ -10,7 +10,7 @@ Status: onboarding, event management, private uploads, division judging and priv
 - Sharp for controlled image processing. Preserve submissions separately from public derivatives; judging derivatives follow the approved full-resolution sRGB treatment in MED-12.
 - One modular application initially. The [onboarding milestone](specs/onboarding.md) selects NextAuth.js v4 Credentials, Vitest, and Playwright for the first slice. Hosting and deployment infrastructure remain undecided.
 
-Pin supported package versions and the Node runtime when scaffolding. Commit the package lockfile; do not depend on floating latest versions.
+Keep supported package versions and the Node runtime pinned. Maintain the committed package lockfile; do not depend on floating latest versions.
 
 ## Module boundaries
 
