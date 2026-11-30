@@ -227,19 +227,22 @@ test("three judges and a separate projection follow immutable votes, reveal, man
   await expect(
     page.getByRole("button", { name: "Iniciar evento", exact: true }),
   ).toBeDisabled();
-  const contexts = await Promise.all(
-    panel.map((_, i) =>
-      browser.newContext({ viewport: { width: i ? 1280 : 375, height: 900 } }),
-    ),
-  );
-  const judgePages = await Promise.all(contexts.map((c) => c.newPage()));
-  const projectorContext = await browser.newContext({
-    viewport: { width: 1280, height: 900 },
-  });
-  const projector = await projectorContext.newPage();
+  const judgeContext = await browser.newContext();
+  await judgeContext.addCookies([
+    {
+      name: "club_judge",
+      value: "legacy-session",
+      url: "http://127.0.0.1:3000",
+      httpOnly: true,
+      sameSite: "Strict",
+    },
+  ]);
+  const judgePages = await Promise.all(panel.map(() => judgeContext.newPage()));
+  let projector: Page | undefined;
   try {
     for (let i = 0; i < 3; i++) {
       const p = judgePages[i];
+      await p.setViewportSize({ width: i ? 1280 : 375, height: 900 });
       await p.goto("/ingresar");
       await p.getByRole("button", { name: "Soy juez", exact: true }).click();
       await p.getByLabel("Nombre", { exact: true }).fill(panel[i].firstName);
@@ -251,21 +254,63 @@ test("three judges and a separate projection follow immutable votes, reveal, man
         .getByRole("button", { name: "Ingresar como juez", exact: true })
         .click();
       await expect(p).toHaveURL(/\/juez\/[0-9a-f-]{36}$/);
+      if (i === 0) {
+        const state = await readJudging(eventId, {
+          kind: "admin",
+          claims: admin,
+        });
+        const another = state.admin!.panel.find(
+          (j) => j.name !== `${panel[0].firstName} ${panel[0].lastName}`,
+        )!;
+        const selection = { headers: { "x-judge-assignment": another.id } };
+        expect(
+          (
+            await judgeContext.request.get(`/api/judging/${eventId}`, selection)
+          ).status(),
+        ).toBe(401);
+        const own = (await judgeContext.cookies()).find((c) =>
+          c.name.startsWith("club_judge_"),
+        )!;
+        expect(own.httpOnly).toBe(true);
+        await judgeContext.addCookies([
+          { ...own, name: `club_judge_${another.id}` },
+        ]);
+        expect(
+          (
+            await judgeContext.request.get(`/api/judging/${eventId}`, selection)
+          ).status(),
+        ).toBe(401);
+      }
     }
+    expect(
+      (await judgeContext.cookies()).some((c) => c.name === "club_judge"),
+    ).toBe(false);
+    expect(new Set(judgePages.map((p) => p.url())).size).toBe(3);
     await expect(
       page.getByRole("button", { name: "Iniciar evento", exact: true }),
     ).toBeEnabled();
-    await page.getByText("Proyección", { exact: true }).click();
+    const popup = page.waitForEvent("popup");
     await page
-      .getByRole("button", {
+      .getByRole("button", { name: "Abrir proyección", exact: true })
+      .click();
+    projector = await popup;
+    await expect(projector).toHaveURL(/\/proyeccion\/[0-9a-f-]{36}#/);
+    const initialProjection = projector.url();
+    const windowCount = page.context().pages().length;
+    await page
+      .getByRole("button", { name: "Abrir proyección", exact: true })
+      .click();
+    expect(page.context().pages()).toHaveLength(windowCount);
+    await expect(projector).toHaveURL(initialProjection);
+    await expect(
+      page.getByRole("button", {
         name: "Generar enlace de proyección",
         exact: true,
-      })
-      .click();
-    const link = await page
-      .getByRole("link", { name: "Abrir proyección ↗", exact: true })
-      .getAttribute("href");
-    await projector.goto(link!);
+      }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByLabel("Enlace de proyección", { exact: true }),
+    ).toHaveCount(0);
     await page
       .getByRole("button", { name: "Iniciar evento", exact: true })
       .click();
@@ -287,6 +332,20 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     ).toBeVisible();
     await expect(projector.getByRole("img")).toBeVisible();
     const firstPhoto = await projector.getByRole("img").getAttribute("alt");
+    await expect(
+      judgePages[0].getByRole("button", { name: "Ampliar", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Ampliar", exact: true }),
+    ).toBeVisible();
+    await expect(
+      projector.getByRole("button", { name: "Ampliar", exact: true }),
+    ).toBeVisible();
+    expect(
+      await judgePages[0]
+        .locator('meta[name="viewport"]')
+        .getAttribute("content"),
+    ).not.toMatch(/user-scalable=no|maximum-scale=1(?:,|$)/);
     const advance = page.getByRole("button", {
       name: "Avanzar · Mostrar punteos",
       exact: true,
@@ -296,11 +355,19 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       for (let i = 0; i < 3; i++) {
         const p = judgePages[i];
         await expect(
+          p.getByText(`Juez: ${panel[i].firstName} ${panel[i].lastName}`, {
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
           p.getByRole("group", { name: "Punteo", exact: true }),
         ).toBeVisible();
         await p
           .getByRole("group", { name: "Punteo", exact: true })
-          .getByRole("button", { name: index ? "1" : "5", exact: true })
+          .getByRole("button", {
+            name: String(index ? [1, 2, 3][i] : [5, 3, 4][i]),
+            exact: true,
+          })
           .click();
         if (i === 0 && index === 0)
           await p
@@ -310,6 +377,11 @@ test("three judges and a separate projection follow immutable votes, reveal, man
           .getByRole("button", { name: "Revisar voto", exact: true })
           .click();
         const dialog = p.getByRole("dialog", { name: /¿Confirmar voto de/ });
+        await expect(
+          dialog.getByText(`Juez: ${panel[i].firstName} ${panel[i].lastName}`, {
+            exact: true,
+          }),
+        ).toBeVisible();
         await expect(
           dialog.getByText("El punteo y el comentario quedarán definitivos.", {
             exact: true,
@@ -331,6 +403,18 @@ test("three judges and a separate projection follow immutable votes, reveal, man
           .click();
         await expect(p.getByText(/Voto registrado/)).toBeVisible();
         if (i < 2) await expect(advance).toBeDisabled();
+        if (i === 0 && index === 0) {
+          for (const other of judgePages.slice(1)) {
+            await expect(other.getByText(/Voto registrado/)).toHaveCount(0);
+            await expect(
+              other.getByRole("group", { name: "Punteo", exact: true }),
+            ).toBeVisible();
+          }
+          const progress = await page.request.get(`/api/judging/${eventId}`, {
+            headers: { "x-judging-view": "admin" },
+          });
+          expect((await progress.json()).confirmed).toBe(1);
+        }
       }
       await expect(advance).toBeEnabled();
       await expect(projector.getByLabel(/Punteos:/)).toHaveCount(0);
@@ -338,7 +422,7 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       await page.locator("h1").click();
       await page.keyboard.press("Enter");
       await expect(
-        projector.getByLabel(index ? "Punteos: 1, 1, 1" : "Punteos: 5, 5, 5", {
+        projector.getByLabel(index ? "Punteos: 1, 2, 3" : "Punteos: 3, 4, 5", {
           exact: true,
         }),
       ).toBeVisible();
@@ -358,6 +442,32 @@ test("three judges and a separate projection follow immutable votes, reveal, man
           fullPage: true,
         });
         await judgePages[0].reload();
+        await expect(judgePages[0].getByText(/Voto registrado/)).toBeVisible();
+        const firstJudgeRoute = judgePages[0].url();
+        await judgePages[0]
+          .getByRole("button", { name: "Salir", exact: true })
+          .click();
+        await expect(judgePages[0]).toHaveURL(/\/ingresar$/);
+        for (const other of judgePages.slice(1)) {
+          await other.reload();
+          await expect(other.getByText(/Voto registrado/)).toBeVisible();
+        }
+        await judgePages[0]
+          .getByRole("button", { name: "Soy juez", exact: true })
+          .click();
+        await judgePages[0]
+          .getByLabel("Nombre", { exact: true })
+          .fill(panel[0].firstName);
+        await judgePages[0]
+          .getByLabel("Apellido", { exact: true })
+          .fill(panel[0].lastName);
+        await judgePages[0]
+          .getByLabel("Código del evento", { exact: true })
+          .fill(panel[0].code);
+        await judgePages[0]
+          .getByRole("button", { name: "Ingresar como juez", exact: true })
+          .click();
+        await expect(judgePages[0]).toHaveURL(firstJudgeRoute);
         await expect(judgePages[0].getByText(/Voto registrado/)).toBeVisible();
       }
       await page.keyboard.press("ArrowRight");
@@ -437,8 +547,8 @@ test("three judges and a separate projection follow immutable votes, reveal, man
         ),
       ).toBe(true);
   } finally {
-    await Promise.all(contexts.map((c) => c.close()));
-    await projectorContext.close();
+    await judgeContext.close();
+    await projector?.close();
   }
 });
 
@@ -535,5 +645,78 @@ test("event panel issues single-display codes, revokes sessions and isolates jud
     expect((await adminView.json()).admin.panel).toHaveLength(1);
   } finally {
     await context.close();
+  }
+});
+
+test("projection opening reports blocked windows and failures without leaking a credential", async ({
+  page,
+}) => {
+  const year = new Date().getUTCFullYear() + 2;
+  const event = await createEvent(admin, {
+    year,
+    month: 3,
+    title: "Proyección sencilla",
+    startsAt: `${year}-03-27T18:00`,
+    divisions: divisions.map((division) => ({
+      division,
+      theme: "Tema",
+      category: "bw",
+    })),
+  });
+  await announceEvent(admin, { id: event.id, revision: 1 });
+  await prepareJudging(admin, event.id);
+  await adminLogin(page);
+  await page.goto(`/admin/eventos/${event.id}/juzgamiento`);
+  const open = page.getByRole("button", {
+    name: "Abrir proyección",
+    exact: true,
+  });
+  await expect(open).toBeVisible();
+  const before = await readJudging(event.id, { kind: "admin", claims: admin });
+  await page.evaluate(() => {
+    window.open = () => null;
+  });
+  await open.click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "El navegador bloqueó la proyección." }),
+  ).toBeVisible();
+  expect(
+    (await readJudging(event.id, { kind: "admin", claims: admin })).revision,
+  ).toBe(before.revision);
+  await page.reload();
+  await page.route(`**/api/admin/judging/${event.id}`, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: "No fue posible abrir la proyección de prueba.",
+      }),
+    }),
+  );
+  const popup = page.waitForEvent("popup");
+  await open.click();
+  const failedWindow = await popup;
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "No fue posible abrir la proyección de prueba." }),
+  ).toBeVisible();
+  await expect.poll(() => failedWindow.isClosed()).toBe(true);
+  expect(
+    (await readJudging(event.id, { kind: "admin", claims: admin })).revision,
+  ).toBe(before.revision);
+  await page.unroute(`**/api/admin/judging/${event.id}`);
+  const opened = page.waitForEvent("popup");
+  await open.click();
+  const projection = await opened;
+  try {
+    await expect(projection).toHaveURL(/\/proyeccion\/[0-9a-f-]{36}#/);
+    await expect(
+      page.getByLabel("Enlace de proyección", { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await projection.close();
   }
 });

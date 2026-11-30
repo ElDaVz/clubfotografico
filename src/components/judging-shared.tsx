@@ -88,12 +88,14 @@ export function JudgingPhoto({
   bubbles = [],
   code,
   assignmentId,
+  zoomControls = true,
 }: {
   eventId: string;
   photo: JudgingView["photo"];
   bubbles?: number[];
   code?: string;
   assignmentId?: string;
+  zoomControls?: boolean;
 }) {
   const [url, setUrl] = useState(""),
     [error, setError] = useState(""),
@@ -155,14 +157,16 @@ export function JudgingPhoto({
         )}
       </div>
       <div className={styles.row}>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setZoom(!zoom)}
-          disabled={!url}
-        >
-          {zoom ? "Ver foto completa" : "Ampliar"}
-        </button>
+        {zoomControls && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setZoom(!zoom)}
+            disabled={!url}
+          >
+            {zoom ? "Ver foto completa" : "Ampliar"}
+          </button>
+        )}
         <span className={styles.compact}>{photo?.label}</span>
         {error && (
           <button type="button" onClick={() => window.location.reload()}>
