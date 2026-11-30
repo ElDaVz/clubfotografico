@@ -22,6 +22,6 @@ export async function prepareTestDatabase() {
 export async function resetTestDatabase() {
   configureTestDatabase();
   await database().execute(
-    sql`TRUNCATE judges, entries, media_files, event_divisions, events, invitations, accounts, members, audit, rate_limits CASCADE`,
+    sql`TRUNCATE point_movements, league_photos, league_postings, judges, entries, media_files, event_divisions, events, invitations, accounts, members, audit, rate_limits CASCADE`,
   );
 }

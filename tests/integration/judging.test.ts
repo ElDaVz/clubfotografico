@@ -6,6 +6,7 @@ import { database, closeDatabase } from "../../src/shared/db";
 import {
   accounts,
   events,
+  eventDivisions,
   members,
   entries,
   mediaFiles,
@@ -65,6 +66,16 @@ beforeEach(async () => {
     })
     .returning();
   eventId = e.id;
+  await database()
+    .insert(eventDivisions)
+    .values(
+      (["Master", "A", "B", "C"] as const).map((division) => ({
+        eventId,
+        division,
+        theme: "Tema de prueba",
+        category: "bw" as const,
+      })),
+    );
   await prepareJudging(admin, eventId);
 });
 afterAll(closeDatabase);

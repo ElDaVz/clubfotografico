@@ -1,3 +1,4 @@
+import { postFinishedEvent } from "../standings/posting";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import { photoCode, roundProgress, RESULTS_PAGE_SIZE } from "./presentation";
@@ -405,6 +406,11 @@ export async function adminAction(
       )
         throw new AppError("Termina todas las divisiones.", 409);
       await saveEvent(tx, event, { state: "finished", projectionHash: null });
+      const [sourceEvent] = await tx
+        .select({ official: events.official })
+        .from(events)
+        .where(eq(events.id, id));
+      if (sourceEvent.official) await postFinishedEvent(tx, id, actor.id);
       await recordAudit(tx, actor.id, "judging.finished", id);
       return result;
     } else throw new AppError("Acción inválida.");

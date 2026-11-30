@@ -21,3 +21,5 @@ export * from "../../modules/media/schema";
 export * from "../../modules/competitions/entries-schema";
 
 export * from "../../modules/judging/schema";
+
+export * from "../../modules/standings/schema";
