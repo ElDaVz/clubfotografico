@@ -306,6 +306,31 @@ export function JudgingAdmin({
                         {view.photo &&
                           ` · ${p.voted ? "Voto confirmado" : "Voto pendiente"}`}
                         <div className={styles.row}>
+                          {view.state !== "finished" && (
+                            <EventDialog
+                              id={`regenerate-${p.id}`}
+                              title="Regenerar código"
+                              triggerLabel="Nuevo código"
+                              busy={busy}
+                            >
+                              <p>
+                                Se cerrarán las sesiones de {p.name}. Sus votos
+                                se conservarán.
+                              </p>
+                              <button
+                                disabled={busy}
+                                onClick={(e) => {
+                                  const d = e.currentTarget.closest("dialog");
+                                  void act("regenerate", {
+                                    assignmentId: p.id,
+                                  }).then(() => d?.close());
+                                }}
+                              >
+                                Regenerar código
+                              </button>
+                            </EventDialog>
+                          )}
+
                           {view.state === "preparing" && (
                             <button
                               className="secondary"
@@ -351,17 +376,6 @@ export function JudgingAdmin({
                     </form>
                   )}
                 </details>
-                {view.state !== "finished" && (
-                  <div className={styles.row}>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void openProjection()}
-                    >
-                      Abrir proyección
-                    </button>
-                  </div>
-                )}
                 {view.state === "preparing" && (
                   <button
                     disabled={
