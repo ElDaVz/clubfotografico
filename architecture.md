@@ -70,3 +70,5 @@ Event titles use an additive nullable column for legacy compatibility. New event
 ## Guided judging milestone
 
 Judging owns invited identities, event-scoped credentials, rounds, immutable votes/comments and placement decisions under [JDG-16 through JDG-21](specs/judging.md). Authentication issues a separately scoped judge session; projection uses an independent revocable read-only capability. Event-row judging locks serialize votes, reveal, advancement and stage decisions. Competitions supplies accepted entry snapshots; Media supplies sanitized full-resolution judging derivatives. Publishing must authorize future author comment access against its real publication record.
+
+Judge sessions are selected by an explicit assignment route/request context and verified against an assignment-specific encrypted HttpOnly cookie under [JDG-22](specs/judging.md). Shared browser cookies must not select a last-login identity implicitly. Projection opening manages the existing scoped capability internally under JDG-23. No schema migration or vote rewrite is needed.

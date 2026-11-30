@@ -21,7 +21,7 @@ Status: private JPEG submissions and full-resolution judging derivatives impleme
 
 ## Guided judging images
 
-- **MED-12:** Judging uses a separate private full-resolution derivative, auto-oriented, uncropped, converted to sRGB, stripped of identifying metadata and encoded at JPEG quality 95. Preserve original bytes. Allow zoom/reset on phones and projection. Generate through the durable single-image worker, including existing accepted originals; failed preparation blocks judging readiness and retries. Extend cleanup to the judging derivative.
+- **MED-12:** Judging uses a separate private full-resolution derivative, auto-oriented, uncropped, converted to sRGB, stripped of identifying metadata and encoded at JPEG quality 95. Preserve original bytes. Judges retain native browser pinch zoom where supported, with no Ampliar/Ver foto completa buttons or custom zoom gestures. Administration and projection retain their existing zoom controls. Generate through the durable single-image worker, including existing accepted originals; failed preparation blocks judging readiness and retries. Extend cleanup to the judging derivative.
 
 ## Capacity and cost assumptions
 

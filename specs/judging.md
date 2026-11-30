@@ -51,6 +51,11 @@ Status: guided division judging implemented; publication, champion events and re
 - **JDG-20:** Two to four entries use the successive-placement sequence for available places. A single eligible photo takes first after administrator confirmation; zero entries produce no winner. Historical judge/entry/media snapshots are preserved. No replacement judge, abstention, or confirmed-vote correction is introduced.
 - **JDG-21:** Start only after submission cutoff, all pending uploads resolve, and private full-resolution judging derivatives are ready. Snapshot and record the presentation order independently of sporting ranking. A round's closure and decisions use recorded immutable votes and rule version. Top-five selection uses the completed round's scores, not an extra selection vote.
 
+## Session and presentation corrections
+
+- **JDG-22:** Bind each judge page to an explicit assignment context and a separate encrypted HttpOnly cookie for that assignment. Signing in another judge in the same browser must not change existing tabs. Server-side page, state, media and vote authorization require the matching signed assignment identity, version and event. Display the current judge's own name on their page and vote review. Logout removes only that assignment's cookie. Legacy shared-cookie pages require fresh login; preserve historical votes and code regeneration/finalization revocation.
+- **JDG-23:** Provide one **Abrir proyección** button in event controls. Open/focus a separate anonymous window and manage its scoped credential internally; remove the manual generation/copy/revocation UI. Reuse the owned open window when possible, report blocked windows and authorization failures, and revoke projection at event finalization. Never put credentials in administrator text fields.
+
 ## Open decisions
 
 - Replacement judges, abstentions/conflicts of interest and correction/reopening procedures remain deferred; do not silently bypass required votes.

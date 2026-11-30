@@ -108,3 +108,5 @@ Propose responsive web experiences rather than native applications initially. Pr
 
 - **PUB-33:** Adopt background `#FDFBF7`, stone surfaces `#D9D2C3`, text `#1A1A1A`, warm gray `#7A766E`, and orange `#E86F2A`. Orange is an accent for buttons, active links and small labels. Use locally bundled Poppins headings and Inter body, with purposeful bold/italic emphasis. This supersedes earlier palette and heading/body font choices; retain accessible contrast and licensed local assets.
 - **PUB-34:** Guided judging prioritizes the full photo, minimal copy, large 1–5 controls and explicit saving/confirmed/error states. The administrator sees private progress, round summaries and a separately opened anonymous projection. Follow JDG-16 through JDG-21. Review artifacts precede UI implementation; animations beyond score reveal are deferred.
+
+- **PUB-35:** Apply JDG-22 and JDG-23: show the current judge identity and confirmation identity, keep separate tabs independent, replace projection setup with one Abrir proyección button, and remove explicit zoom controls only from judge screens. Preserve full composition and native browser zoom.
