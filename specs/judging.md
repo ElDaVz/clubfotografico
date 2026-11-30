@@ -4,10 +4,10 @@ Status: median advancement, staged placements, anonymous presentation, and score
 
 ## Scores and rounds
 
-- **JDG-01:** Ordinarily three invited judges score photos from their phones. Each assigned judge gives each active photo a score from 1 through 5; a photo scored 5 by each of three judges totals 15. Whether fractional scores are permitted remains open.
+- **JDG-01:** Ordinarily three invited judges score photos from their phones. Each assigned judge gives each active photo a score from 1 through 5; a photo scored 5 by each of three judges totals 15. Scores are integers only.
 - **JDG-02:** Each round has independent scores. Advancing photos begin the next round unscored. Retain all prior scores; they neither accumulate nor protect a photo from elimination.
 - **JDG-03:** The administrator starts every round. In ordinary elimination rounds, sum the current round's assigned judge scores per photo and calculate the median of those totals. For an even count, average the two middle totals; for an odd count, use the middle total. Every photo at or above the median advances, including all photos tied at the cutoff. Do not force exactly half to advance or create a tie round for the median boundary. This supersedes discretionary advance counts; there is no fixed total number of rounds.
-- **JDG-04:** Finalizing a round requires every assigned judge to score every active photo. Pausing does not finalize or erase votes. The administrator initiates the top-five stage and explicitly starts the final round under JDG-13 and JDG-14; the exact controls require UI review.
+- **JDG-04:** Finalizing a round requires every assigned judge to score every active photo. Rounds have no timer or stop control. The administrator initiates the top-five stage and explicitly starts the final round under JDG-13 and JDG-14; the exact controls require UI review.
 - **JDG-05:** During an open round, judges see only their own scores. Administrators see progress and totals. Visibility after closure remains open.
 
 ## Placement and ties
@@ -24,8 +24,8 @@ Status: median advancement, staged placements, anonymous presentation, and score
 ## Anonymous presentation and score revisions
 
 - **JDG-10:** Judges see an anonymous entry ID and the photo, not the photographer's identity. Do not expose member names, original filenames, or identifying metadata through judge-facing screens, responses, or media delivery. Keep the submitted original private and separately preserved under [MED](media.md). Decisions about photographer-identifying content embedded in the image itself remain open.
-- **JDG-11:** Save each score individually with visible confirmation only after server acknowledgment. Judges may revise their own scores while the round is open. Record audited revisions rather than erasing history; the latest accepted score is the current score, not an additional vote. Judges still see only their own scores as required by JDG-05.
-- **JDG-12:** Enforce score authorization and round closure on the server. Once a round closes, reject new or revised scores even from a stale screen. Serialize score changes and closure so the finalized results consistently reflect accepted votes. Reopening or correcting a closed round requires a separately approved procedure.
+- **JDG-11:** Save each score individually with visible confirmation only after server acknowledgment. The judge reviews score and optional comment in a confirmation dialog. Once confirmed, both are immutable, including while the round remains open. Retries return the accepted vote without duplicating it. Judges still see only their own scores as required by JDG-05.
+- **JDG-12:** Enforce score authorization and round closure on the server. Once a round closes, reject new scores even from a stale screen. Serialize score changes and closure so the finalized results consistently reflect accepted votes. Reopening or correcting a closed round requires a separately approved procedure.
 
 ## Acceptance scenarios
 
@@ -38,15 +38,21 @@ Status: median advancement, staged placements, anonymous presentation, and score
 - A tie between third and fourth requires resolution because different league points are awarded.
 - Incomplete voting prevents closure; duplicate vote requests cannot create duplicate judge/photo/round records.
 - A judge-facing response and photo delivery reveal neither photographer names nor original filenames or identifying metadata, even when those exist in the administrator's source data.
-- A judge changing a score from 3 to 5 during an open round leaves one current score of 5 and an audit trail of both accepted values; totals use 5 once.
+- Attempting to change a confirmed score or comment fails; retrying the same vote returns the original acknowledgment.
 - A failed or unacknowledged score save does not display success. Another judge cannot change that score through a forged request.
-- A score revision arriving after closure is rejected without changing finalized totals; concurrent revision and closure cannot produce contradictory results.
+- A vote arriving after closure is rejected; concurrent voting and advancement cannot produce contradictory results.
+
+## Guided event milestone
+
+- **JDG-16:** Administrators maintain invited judges (first/last name), assign exactly three before starting, and issue a unique random event-scoped code per judge. All three must have entered before starting and evaluate all divisions. No member account/profile is created. Deleting a used judge archives their identity. Code regeneration revokes old sessions; finishing event judging revokes all judge access. Reconnection preserves votes.
+- **JDG-17:** The administrator selects one division at a time and starts each round. Phones follow the projected photo. Advancing is blocked until all three confirm. First advance reveals all anonymous score bubbles; second advance shows the next photo, or closes the round and shows its private summary. No timer, stop, or automatic round starts. Buttons, right arrow and Enter provide equivalent guarded controls.
+- **JDG-18:** Projection uses a revocable, view-only capability. It and judge responses omit authors, titles, source filenames, technical metadata and judge-to-score mappings. Bubble positions do not identify judges. The administrator retains private progress and totals.
+- **JDG-19:** Score (integer 1–5) and optional comment are confirmed atomically and permanently. Comments are private to administrators until real results publication; authors then see their own photos' comments anonymously. Publication itself is a separate milestone; this feature does not expose comments to members prematurely.
+- **JDG-20:** Two to four entries use the successive-placement sequence for available places. A single eligible photo takes first after administrator confirmation; zero entries produce no winner. Historical judge/entry/media snapshots are preserved. No replacement judge, abstention, or confirmed-vote correction is introduced.
+- **JDG-21:** Start only after submission cutoff, all pending uploads resolve, and private full-resolution judging derivatives are ready. Snapshot and record the presentation order independently of sporting ranking. A round's closure and decisions use recorded immutable votes and rule version. Top-five selection uses the completed round's scores, not an extra selection vote.
 
 ## Open decisions
 
-- Corrections and reopening after closure, retry/conflict UX, and how paused states affect voting. Open-round editing and closed-round locking are confirmed.
-- Judge-code expiration, individual judge identification, lost connections, replacement judges, and abstentions/conflicts of interest.
-- Optional comments, photographer-identifying marks within photo pixels, presentation order, remaining scoring interactions, and which results judges see after closing. Anonymous judge-facing data and individual acknowledged saves are confirmed.
-- Exact pause/resume/stop states. Stopping requires a clear warning and two explicit confirmation actions; specify whether an irreversible stop differs from a reversible pause before implementation.
-- The precise UI for initiating top-five selection, and placement handling when fewer than five entries exist or fewer than two eligible photos remain. Do not invent missing placements or a one-photo final.
-- Annual and monthly champion judging procedures are not yet confirmed to use this same round system. Fractional judge scores remain open; the median may be fractional independently of that decision.
+- Replacement judges, abstentions/conflicts of interest and correction/reopening procedures remain deferred; do not silently bypass required votes.
+- Photographer-identifying content embedded in image pixels is not automatically removed.
+- Monthly and annual champion judging procedures are not approved by this division-judging milestone.

@@ -8,11 +8,11 @@ Status: capabilities, Spanish interface, initial visual baseline, and monthly ga
 - **PUB-02:** `/tablas` presents the standings and filters in PTS-05. Public content changes when administrators explicitly publish approved results.
 - **PUB-03:** Members upload entries for eligible events. Invited judges enter through a unique code and use a phone-friendly interface showing the current division, photos, their own scores, and judging progress.
 - **PUB-04:** Administrators create and control events, start rounds/division judging, inspect data and progress, correct data through auditable workflows, export information, and publish winners with an explicit action.
-- **PUB-05:** Stopping judging presents a clear warning and requires two explicit confirmation actions. Final interaction and distinction from pause remain open in JDG.
+- **PUB-05:** Superseded by JDG-17: guided rounds have no stop control or timer; administrators start each round manually.
 - **PUB-06:** Publishing must use a consistent finalized result set. Private submissions, unpublished scores, and contact emails must not leak into public responses or image URLs.
 - **PUB-07:** Members use the private accounts defined in [identity and account access](identity.md). The shared monthly link leads into their authenticated entry flow. Administrators maintain the roster and may upload on a member's behalf. Public member profiles are deferred; winner credits and names in standings remain separate.
 - **PUB-08:** Show the event's start date/time in Guatemala time as the hard submission deadline, plus upload progress and completion status. Permit member edits only before the cutoff defined in EVT. A stale screen must report rejected late operations rather than imply acceptance.
-- **PUB-09:** Present anonymous entries to judges under JDG-10. Save scores individually, confirm acknowledged saves, and allow audited revisions while the round is open under JDG-11 and JDG-12. Closed-round requests must fail clearly without changing results.
+- **PUB-09:** Present anonymous entries to judges under JDG-10. Save scores individually, confirm acknowledged saves, and make confirmed votes and comments immutable under JDG-11, JDG-12 and JDG-19. Closed-round requests must fail clearly without changing results.
 - **PUB-10:** The first release uses Spanish across public, member, judge, and administrator screens. A bilingual release is not currently in scope.
 - **PUB-11:** Follow the current curated-gallery reference and palette below until revised through PUB-21 through PUB-23, using the club's existing logo. The supplied light-background logo sheet is available for design review; a clean standalone production export remains pending. Do not invent additional cultural symbols.
 - **PUB-12:** The monthly gallery includes every accepted entry from the latest published monthly competition, including non-winning photos. Show title, photographer credit, division, photographic category (B&W/color), and competition month. Show awards only where applicable; never expose private scores or judge information. Label Master/A/B/C as divisiones, distinct from photographic categories.
@@ -74,7 +74,7 @@ Propose responsive web experiences rather than native applications initially. Pr
 - Judges cannot score the wrong division or a closed round through a stale screen or forged request.
 - Contact details are visible only to authorized administrators.
 - A member returning to an open upload page after the event start cannot add, replace, or withdraw entries; an unfinished transfer is not shown as an accepted submission.
-- A judge can revise their own score while the round is open and sees server-confirmed save status; a closed-round edit produces an error and leaves the recorded score intact.
+- A judge confirms a score and optional comment together and sees server-confirmed save status; edits after confirmation are rejected.
 - Initial-release interface copy is Spanish throughout public and private flows; public layouts follow the approved curated-gallery reference and palette.
 - Before publication, anonymous visitors cannot fetch monthly entries or their media, including non-winning entries. Publishing exposes every accepted entry in the month's gallery and updates winner sections from the same finalized result set.
 - Gallery rows alternate image/text placement on desktop and stack image before details on phones. Portrait and landscape compositions remain fully visible.
@@ -103,3 +103,8 @@ Propose responsive web experiences rather than native applications initially. Pr
 - Remaining member/admin access operations are tracked in IDN. Judge-code format, expiry, and individual identity binding remain open; a shared code alone must not conflate three judges' votes.
 - Optional judge comments and who may see them. Judge-facing anonymity is confirmed in JDG; treatment of identifying marks embedded in image pixels remains open.
 - Export format/content, contact delivery or inbox, spam controls, retention, and error handling. No contact message delivery is implemented or authorized by this specification work.
+
+## Clara Minimal and guided judging revision
+
+- **PUB-33:** Adopt background `#FDFBF7`, stone surfaces `#D9D2C3`, text `#1A1A1A`, warm gray `#7A766E`, and orange `#E86F2A`. Orange is an accent for buttons, active links and small labels. Use locally bundled Poppins headings and Inter body, with purposeful bold/italic emphasis. This supersedes earlier palette and heading/body font choices; retain accessible contrast and licensed local assets.
+- **PUB-34:** Guided judging prioritizes the full photo, minimal copy, large 1–5 controls and explicit saving/confirmed/error states. The administrator sees private progress, round summaries and a separately opened anonymous projection. Follow JDG-16 through JDG-21. Review artifacts precede UI implementation; animations beyond score reveal are deferred.

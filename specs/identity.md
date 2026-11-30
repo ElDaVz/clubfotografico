@@ -26,4 +26,4 @@ Status: member account direction confirmed; first-slice defaults approved in [on
 - Future self-service identity changes and additional administrative role granularity; the first milestone uses member/admin roles and password-only administrator login.
 - Production operator custody and recovery procedures; the first administrator is provisioned interactively under ONB, not seeded with default credentials.
 - Member account closure, session revocation details, and any future self-service recovery method.
-- Invited judges retain their separately scoped event access described in [judging](judging.md); individual judge binding and code lifecycle still require decisions.
+- Invited judges retain their separately scoped event access described in [judging](judging.md); event-scoped individual code binding and lifecycle follow JDG-16.

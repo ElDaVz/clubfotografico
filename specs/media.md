@@ -39,3 +39,5 @@ At the R2 Standard rates checked during planning, 10 GB-month is included and ad
 - Judging resolution, zoom, judging ICC/color-profile treatment, and public metadata policies. Upload size and private preview treatment are approved above. Judge-facing anonymity is confirmed in JDG-10. Do not silently change photographic fidelity for judging.
 - Retention of originals and losing entries, deletion requests, publication permissions, backup copies, recovery objectives, and restore validation.
 - Measured storage/request budgets and alerts. Budget notifications are not assumed to be hard spending caps.
+
+- **MED-12:** Judging uses a separate private full-resolution derivative, auto-oriented, uncropped, converted to sRGB, stripped of identifying metadata and encoded at JPEG quality 95. Preserve original bytes. Allow zoom/reset on phones and projection. Generate through the durable single-image worker, including existing accepted originals; failed preparation blocks judging readiness and retries. Extend cleanup to the judging derivative.
