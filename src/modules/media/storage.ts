@@ -6,6 +6,7 @@ import {
 } from "@aws-sdk/client-s3";
 import type { Readable } from "node:stream";
 import { AppError } from "../../shared/errors";
+import { mediaDiagnostic } from "./diagnostics";
 import { MAX_BYTES } from "./rules";
 
 export function storageConfigured() {
@@ -75,13 +76,28 @@ export async function openFile(
   id: string,
   preview: boolean | "judging" = false,
 ) {
-  const response = await storageClient().send(
-    new GetObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: objectKey(id, preview),
-    }),
-    { abortSignal: AbortSignal.timeout(30_000) },
-  );
+  const response = await storageClient()
+    .send(
+      new GetObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: objectKey(id, preview),
+      }),
+      { abortSignal: AbortSignal.timeout(30_000) },
+    )
+    .catch((error: unknown) => {
+      if (error instanceof AppError) throw error;
+      const diagnostic = mediaDiagnostic(error);
+      console.error(`Media read: ${diagnostic.category} [${diagnostic.code}].`);
+      if (["NoSuchKey", "NotFound"].includes(diagnostic.code))
+        throw new AppError(
+          "El archivo de la fotografía no está disponible.",
+          404,
+        );
+      throw new AppError(
+        "El almacenamiento de fotografías no está disponible. Intenta más tarde.",
+        503,
+      );
+    });
   if (
     !response.Body ||
     (response.ContentLength ?? 100_000_001) >

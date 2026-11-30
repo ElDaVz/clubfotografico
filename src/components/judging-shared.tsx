@@ -111,7 +111,9 @@ export function JudgingPhoto({
     let object = "";
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
     async function load() {
+      let retryable = true;
       try {
         const response = await fetch(
           `/api/judging/${eventId}/photo/${entryId}${thumbnail ? "?size=preview" : ""}`,
@@ -121,15 +123,24 @@ export function JudgingPhoto({
             cache: "no-store",
           },
         );
-        if (!response.ok)
-          throw new Error("No fue posible cargar la fotografía.");
+        if (!response.ok) {
+          retryable = response.status === 429 || response.status >= 500;
+          throw new Error(
+            response.status === 404
+              ? "El archivo de la fotografía no está disponible. Avisa al administrador."
+              : response.status === 401 || response.status === 403
+                ? "No tienes acceso a esta fotografía."
+                : "No fue posible cargar la fotografía. Comprueba el almacenamiento.",
+          );
+        }
         const blob = await response.blob();
         if (stopped) return;
         object = URL.createObjectURL(blob);
         setImage({ key: imageKey, url: object, error: "" });
       } catch (e) {
         if (!stopped) {
-          retry = setTimeout(() => void load(), 3000);
+          if (retryable && failures < 3)
+            retry = setTimeout(() => void load(), 1000 * 2 ** failures++);
           setImage({
             key: imageKey,
             url: "",

@@ -43,3 +43,7 @@ At the R2 Standard rates checked during planning, 10 GB-month is included and ad
 - Public metadata policies and changes to the approved judging treatment in MED-12. Judge-facing anonymity is confirmed in JDG-10.
 - Retention of originals and losing entries, deletion requests, publication permissions, backup copies, recovery objectives, and restore validation.
 - Measured storage/request budgets and alerts. Budget notifications are not assumed to be hard spending caps.
+
+## Availability and event banners
+
+- **MED-13:** Check authenticated storage and PostgreSQL schema before starting the worker, including an empty queue. Report only allowlisted error categories and codes. Private reads distinguish unavailable storage (503) from missing files (404), without SDK details. Judge image requests retry transient failures at most three times with increasing delays; authorization and missing-file errors are terminal.

@@ -1,6 +1,10 @@
+import {
+  acceptBanner,
+  rejectBanner,
+} from "../src/modules/competitions/banners";
 import { setTimeout } from "node:timers/promises";
 import { closeDatabase } from "../src/shared/db";
-import { storageConfigured } from "../src/modules/media/storage";
+import { checkMediaDependencies } from "../src/modules/media/health";
 import { expireTransfers } from "../src/modules/media/service";
 import { processMediaJob } from "../src/modules/media/processing";
 import {
@@ -16,7 +20,16 @@ process.on("SIGTERM", () => {
   running = false;
 });
 try {
-  if (!storageConfigured()) throw new Error("Missing storage configuration");
+  // This check produces only safe messages; never print arbitrary caught errors.
+  try {
+    await checkMediaDependencies();
+  } catch (error) {
+    console.error(
+      error instanceof Error ? error.message : "Dependencias no disponibles.",
+    );
+    process.exitCode = 1;
+    running = false;
+  }
   while (running) {
     for (const file of await expireTransfers())
       await rejectSubmission(
