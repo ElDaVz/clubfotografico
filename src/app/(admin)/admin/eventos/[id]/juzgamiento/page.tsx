@@ -13,6 +13,8 @@ export default async function EventMode({
   return (
     <JudgingAdmin
       eventId={id}
+      year={event.year}
+      official={event.official}
       title={event.title ?? "Evento"}
       judges={await listJudges(actor)}
     />

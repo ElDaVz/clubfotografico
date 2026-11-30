@@ -21,10 +21,14 @@ export function JudgingAdmin({
   eventId,
   title,
   judges,
+  year,
+  official,
 }: {
   eventId: string;
   title: string;
   judges: Judge[];
+  year: number;
+  official: boolean;
 }) {
   const { view, error, refresh } = useJudging(eventId, { administrator: true });
   const [busy, setBusy] = useState(false),
@@ -65,7 +69,9 @@ export function JudgingAdmin({
         division: "División actualizada.",
         advance: "Proyección actualizada.",
         "next-round": "Resultado confirmado.",
-        finish: "Juzgamiento finalizado.",
+        finish: official
+          ? "Juzgamiento finalizado. Puntos registrados en la tabla privada."
+          : "Juzgamiento finalizado. Este evento no suma puntos de liga.",
       };
       setMessage(messages[action] ?? "Cambio guardado.");
       refresh();
@@ -191,6 +197,11 @@ export function JudgingAdmin({
         </div>
         <div className={styles.row}>
           <Link href="/admin/jueces">Administrar jueces</Link>
+          {view?.state === "finished" && (
+            <Link href={`/admin/tablas?year=${year}`}>
+              Consultar tabla e historial
+            </Link>
+          )}
           {view && view.state !== "finished" && (
             <button
               type="button"
@@ -603,6 +614,11 @@ export function JudgingAdmin({
                     <p>
                       Se cerrará el acceso de los jueces y de la proyección. Los
                       resultados quedarán privados y conservados.
+                    </p>
+                    <p>
+                      {official
+                        ? "Se registrarán los puntos de participación y puestos en la tabla privada. Foto del mes continuará pendiente."
+                        : "Este evento no es oficial y no sumará puntos de liga."}
                     </p>
                     <button
                       disabled={busy}
