@@ -674,6 +674,7 @@ export async function readJudging(id: string, viewer: Viewer) {
                 kind: r.plan.kind,
                 state: r.state,
                 totals: r.totals,
+                entries: r.plan.entries,
                 decision: r.decision,
                 votes: historyVotes
                   .filter((v) => v.roundId === r.id)
