@@ -401,3 +401,209 @@ it("JDG-02/07 keeps fresh tie rounds separate and resumes the original placement
   expect(v.admin!.placements.map((p) => p.place).sort()).toEqual([1, 2, 3]);
   expect(await database().select().from(judgeVotes)).toHaveLength(24);
 });
+
+it("JDG-25/26 separates administrative identity, projects closed-round results and resets media scope", async () => {
+  await setupPanel();
+  await photo(1);
+  await photo(2);
+  await photo(3);
+  await act("start");
+  const initial = await readJudging(eventId, { kind: "admin", claims: admin });
+  expect(
+    initial.admin!.snapshot.every(
+      (p) => p.title === "Título secreto" && p.code.startsWith("C-"),
+    ),
+  ).toBe(true);
+  const codes = initial.admin!.snapshot.map((p) => p.code);
+  expect(new Set(codes).size).toBe(3);
+  const { projectionCode } = await act("projection");
+  const projector = { kind: "projection" as const, code: projectionCode! };
+  await act("division", { division: "C" });
+  let projected = await readJudging(eventId, projector);
+  expect(projected.progress).toBe(0);
+  expect(projected.photo).not.toHaveProperty("title");
+  expect(projected.photo).not.toHaveProperty("code");
+  expect(projected.photo).not.toHaveProperty("label");
+  expect(projected.results).toBeNull();
+  await expect(
+    act("projection-page", { roundId: projected.round!.id, page: 0 }),
+  ).rejects.toThrow(/ronda/);
+  for (let i = 0; i < 3; i++) {
+    await voteAll([3, 3, 3]);
+    await act("advance");
+    projected = await readJudging(eventId, projector);
+    expect(projected.progress).toBe(
+      i === 2 ? 99 : Math.floor(((i + 1) / 3) * 100),
+    );
+    await act("advance");
+  }
+  projected = await readJudging(eventId, projector);
+  expect(projected.progress).toBe(100);
+  expect(projected.results!.photos).toHaveLength(3);
+  expect(
+    projected.results!.photos.every(
+      (p) => p.tied && p.total === 9 && p.place === null,
+    ),
+  ).toBe(true);
+  expect(JSON.stringify(projected)).not.toMatch(
+    /Título secreto|Cámara secreta|Comentario privado|C-[0-9A-F]{8}|Invitado/,
+  );
+  const judge = { kind: "judge" as const, claims: panel[0].claims };
+  expect((await readJudging(eventId, judge)).results).toBeNull();
+  for (const p of projected.results!.photos) {
+    expect(await judgingMedia(eventId, p.id, projector)).toBeTruthy();
+    await expect(judgingMedia(eventId, p.id, judge)).rejects.toMatchObject({
+      status: 403,
+    });
+  }
+  const roundId = projected.round!.id;
+  await expect(act("projection-page", { roundId, page: -1 })).rejects.toThrow(
+    /Página/,
+  );
+  await expect(act("projection-page", { roundId, page: 1 })).rejects.toThrow(
+    /Página/,
+  );
+  await act("projection-page", { roundId, page: 0 });
+  const adminView = await readJudging(eventId, {
+    kind: "admin",
+    claims: admin,
+  });
+  expect(adminView.admin!.history[0].votes).toHaveLength(9);
+  await act("next-round", { mode: "median" });
+  projected = await readJudging(eventId, projector);
+  expect(projected.progress).toBe(0);
+  expect(projected.results).toBeNull();
+  const other = initial.admin!.snapshot.find(
+    (p) => p.id !== projected.photo!.id,
+  )!;
+  await expect(
+    judgingMedia(eventId, other.id, projector),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(act("projection-page", { roundId, page: 0 })).rejects.toThrow(
+    /ronda/,
+  );
+  expect(
+    (
+      await readJudging(eventId, { kind: "admin", claims: admin })
+    ).admin!.snapshot.map((p) => p.code),
+  ).toEqual(codes);
+});
+
+it("JDG-26 synchronizes twelve-photo pages and rejects stale, cross-round and off-page access", async () => {
+  await setupPanel();
+  for (let i = 0; i < 13; i++) {
+    if (i % 4 === 0) {
+      const [m] = await database()
+        .insert(members)
+        .values({ name: `Autor ${i}`, nameKey: `autor ${i}` })
+        .returning();
+      ownerId = m.id;
+    }
+    await photo((i % 4) + 1);
+  }
+  await act("start");
+  await act("division", { division: "C" });
+  const { projectionCode } = await act("projection");
+  const viewer = { kind: "projection" as const, code: projectionCode! };
+  for (let i = 0; i < 13; i++) {
+    await voteAll();
+    await act("advance");
+    await act("advance");
+  }
+  const first = await readJudging(eventId, viewer);
+  expect(first.results).toMatchObject({ page: 0, pages: 2, count: 13 });
+  expect(first.results!.photos).toHaveLength(12);
+  const roundId = first.round!.id;
+  const before = await readJudging(eventId, { kind: "admin", claims: admin });
+  const pages = await Promise.allSettled(
+    [0, 1].map((page) =>
+      adminAction(admin, eventId, {
+        action: "projection-page",
+        roundId,
+        page,
+        revision: before.revision,
+      }),
+    ),
+  );
+  expect(pages.filter((p) => p.status === "fulfilled")).toHaveLength(1);
+  await act("projection-page", { roundId, page: 1 });
+  const second = await readJudging(eventId, viewer);
+  expect(second.results!.photos).toHaveLength(1);
+  expect(
+    first.results!.photos.some((p) => p.id === second.results!.photos[0].id),
+  ).toBe(false);
+  await expect(
+    judgingMedia(eventId, first.results!.photos[0].id, viewer),
+  ).rejects.toMatchObject({ status: 403 });
+  expect(
+    await judgingMedia(eventId, second.results!.photos[0].id, viewer),
+  ).toBeTruthy();
+  await expect(
+    act("projection-page", { roundId: randomUUID(), page: 0 }),
+  ).rejects.toMatchObject({ status: 409 });
+  await act("next-round", { mode: "median" });
+  expect(
+    (
+      await database()
+        .select()
+        .from(judgingEvents)
+        .where(eq(judgingEvents.eventId, eventId))
+    )[0].projectionPage,
+  ).toBe(0);
+  const next = await readJudging(eventId, viewer);
+  await expect(
+    judgingMedia(
+      eventId,
+      first.results!.photos.find((p) => p.id !== next.photo!.id)!.id,
+      viewer,
+    ),
+  ).rejects.toMatchObject({ status: 403 });
+});
+
+it("JDG-25 migration backfills legacy snapshots without rewriting their order or sporting results", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { sql } = await import("drizzle-orm");
+  await setupPanel();
+  await photo(1);
+  await photo(2);
+  await act("start");
+  await act("division", { division: "C" });
+  await voteAll();
+  const [before] = await database()
+    .select()
+    .from(judgingEvents)
+    .where(eq(judgingEvents.eventId, eventId));
+  const legacy = before.snapshot.map((p) => ({
+    id: p.id,
+    mediaId: p.mediaId,
+    division: p.division,
+    label: p.label,
+  }));
+  await database().execute(
+    sql`UPDATE judging_events SET snapshot=${JSON.stringify(legacy)}::jsonb WHERE event_id=${eventId}`,
+  );
+  const migration = await readFile(
+    "drizzle/0006_judging_workspace.sql",
+    "utf8",
+  );
+  await database().execute(
+    sql.raw(migration.split("--> statement-breakpoint")[1]),
+  );
+  const [after] = await database()
+    .select()
+    .from(judgingEvents)
+    .where(eq(judgingEvents.eventId, eventId));
+  expect(after.snapshot.map((p) => p.id)).toEqual(
+    before.snapshot.map((p) => p.id),
+  );
+  expect(after.snapshot.map((p) => p.title)).toEqual([
+    "Título secreto",
+    "Título secreto",
+  ]);
+  expect(after.snapshot.map((p) => p.code)).toEqual(
+    before.snapshot.map((p) => p.code),
+  );
+  expect(after.revision).toBe(before.revision);
+  expect(after.placements).toEqual(before.placements);
+  expect(await database().select().from(judgeVotes)).toHaveLength(3);
+});
