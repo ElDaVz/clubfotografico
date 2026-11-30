@@ -1,6 +1,6 @@
 # Membership and Divisions
 
-Status: confirmed core rules, roster management, and audited manual division changes; standings treatment remains pending. See the [index](README.md), [identity and account access](identity.md), [standings](standings.md), and [architecture](../architecture.md).
+Status: roster management and audited manual division changes implemented; points retain historical divisions under PTS-09. Seasonal movement remains planned. See the [index](README.md), [identity and account access](identity.md), [standings](standings.md), and [architecture](../architecture.md).
 
 ## Confirmed requirements
 
@@ -31,4 +31,4 @@ Status: confirmed core rules, roster management, and audited manual division cha
 - Future administrator role granularity beyond the initial member/admin distinction in ONB.
 - Vacancies, withdrawals, inactive members, eligibility minimums, and whether an administrator may exceed a capacity.
 - Tied season standings at promotion/relegation boundaries and the policy for manual exceptions.
-- How exceptional mid-season division changes should affect league totals; manual roster changes are approved under MEM-08 and do not recalculate points.
+- Exceptional mid-season changes retain points in the division where each photo participated under [PTS-09](standings.md); they do not recalculate history. Season-transition exceptions remain open.

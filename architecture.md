@@ -1,6 +1,6 @@
 # Architecture
 
-Status: onboarding, event management, private uploads and guided division judging implemented; standings, awards and publication remain planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
+Status: onboarding, event management, private uploads, division judging and private league tables implemented; monthly/annual awards and results publication remain planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
 
 ## Technical decisions
 
@@ -25,7 +25,7 @@ Pin supported package versions and the Node runtime when scaffolding. Commit the
 | Media | Upload lifecycle, metadata, private files, public derivatives |
 | Publishing | Approved public results, landing page content, contact flow |
 
-The source root is `src/`: `app/` handles routes and delivery, `modules/` contains implemented authentication, membership, competition and judging services, and `shared/` holds database/audit infrastructure. Competition services own monthly drafts, announcement, schedules, and division themes; private submissions are implemented under EVT-19 through EVT-22; guided judging follows JDG-16 through JDG-21. The remaining modules are planned rather than scaffolded. Route groups `(public)`, `(account)`, and `(admin)` separate public, member/account, and administrator layouts without changing account or API URLs. The `/home` page is currently static and independent of PostgreSQL, showing empty states until the publication backend exists. Modules expose explicit application services; one module must not mutate another module's tables directly.
+The source root is `src/`: `app/` handles routes and delivery, `modules/` contains implemented authentication, membership, competition, judging and standings services, and `shared/` holds database/audit infrastructure. Competition services own monthly drafts, announcement, schedules, and division themes; private submissions are implemented under EVT-19 through EVT-22; guided judging follows JDG-16 through JDG-21. The remaining modules are planned rather than scaffolded. Route groups `(public)`, `(account)`, and `(admin)` separate public, member/account, and administrator layouts without changing account or API URLs. The `/home` page is currently static and independent of PostgreSQL, showing empty states until the publication backend exists. Modules expose explicit application services; one module must not mutate another module's tables directly.
 
 The first-slice credential adapter uses NextAuth.js v4 Credentials with encrypted JWT cookies. Protected operations reload account and membership status and compare credential versions, rather than trusting role claims in a cookie. PostgreSQL transactions serialize identity/roster writes using a transaction-scoped advisory lock, keeping invitation redemption, deactivation, and capacity checks consistent. Password hashing happens before acquiring that lock. This simple write boundary can be narrowed later if measured demand justifies it.
 
@@ -78,3 +78,7 @@ The judging workspace revision follows [JDG-25 through JDG-27](specs/judging.md)
 ## Event identity and presentation
 
 Separate competition identity from official monthly league selection under [EVT-26–28](specs/competitions.md). A partial unique index and serialized, audited replacement protect one official event per period; judging row locks prevent selection changes racing the first round. Preserve existing event IDs and history. Public information uses a narrow DTO rather than the administrator event object. Banners reuse the Media queue through competition-owned acceptance callbacks, independently of competing entry slots, under [MED-14](specs/media.md). Activities and new competition formats remain future work.
+
+## Private league ledger
+
+Standings owns posted photo facts, source posting markers and immutable point movements under [PTS-08–14](specs/standings.md). Judging exposes a read-only result source; Competitions exposes entry ownership/category facts. Judging finalization calls Standings within its existing transaction, without Standings modifying judging tables. Legacy incorporation is reviewed explicitly. All point writes retain the identity transaction lock and reviewed revisions. Ranking operates independently of storage and UI; publishing and monthly awards remain future consumers.

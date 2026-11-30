@@ -65,3 +65,5 @@ Status: guided division judging implemented; publication, champion events and re
 - Replacement judges, abstentions/conflicts of interest and correction/reopening procedures remain deferred; do not silently bypass required votes.
 - Photographer-identifying content embedded in image pixels is not automatically removed.
 - Monthly and annual champion judging procedures are not approved by this division-judging milestone.
+
+- **JDG-28:** Finalizing all four divisions of an official event atomically records participation/placement league points under [PTS-08](standings.md). Failure leaves judging unfinalized and retryable; it does not publish results or resolve Foto del mes. Unofficial events finalize without league posting.
