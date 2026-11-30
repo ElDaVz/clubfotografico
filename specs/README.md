@@ -19,7 +19,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 | [Identity and account access](identity.md) | IDN | Private accounts, activation, recovery, access boundaries |
 | [Membership](membership.md) | MEM | Divisions, audited manual assignments and season movement |
 | [Competitions](competitions.md) | EVT | Custom titles, photo carousel, creation modal, audited draft deletion, announcement, rescheduling, themes, private submissions |
-| [Judging](judging.md) | JDG | Scores, rounds, advancement, placements, ties |
+| [Judging](judging.md) | JDG | Invited judges, synchronized projection, definitive votes/comments, rounds, placements and ties |
 | [Standings](standings.md) | PTS | Participation, awards, totals, filters |
 | [Annual awards](awards.md) | AWD | Monthly and annual eligibility |
 | [Media](media.md) | MED | JPEG storage, processing, retention |
@@ -32,10 +32,10 @@ Foundation documentation and documentation CI come first. Private member account
 
 ## Open decision ownership
 
-The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. Spanish and the curated-gallery HTML reference are approved. The [publishing specification](publishing.md#approved-visual-reference) records the palette, typography, and alternating monthly-entry layout. All accepted entries become public only with administrator publication; Sobre nosotros remains separate. A logo reference sheet is supplied; a clean standalone export, publication permissions, and judging layouts and further UI refinements remain open. The public UI milestone redirects `/` to `/home` and applies the approved light styling to the existing account screens.
+The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. Spanish and the curated-gallery HTML reference are approved. The [publishing specification](publishing.md#approved-visual-reference) records the palette, typography, and alternating monthly-entry layout. All accepted entries become public only with administrator publication; Sobre nosotros remains separate. A logo reference sheet is supplied; a clean standalone export, publication permissions and further UI refinements remain open. The public UI milestone redirects `/` to `/home` and applies the approved light styling to the existing account screens.
 
 The administrator dashboard is provisional and requires richer color and better UX. All UI designs may change. Before redesign implementation, the agent leads detailed questions and mockup review, then records agreed decisions under [PUB-21 through PUB-23](publishing.md#administrator-ux-redesign-and-design-process).
 
 The next design baseline uses the supplied cream/orange mockups with a full-width, uncropped winning-photo banner, decorative blur, and Ganadores del mes. See the [responsive review previews](../docs/design/README.md). Judging now uses 1–5 scores, median advancement, and staged fifth-to-first placements under [JDG](judging.md); simple half-elimination and discretionary advancement counts are superseded.
 
-The reviewed overview and landing are approved for working implementation under [PUB-27 through PUB-31](publishing.md): `/admin`, cream branding, existing member/event flows, combined filters, real metrics, and safe recent activity. Private uploads follow EVT-19 through EVT-22 and MED-08 through MED-11. Judging, standings, and publication remain separate features.
+The reviewed overview and landing are approved for working implementation under [PUB-27 through PUB-31](publishing.md): `/admin`, cream branding, existing member/event flows, combined filters, real metrics, and safe recent activity. Private uploads follow EVT-19 through EVT-22 and MED-08 through MED-11. Guided division judging follows JDG-16 through JDG-21 and MED-12. Standings, champion awards and publication remain separate features. Clara Minimal with local Poppins/Inter supersedes earlier palettes and fonts under PUB-33; see the [judging interface review](../docs/design/judging/README.md).

@@ -1,4 +1,4 @@
-import { LoginForm } from "../../../components/login-form";
+import { ClubLogin } from "../../../components/judge-login";
 import { eventReturnPath } from "../../../modules/authentication/return-path";
 export default async function LoginPage({
   searchParams,
@@ -9,9 +9,9 @@ export default async function LoginPage({
   return (
     <section className="narrow">
       <h1>Ingresa al club</h1>
-      <p className="muted">Usa el usuario que elegiste al activar tu cuenta.</p>
+      <p className="muted">Selecciona cómo deseas ingresar.</p>
       <div className="panel">
-        <LoginForm returnTo={returnTo} />
+        <ClubLogin returnTo={returnTo} />
       </div>
     </section>
   );
