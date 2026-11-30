@@ -3,15 +3,25 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 const heading = localFont({
-  src: "../../public/fonts/CormorantGaramond.ttf",
+  src: "../../public/fonts/Poppins-SemiBold.ttf",
   variable: "--font-heading",
-  weight: "300 700",
+  weight: "600",
   display: "swap",
 });
 const body = localFont({
-  src: "../../public/fonts/Outfit.ttf",
+  src: [
+    {
+      path: "../../public/fonts/Inter.ttf",
+      weight: "100 900",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/Inter-Italic.ttf",
+      weight: "100 900",
+      style: "italic",
+    },
+  ],
   variable: "--font-body",
-  weight: "100 900",
   display: "swap",
 });
 const mono = localFont({

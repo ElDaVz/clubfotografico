@@ -21,7 +21,7 @@ Status: capabilities, Spanish interface, initial visual baseline, and monthly ga
 - **PUB-15:** Keep the previous published month visible until a newer month is published; do not select an unpublished event merely because the calendar month changes. Before the first publication, show an honest empty state without sample winners or entries.
 - **PUB-16:** Remove the reference's Participar en octubre button and equivalent month-specific participation buttons. Preserve the Foto del Mes banner, top three winners per division, club information, and contact section.
 - **PUB-17:** Redirect `/` to the public `/home` page. Public navigation links only to implemented pages and sections; administration remains reachable through the protected account flow. Preserve existing account and API URLs.
-- **PUB-18:** Apply the approved light palette and typography to login, activation, recovery, Mi cuenta, and member administration as well as the public page. Preserve account behavior, permissions, labels, validation, and status feedback. Provide responsive forms, tables, and long invitation links.
+- **PUB-18:** Apply the current light palette and typography to login, activation, recovery, Mi cuenta, and member administration as well as the public page. Preserve account behavior, permissions, labels, validation, and status feedback. Provide responsive forms, tables, and long invitation links.
 - **PUB-19:** The public UI milestone implements the public shell and honest empty states before any photo-publication backend exists. No sample results, dormant gallery services, or fake submissions are needed. Implement actual alternating photo rows with real publication data in a later milestone. Keep Sobre nosotros factual; show a contact-channel-pending message until a real destination and handling are defined, without a nonfunctional submission form.
 - **PUB-20:** Bundle Cormorant Garamond, Outfit, and Fira Code locally with license notices; no runtime font or Tailwind CDN requests. The original visual milestone used text club identity; the redesign previews use the supplied logo under PUB-26. Keep search-engine indexing disabled until launch readiness is decided. No database or API changes are part of this visual milestone.
 
@@ -100,8 +100,8 @@ Propose responsive web experiences rather than native applications initially. Pr
 
 - Detailed layouts for member uploads, judging, points corrections, and future event control. The overview and landing previews are approved; member/event read-only filters are defined in PUB-29. A clean standalone logo export remains pending; the supplied sheet supports previews. Animations are deferred.
 - Browsing older monthly galleries, credit-name policy, consent/publication permissions, and copyright notices. Photographer credits and all accepted monthly entries are confirmed display requirements; publication permissions must be resolved before enabling publication.
-- Remaining member/admin access operations are tracked in IDN. Judge-code format, expiry, and individual identity binding remain open; a shared code alone must not conflate three judges' votes.
-- Optional judge comments and who may see them. Judge-facing anonymity is confirmed in JDG; treatment of identifying marks embedded in image pixels remains open.
+- Remaining member/admin access operations are tracked in IDN. Individual judge binding and event-scoped code expiry are defined in JDG-16; a shared code must not conflate votes.
+- Publication rights and treatment of identifying marks embedded in image pixels remain open. Optional, definitive comments and private/anonymized visibility follow JDG-19.
 - Export format/content, contact delivery or inbox, spam controls, retention, and error handling. No contact message delivery is implemented or authorized by this specification work.
 
 ## Clara Minimal and guided judging revision

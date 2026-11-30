@@ -8,7 +8,7 @@
   top: 0;
   height: 100svh;
   overflow-y: auto;
-  background: #14110f;
+  background: #1a1a1a;
   color: #f9f0e2;
   padding: 2rem 1.1rem;
   display: flex;
@@ -28,7 +28,7 @@
   line-height: 1.1;
 }
 .brand span {
-  color: #f28c1e;
+  color: #e86f2a;
 }
 .brand small {
   display: block;
@@ -49,12 +49,12 @@
   border-radius: 0.6rem;
 }
 .sidebar nav a[aria-current] {
-  background: #f28c1e;
-  color: #14110f;
+  background: #e86f2a;
+  color: #1a1a1a;
   font-weight: 600;
 }
 .sidebar a:focus-visible {
-  outline-color: #f28c1e;
+  outline-color: #e86f2a;
 }
 .sidebarFoot {
   margin-top: auto;
