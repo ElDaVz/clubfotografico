@@ -2,7 +2,11 @@
 
 ## Incremental Development
 
-Read the [architecture](architecture.md) and relevant [club rules](specs/README.md). Agree on one small, useful behavior, acceptance criteria, and exclusions before coding. Complete and validate it, then wait for the user's review before starting the next task. Update affected documentation alongside the finished change; writing specifications first is not required. Consult ambiguous club policy before implementing it. Every Markdown document must link to another repository Markdown document.
+Use incremental development, not specification-driven development. Read the [architecture](architecture.md) and relevant [club rules](specs/README.md). Agree on one small, useful outcome, acceptance criteria, and exclusions. Implement and validate it, then wait for user review before the next task. Update affected documentation alongside the change; no specification-first phase or new requirement ID is required. Consult ambiguous club policy. Every Markdown document must link to another repository Markdown document.
+
+## Guided Collaboration
+
+Any agent working here implements and validates by default. The user learns through explanations, decisions and review; writing code and exercises are optional. Before a task, briefly explain the problem, affected layers, meaningful alternatives and recommendation. At delivery, walk through relevant code/data flow, checks, operation and limitations. Start concise and deepen explanations on request; do not lecture line by line or require quizzes to continue. Build technical judgment alongside a commercial product. Keep learning experiments separate from integrated changes and preserve security, data and test standards. Follow the [collaboration agreement](specs/delivery.md#guided-learning-collaboration), independently of agent vendor or chat history.
 
 ## Project Structure & Module Organization
 
@@ -26,4 +30,4 @@ Tests must verify current behavior and meaningful failures. Run affected checks 
 
 ## Commit & Pull Request Guidelines
 
-Use scoped Conventional Commits, such as `fix(judging): preserve confirmed votes`, with one completed task per commit. Use short-lived branches unless the user requests the current branch. The user reviews and controls staging, commits, and pushes through Neovim/LazyGit; do not perform them unless explicitly delegated. Explain the diff and checks. PRs describe behavior, relevant requirement IDs, validation, migrations, and UI screenshots. Preserve unrelated local changes.
+Use scoped Conventional Commits, such as `fix(judging): preserve confirmed votes`, with one completed task per commit. Use short-lived branches unless the user requests the current branch. The user reviews and controls staging, commits, and pushes through Neovim/LazyGit; do not perform them unless explicitly delegated. Explain the diff and checks. PRs describe behavior, validation, migrations, UI screenshots and existing requirement IDs when useful. Preserve unrelated local changes.

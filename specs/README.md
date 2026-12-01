@@ -1,17 +1,19 @@
-# Specification Index
+# Club Rules and Project Reference
 
 Read the [contributor guide](../AGENTS.md) and [architecture](../architecture.md) before implementation.
 
+This directory preserves club rules, decisions and pending capabilities. The project uses small incremental deliveries, not specification-driven development. The [guided learning agreement](delivery.md#guided-learning-collaboration) applies to any agent: the agent implements and explains; the user participates in decisions and review, with optional coding.
+
 ## Workflow
 
-1. Choose one small, useful behavior; agree on acceptance criteria and exclusions. Use existing requirement IDs where relevant.
+1. Choose one small, useful outcome; agree on acceptance criteria and exclusions. Existing requirement IDs are references, not a prerequisite for a task.
 2. Resolve ambiguous club rules before implementing dependent behavior.
-3. Implement and validate the behavior, updating affected documentation in the same delivery. A specification-first phase is not required.
+3. The agent implements and validates the change, updating affected documentation in the same delivery. No specification-first phase or required user coding exercise is involved.
 4. Explain the diff and validation; the user reviews and creates the commit in Neovim/LazyGit before the next task starts. See [DEV-24 through DEV-26](delivery.md#incremental-deliveries).
 
 Confirmed requirements reflect the founder's decisions. Proposed technical defaults are labeled. Open decisions are not approved behavior and must not be silently implemented. Material changes to confirmed policy require explicit agreement and specification updates.
 
-## Specifications
+## Reference documents
 
 | Document | Requirement prefix | Coverage |
 | --- | --- | --- |
@@ -34,7 +36,7 @@ Accounts, membership, events, private uploads, division judging and private stan
 
 The club owns competition policy, privacy/publication rights, and result correction rules. Technical choices may be made within the accepted architecture, but hosting and its operating budget remain deferred. Spanish and the curated-gallery HTML reference are approved. The [publishing specification](publishing.md#approved-visual-reference) records the palette, typography, and alternating monthly-entry layout. All accepted entries become public only with administrator publication; Sobre nosotros remains separate. A logo reference sheet is supplied; a clean standalone export, publication permissions and further UI refinements remain open. The public UI milestone redirects `/` to `/home` and applies the approved light styling to the existing account screens.
 
-The administrator dashboard is provisional and requires richer color and better UX. All UI designs may change. Before redesign implementation, the agent leads detailed questions and mockup review, then records agreed decisions under [PUB-21 through PUB-23](publishing.md#administrator-ux-redesign-and-design-process).
+The administrator dashboard is provisional and requires richer color and better UX. All UI designs may change. Each redesign task addresses only the affected workflow: resolve relevant design questions, review mockups when needed and update decisions alongside delivery under [PUB-21 through PUB-23](publishing.md#administrator-ux-redesign-and-design-process). Designing the entire experience upfront is not required.
 
 The next design baseline uses the supplied cream/orange mockups with a full-width, uncropped winning-photo banner, decorative blur, and Ganadores del mes. See the [responsive review previews](../docs/design/README.md). Judging now uses 1–5 scores, median advancement, and staged fifth-to-first placements under [JDG](judging.md); simple half-elimination and discretionary advancement counts are superseded.
 
