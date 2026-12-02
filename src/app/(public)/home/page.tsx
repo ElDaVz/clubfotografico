@@ -17,14 +17,14 @@ export default function HomePage() {
           <span>Revelando</span> <em>miradas.</em>
         </h1>
         <p className={styles.introductionCopy}>
-          Asociación sin fines de lucro que reúne amantes de la fotografía.
+          Club fotográfico Quetzaltenango sin fines de lucro que reúne amantes de la fotografía.
           Distintas miradas, una misma pasión.
         </p>
         <a className={styles.introductionLink} href="#foto-del-mes">
           Ver foto del mes <span aria-hidden="true">↓</span>
         </a>
       </section>
-
+      
       <FeaturedPhotograph />
 
       <section
