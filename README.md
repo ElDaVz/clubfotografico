@@ -2,6 +2,8 @@
 
 A platform for Club Fotográfico Quetzaltenango, Guatemala, developed in Next.js & PostgreSQL. Start with the [architecture](architecture.md), [club rules and roadmap](specs/README.md), and [contributor guide](AGENTS.md).
 
+HOLA JOAO TE AMO 
+
 ## Current implementation
 
 The [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and account screens. The [public UI](specs/publishing.md) adds `/home` and redirects `/` there, with the Clara Minimal palette, interim club logo, “Revelando miradas.” introduction, scroll-revealed archival Foto del Mes photograph, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions add four member slots, administrator assistance, original preservation, and background validation. [Division judging](specs/judging.md), [private Foto del mes deliberation](specs/awards.md) and [private league standings](specs/standings.md) are implemented. Annual gala awards, public profiles, results publication, and hosting remain deferred.
