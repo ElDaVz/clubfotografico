@@ -39,9 +39,6 @@ export default function HomePage() {
             <br />
             <em>Una misma pasión.</em>
           </h2>
-          <span className={styles.aboutLocation}>
-            Quetzaltenango, Guatemala
-          </span>
         </div>
         <div className={styles.aboutCopy}>
           <p>
@@ -68,7 +65,9 @@ export default function HomePage() {
         <div className={styles.sectionHeading}>
           <div>
             <p className="eyebrow">El reconocimiento a una mirada</p>
-            <h2 id="honor-title">Ganadores del mes</h2>
+            <h2 id="honor-title">
+              Ganadores <em>del mes</em>
+            </h2>
           </div>
           <p>
             Los tres primeros lugares
@@ -83,14 +82,11 @@ export default function HomePage() {
               key={division}
               aria-label={`División ${division}`}
             >
-              <div className={styles.divisionLabel}>
-                <span>División</span>
-                <h3>{division}</h3>
+              <div className={styles.divisionFrame} aria-hidden="true">
+                {division}
               </div>
-              <p>
-                Los primeros lugares aparecerán aquí cuando se publiquen los
-                resultados.
-              </p>
+              <h3 className={styles.divisionLabel}>División {division}</h3>
+              <p>Los tres primeros lugares de esta división.</p>
               <span className={styles.pending}>Sin resultados publicados</span>
             </article>
           ))}

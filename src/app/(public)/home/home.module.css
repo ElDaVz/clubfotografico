@@ -1,10 +1,10 @@
 .introduction {
-  min-height: calc(100svh - 8rem);
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  padding-block: clamp(4rem, 10vw, 8rem);
+  justify-content: flex-start;
+  padding-block: clamp(2.5rem, 5vw, 4rem) 2rem;
 }
 .introduction h1 {
   font-size: clamp(3rem, 11.5vw, 10.625rem);
@@ -20,7 +20,7 @@
   max-width: 30rem;
   color: var(--muted);
   font-size: clamp(1rem, 2vw, 1.125rem);
-  margin-block: 2rem 1.75rem;
+  margin-block: 1.5rem 1.25rem;
 }
 .introductionLink {
   display: inline-flex;
@@ -270,39 +270,61 @@
 }
 .divisions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 18rem));
+  justify-content: center;
   gap: 1.25rem;
+  padding: 1.5rem;
 }
 .division {
+  --card-angle: -5deg;
+  --card-surface: var(--stone);
+  --card-ink: var(--text);
+  min-width: 0;
   border: 1px solid var(--line);
-  padding: 1.5rem;
-  border-radius: 1rem;
+  padding: 0.75rem 0.75rem 1.25rem;
+  border-radius: 0.1875rem;
   background: var(--panel);
+  box-shadow: 0 1.125rem 2.5rem -1.125rem #0006;
+}
+.division:nth-child(2) {
+  --card-angle: -2deg;
+  --card-surface: #7a766e;
+  --card-ink: var(--bg);
+}
+.division:nth-child(3) {
+  --card-angle: 2deg;
+  --card-surface: var(--text);
+  --card-ink: var(--bg);
+}
+.division:nth-child(4) {
+  --card-angle: 5deg;
+  --card-surface: #a39b8a;
+}
+.divisionFrame {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--card-surface);
+  color: var(--card-ink);
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 600;
+  font-size: clamp(2rem, 4vw, 3.5rem);
 }
 .divisionLabel {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 1.25rem;
-  margin-bottom: 1.25rem;
-}
-.divisionLabel > span {
-  font-size: 0.7rem;
-  color: var(--muted);
-  text-transform: uppercase;
+  margin: 1rem 0 0.5rem;
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
   letter-spacing: 0.1em;
-}
-.divisionLabel h3 {
-  margin: 0;
-  font-size: 2.7rem;
-  font-weight: 500;
+  text-transform: uppercase;
 }
 .division > p {
+  margin: 0 0 0.75rem;
   font-size: 0.85rem;
   color: var(--muted);
-  min-height: 5rem;
+}
+.division .pending {
+  font-size: 0.8125rem;
 }
 .pending {
   font-size: 0.7rem;
@@ -398,20 +420,63 @@
   font-size: 1.25rem;
   color: var(--muted);
 }
-@media (max-width: 60rem) {
+@media (min-width: 66rem) {
   .divisions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    gap: 0;
+    align-items: center;
   }
+  .division {
+    flex: 0 1 14.375rem;
+    transform: rotate(var(--card-angle));
+  }
+  .division + .division {
+    margin-left: -0.5rem;
+  }
+}
+@media (min-width: 66rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .divisions {
+    transition: gap 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .division {
+    transition:
+      transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1),
+      margin-left 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .divisions:hover {
+    gap: 1.25rem;
+  }
+  .divisions:hover .division {
+    transform: rotate(0);
+    margin-left: 0;
+  }
+  .divisions .division:hover {
+    transform: translateY(-0.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .divisions {
+    gap: 1.25rem;
+  }
+  .division {
+    transform: none;
+  }
+  .division + .division {
+    margin-left: 0;
+  }
+}
+@media (max-width: 60rem) {
   .about {
     gap: 2rem;
   }
 }
 @media (max-width: 40rem) {
-  .divisions {
-    grid-template-columns: 1fr;
+  .introduction {
+    padding-block: 3rem 2rem;
   }
-  .division > p {
-    min-height: 0;
+  .divisions {
+    grid-template-columns: minmax(0, 18rem);
+    padding-inline: 0;
   }
   .sectionHeading {
     align-items: flex-start;

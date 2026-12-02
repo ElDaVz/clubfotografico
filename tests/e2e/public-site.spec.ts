@@ -1,5 +1,97 @@
 import { expect, test } from "@playwright/test";
 
+for (const width of [320, 768, 1280]) {
+  test(`division cards remain readable and honest at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home#ganadores-del-mes");
+    await page.evaluate(() => document.fonts.ready);
+    const section = page.getByRole("region", { name: "Ganadores del mes" });
+    await section.scrollIntoViewIfNeeded();
+    const cards = section.getByRole("article");
+    await expect(cards).toHaveCount(4);
+    await expect(section.locator("img, button, a")).toHaveCount(0);
+    for (const division of ["Master", "A", "B", "C"]) {
+      const card = section.getByRole("article", {
+        name: `División ${division}`,
+        exact: true,
+      });
+      await expect(
+        card.getByRole("heading", {
+          name: `División ${division}`,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(card).toContainText("Sin resultados publicados");
+      const bounds = await card.boundingBox();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+      // A visible element can still be covered by a neighbouring fanned card.
+      for (const label of [
+        card.locator("h3"),
+        card.getByText("Sin resultados publicados"),
+      ]) {
+        await label.scrollIntoViewIfNeeded();
+        expect(
+          await label.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            return element.contains(
+              document.elementFromPoint(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+              ),
+            );
+          }),
+        ).toBe(true);
+      }
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await section.screenshot({
+      path: testInfo.outputPath("division-cards.png"),
+      animations: "disabled",
+    });
+
+    if (width === 1280) {
+      await page.mouse.move(0, 0);
+      const second = cards.nth(1);
+      await expect
+        .poll(() =>
+          second.evaluate(
+            (element) =>
+              new DOMMatrixReadOnly(getComputedStyle(element).transform).b,
+          ),
+        )
+        .not.toBe(0);
+      const group = cards.first().locator("..");
+      const bounds = await group.boundingBox();
+      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + 2);
+      await expect
+        .poll(() =>
+          second.evaluate(
+            (element) =>
+              new DOMMatrixReadOnly(getComputedStyle(element).transform).b,
+          ),
+        )
+        .toBe(0);
+      await section.screenshot({
+        path: testInfo.outputPath("division-cards-spread.png"),
+        animations: "disabled",
+      });
+    }
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const card of await cards.all()) {
+      await expect(card).toHaveCSS("transform", "none");
+      await expect(card).toHaveCSS("transition-duration", "0s");
+    }
+  });
+}
+
 test("anonymous visitors reach the public home with an archival highlight and no invented results or fake forms", async ({
   page,
 }) => {
@@ -109,10 +201,16 @@ for (const width of [375, 1280]) {
       ["Sobre nosotros", "sobre-nosotros"],
       ["Contacto", "contacto"],
     ]) {
+      if (width === 375)
+        await page.getByRole("button", { name: "Menú", exact: true }).click();
       await navigation
         .getByRole("link", { name: section, exact: true })
         .click();
       await expect(page).toHaveURL(new RegExp(`/home#${anchor}$`));
+      if (width === 375)
+        await expect(
+          page.getByRole("button", { name: "Menú", exact: true }),
+        ).toHaveAttribute("aria-expanded", "false");
     }
     await expect(
       page.getByRole("region", { name: /compartes nuestra/i }),
@@ -316,7 +414,16 @@ test("without JavaScript the introduction, complete photograph and credits remai
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
+    await page.setViewportSize({ width: 375, height: 900 });
     await page.goto(`${baseURL}/home`);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Navegación principal" })
+        .getByRole("link", { name: "Contacto", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Menú", exact: true }),
+    ).toBeHidden();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Revelando miradas.",
     );
@@ -336,3 +443,100 @@ test("without JavaScript the introduction, complete photograph and credits remai
     await context.close();
   }
 });
+
+for (const width of [320, 768, 1041, 1280, 1920]) {
+  test(`the introduction has no viewport-height filler and the header fits at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home");
+    await page.evaluate(() => document.fonts.ready);
+    if (width <= 1040)
+      await expect(
+        page.getByRole("button", { name: "Menú", exact: true }),
+      ).toBeVisible();
+    const intro = page.locator("#inicio");
+    const before = (await intro.boundingBox())!;
+    const spacing = await intro.evaluate((element) => ({
+      top: parseFloat(getComputedStyle(element).paddingTop),
+      bottom: parseFloat(getComputedStyle(element).paddingBottom),
+    }));
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).scrollPaddingTop,
+      ),
+    ).toBe("32px");
+    expect(spacing.top).toBeLessThanOrEqual(64);
+    expect(spacing.bottom).toBeLessThanOrEqual(32);
+    const header = (await page.locator("header").boundingBox())!;
+    expect(header.height).toBeLessThanOrEqual(width <= 1040 ? 110 : 145);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.setViewportSize({ width, height: 1200 });
+    expect((await intro.boundingBox())!.height).toBeCloseTo(before.height, 0);
+    await page.setViewportSize({ width, height: 900 });
+    await page.screenshot({
+      path: testInfo.outputPath("compact-home.png"),
+      animations: "disabled",
+    });
+  });
+}
+
+for (const width of [375, 768]) {
+  test(`the mobile navigation supports keyboard, dismissal, resizing and login at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/home");
+    const toggle = page.getByRole("button", { name: "Menú", exact: true });
+    const navigation = page.locator("#public-navigation");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(navigation).toBeHidden();
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const headerBounds = (await page.locator("header").boundingBox())!;
+    const menuBounds = (await navigation.boundingBox())!;
+    expect(menuBounds.y).toBeGreaterThanOrEqual(
+      headerBounds.y + headerBounds.height,
+    );
+    expect(menuBounds.y + menuBounds.height).toBeLessThanOrEqual(900);
+    await page.keyboard.press("Tab");
+    await expect(
+      navigation.getByRole("link", { name: "Inicio", exact: true }),
+    ).toBeFocused();
+    for (const link of await navigation.getByRole("link").all()) {
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.keyboard.press("Escape");
+    await expect(navigation).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await toggle.click();
+    await page.mouse.click(4, 150);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await page.keyboard.press("Shift+Tab");
+    await expect(navigation).toBeHidden();
+    await toggle.click();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(toggle).toBeHidden();
+    await expect(navigation).toBeVisible();
+    await page.setViewportSize({ width, height: 900 });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(navigation).toBeHidden();
+    await toggle.click();
+    await navigation
+      .getByRole("link", { name: "Contacto", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/home#contacto$/);
+    await expect(navigation).toBeHidden();
+    await toggle.click();
+    await navigation
+      .getByRole("link", { name: "Ingresar", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/ingresar$/);
+  });
+}
