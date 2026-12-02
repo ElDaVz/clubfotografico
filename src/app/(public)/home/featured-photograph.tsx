@@ -80,7 +80,7 @@ export function FeaturedPhotograph() {
         setFocusReady(false);
         return;
       }
-      const distance = element.offsetHeight - window.innerHeight;
+      const distance = element.offsetHeight - content.offsetHeight;
       const progress =
         distance > 0
           ? Math.min(
@@ -97,22 +97,51 @@ export function FeaturedPhotograph() {
     const configure = () => {
       if (disposed) return;
       element.dataset.reveal = String(!motion.matches && !failed);
+      element.style.removeProperty("--photo-fit-width");
+      element.style.removeProperty("--dial-overhang");
       const image = figure.querySelector("img");
-      if (image) {
+      if (image && element.dataset.reveal === "true") {
+        const spacing = getComputedStyle(content);
+        const grid = getComputedStyle(figure);
+        const stacked = window.matchMedia("(max-width: 65rem)").matches;
+        const caption = figure.querySelector("figcaption");
+        const availableHeight =
+          content.clientHeight -
+          parseFloat(spacing.paddingTop) -
+          parseFloat(spacing.paddingBottom);
+        const imageHeight =
+          availableHeight -
+          (stacked
+            ? (caption?.getBoundingClientRect().height ?? 0) +
+              parseFloat(grid.rowGap)
+            : 0);
+        const columnWidth = parseFloat(grid.gridTemplateColumns);
         const bounds = image.getBoundingClientRect();
+        const ratio = size.width / size.height;
+        // Reserve the full circular dial, not just the rectangular photograph.
+        const width = Math.max(
+          0,
+          Math.min(
+            bounds.width,
+            columnWidth / 1.16,
+            imageHeight / Math.max(1.16, 1 / ratio),
+          ),
+        );
+        element.style.setProperty("--photo-fit-width", `${width}px`);
         element.style.setProperty(
           "--dial-overhang",
-          `${Math.max(0, (bounds.width * 1.16 - bounds.height) / 2)}px`,
+          `${Math.max(0, (width * 1.16 - width / ratio) / 2)}px`,
         );
+        const neededHeight =
+          figure.getBoundingClientRect().height +
+          parseFloat(spacing.paddingTop) +
+          parseFloat(spacing.paddingBottom);
+        if (
+          Math.min(width, width / ratio) < 160 ||
+          neededHeight > content.clientHeight + 1
+        )
+          element.dataset.reveal = "false";
       }
-      // A short landscape viewport must scroll normally rather than trap the caption.
-      const spacing = getComputedStyle(content);
-      const neededHeight =
-        figure.getBoundingClientRect().height +
-        parseFloat(spacing.paddingTop) +
-        parseFloat(spacing.paddingBottom);
-      if (neededHeight > window.innerHeight + 1)
-        element.dataset.reveal = "false";
       element.style.setProperty("--reveal", "1");
       schedule();
     };
@@ -128,7 +157,7 @@ export function FeaturedPhotograph() {
       window.removeEventListener("resize", configure);
       motion.removeEventListener("change", configure);
     };
-  }, [failed, imageSize]);
+  }, [failed, imageSize, size.width, size.height]);
 
   return (
     <section

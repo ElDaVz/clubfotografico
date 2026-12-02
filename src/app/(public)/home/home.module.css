@@ -147,6 +147,10 @@
     align-content: center;
     padding-block: 3rem;
   }
+  .feature[data-reveal="true"] .viewfinder {
+    width: min(100%, var(--photo-fit-width, var(--photo-width)));
+    margin-block: var(--dial-overhang, 0px);
+  }
   .feature[data-reveal="true"] .photographFrame {
     clip-path: circle(calc(14% + var(--reveal) * 60%) at 50% 50%);
   }
@@ -214,16 +218,13 @@
     transform: translateY(0);
   }
 }
-@media (max-width: 54rem) {
+@media (max-width: 65rem) {
   .featureContent {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
   }
   .viewfinder {
     --photo-height-limit: 43.5svh;
-  }
-  .feature[data-reveal="true"] .viewfinder {
-    margin-bottom: max(0px, calc(var(--dial-overhang, 0px) - 1rem));
   }
   .featureCaption {
     width: min(100%, 45rem);
@@ -484,5 +485,30 @@
   }
   .about {
     grid-template-columns: 1fr;
+  }
+}
+
+@keyframes polaroid-enter {
+  from {
+    transform: translateY(12px) rotate(-3deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .division[data-entered="true"] {
+    animation: polaroid-enter 500ms ease-out;
+  }
+}
+@media (pointer: coarse) {
+  .divisions {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .division,
+  .division + .division {
+    transform: none;
+    margin-left: 0;
   }
 }

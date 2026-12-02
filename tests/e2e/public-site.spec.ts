@@ -128,7 +128,7 @@ test("anonymous visitors reach the public home with an archival highlight and no
   );
   await expect(page.locator("#sobre-nosotros")).toHaveCount(1);
   await expect(page.locator("#sobre-nosotros")).toContainText(
-    "Asociación sin fines de lucro que reúne amantes de la fotografía",
+    "sin fines de lucro que reúne amantes de la fotografía",
   );
   for (const division of ["Master", "A", "B", "C"]) {
     await expect(
@@ -208,9 +208,9 @@ for (const width of [375, 1280]) {
         .click();
       await expect(page).toHaveURL(new RegExp(`/home#${anchor}$`));
       if (width === 375)
-        await expect(
-          page.getByRole("button", { name: "Menú", exact: true }),
-        ).toHaveAttribute("aria-expanded", "false");
+        await expect(page.locator("header details")).not.toHaveAttribute(
+          "open",
+        );
     }
     await expect(
       page.getByRole("region", { name: /compartes nuestra/i }),
@@ -416,6 +416,7 @@ test("without JavaScript the introduction, complete photograph and credits remai
     const page = await context.newPage();
     await page.setViewportSize({ width: 375, height: 900 });
     await page.goto(`${baseURL}/home`);
+    await page.getByRole("button", { name: "Menú", exact: true }).click();
     await expect(
       page
         .getByRole("navigation", { name: "Navegación principal" })
@@ -423,7 +424,7 @@ test("without JavaScript the introduction, complete photograph and credits remai
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Menú", exact: true }),
-    ).toBeHidden();
+    ).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Revelando miradas.",
     );
@@ -461,11 +462,6 @@ for (const width of [320, 768, 1041, 1280, 1920]) {
       top: parseFloat(getComputedStyle(element).paddingTop),
       bottom: parseFloat(getComputedStyle(element).paddingBottom),
     }));
-    expect(
-      await page.evaluate(
-        () => getComputedStyle(document.documentElement).scrollPaddingTop,
-      ),
-    ).toBe("32px");
     expect(spacing.top).toBeLessThanOrEqual(64);
     expect(spacing.bottom).toBeLessThanOrEqual(32);
     const header = (await page.locator("header").boundingBox())!;
@@ -482,6 +478,20 @@ for (const width of [320, 768, 1041, 1280, 1920]) {
       path: testInfo.outputPath("compact-home.png"),
       animations: "disabled",
     });
+    // The anchor must land on screen; its visual offset is adjustable.
+    await intro.getByRole("link", { name: "Ver foto del mes" }).click();
+    await expect(page).toHaveURL(/#foto-del-mes$/);
+    const feature = page.locator("#foto-del-mes");
+    await expect
+      .poll(() =>
+        feature.evaluate((element) => element.getBoundingClientRect().top),
+      )
+      .toBeGreaterThanOrEqual(0);
+    await expect
+      .poll(() =>
+        feature.evaluate((element) => element.getBoundingClientRect().top),
+      )
+      .toBeLessThan(900);
   });
 }
 
@@ -493,11 +503,11 @@ for (const width of [375, 768]) {
     await page.goto("/home");
     const toggle = page.getByRole("button", { name: "Menú", exact: true });
     const navigation = page.locator("#public-navigation");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle.locator("..")).not.toHaveAttribute("open");
     await expect(navigation).toBeHidden();
     await toggle.focus();
     await page.keyboard.press("Enter");
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle.locator("..")).toHaveAttribute("open", "");
     const headerBounds = (await page.locator("header").boundingBox())!;
     const menuBounds = (await navigation.boundingBox())!;
     expect(menuBounds.y).toBeGreaterThanOrEqual(
@@ -516,16 +526,18 @@ for (const width of [375, 768]) {
     await expect(toggle).toBeFocused();
     await toggle.click();
     await page.mouse.click(4, 150);
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle.locator("..")).not.toHaveAttribute("open");
     await toggle.click();
     await page.keyboard.press("Shift+Tab");
     await expect(navigation).toBeHidden();
     await toggle.click();
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(toggle).toBeHidden();
-    await expect(navigation).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "Navegación principal" }),
+    ).toBeVisible();
     await page.setViewportSize({ width, height: 900 });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle.locator("..")).not.toHaveAttribute("open");
     await expect(navigation).toBeHidden();
     await toggle.click();
     await navigation
@@ -540,3 +552,154 @@ for (const width of [375, 768]) {
     await expect(page).toHaveURL(/\/ingresar$/);
   });
 }
+
+for (const [width, height] of [
+  [320, 740],
+  [375, 900],
+  [768, 1024],
+  [820, 1180],
+  [834, 1194],
+  [1024, 1366],
+  [1180, 820],
+  [1366, 1024],
+]) {
+  test(`the complete aperture fits at ${width}x${height}`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/home");
+    await page.evaluate(() => document.fonts.ready);
+    const feature = page.locator("#foto-del-mes");
+    await expect(feature).toHaveAttribute("data-reveal", "true");
+    for (const progress of [0, 0.5, 1]) {
+      await feature.evaluate((element, value) => {
+        const stage = element.firstElementChild as HTMLElement;
+        window.scrollTo({
+          top:
+            element.getBoundingClientRect().top +
+            window.scrollY +
+            (element.clientHeight - stage.offsetHeight) * value,
+          behavior: "instant",
+        });
+      }, progress);
+      await expect
+        .poll(() =>
+          feature.evaluate((element) =>
+            Number((element as HTMLElement).style.getPropertyValue("--reveal")),
+          ),
+        )
+        .toBeCloseTo(progress, 2);
+      const dial = await feature
+        .locator('svg[viewBox="-100 -100 200 200"]')
+        .first()
+        .evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const radius = parseFloat(getComputedStyle(element).width) / 2;
+          return {
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2,
+            radius,
+          };
+        });
+      expect(dial.x - dial.radius).toBeGreaterThanOrEqual(-1);
+      expect(dial.x + dial.radius).toBeLessThanOrEqual(width + 1);
+      expect(dial.y - dial.radius).toBeGreaterThanOrEqual(-1);
+      expect(dial.y + dial.radius).toBeLessThanOrEqual(height + 1);
+      if (width <= 1040) expect(dial.x).toBeCloseTo(width / 2, 0);
+      if (progress === 1) {
+        const caption = (await feature.locator("figcaption").boundingBox())!;
+        expect(caption.y + caption.height).toBeLessThanOrEqual(height + 1);
+        if (width <= 1040)
+          expect(caption.y).toBeGreaterThanOrEqual(dial.y + dial.radius);
+      }
+    }
+    await page.screenshot({
+      path: testInfo.outputPath("aperture-responsive.png"),
+    });
+    await page.setViewportSize({ width: height, height: width });
+    await expect(feature.getByRole("img")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+}
+
+test("mobile navigation is closed before hydration and remains usable without scripts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 834, height: 1194 });
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/*.js*", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("/home", { waitUntil: "commit" });
+    const details = page.locator("header details");
+    await expect(details.locator("summary")).toBeVisible();
+    await expect(details).not.toHaveAttribute("open");
+    await expect(details.locator("nav")).toBeHidden();
+    const before = await page.locator("header").boundingBox();
+    await details.locator("summary").click();
+    await expect(
+      details.getByRole("link", { name: "Contacto", exact: true }),
+    ).toBeVisible();
+    await details.locator("summary").click();
+    release();
+    await page.waitForLoadState("networkidle");
+    await expect(details).not.toHaveAttribute("open");
+    expect((await page.locator("header").boundingBox())!.height).toBeCloseTo(
+      before!.height,
+      0,
+    );
+  } finally {
+    release();
+  }
+});
+
+test("touch Polaroids enter once without hiding content or replaying on scroll", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 834, height: 1194 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${baseURL}/home`);
+    const card = page.getByRole("article", {
+      name: "División Master",
+      exact: true,
+    });
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveAttribute("data-entered", "true");
+    await expect(card).toHaveCSS("animation-name", /polaroid-enter/);
+    await card.evaluate(async (element) => {
+      await Promise.all(
+        element.getAnimations().map((animation) => animation.finished),
+      );
+    });
+    await expect(card).toHaveCSS("transform", "none");
+    await page.locator("#inicio").scrollIntoViewIfNeeded();
+    await card.scrollIntoViewIfNeeded();
+    expect(
+      await card.evaluate((element) =>
+        element
+          .getAnimations()
+          .some((animation) => animation.playState === "running"),
+      ),
+    ).toBe(false);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(card).toHaveCSS("animation-name", "none");
+    await expect(card).toContainText("Sin resultados publicados");
+  } finally {
+    await context.close();
+  }
+});

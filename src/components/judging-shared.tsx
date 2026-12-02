@@ -36,44 +36,49 @@ export function useJudging(
 ) {
   const [view, setView] = useState<JudgingView | null>(null),
     [error, setError] = useState("");
-  const refresh = useRef<() => void>(() => {});
+  const refresh = useRef<() => Promise<JudgingView | null>>(async () => null);
   useEffect(() => {
-    let stopped = false,
-      timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let running: Promise<JudgingView | null> | null = null;
     const controller = new AbortController();
-    let running = false;
-    async function read() {
-      if (running || stopped) return;
-      running = true;
+    function read(): Promise<JudgingView | null> {
+      if (stopped) return Promise.resolve(null);
+      if (running) return running;
       clearTimeout(timer);
-      try {
-        const response = await fetch(`/api/judging/${eventId}`, {
-          cache: "no-store",
-          headers: viewHeaders({ code, administrator, assignmentId }),
-          signal: controller.signal,
-        });
-        const result = await response.json();
-        if (!response.ok) {
-          if ([401, 403].includes(response.status)) setView(null);
-          throw new Error(result.error);
-        }
-        if (!stopped) {
+      running = (async () => {
+        try {
+          const response = await fetch(`/api/judging/${eventId}`, {
+            cache: "no-store",
+            headers: viewHeaders({ code, administrator, assignmentId }),
+            signal: controller.signal,
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            if (!stopped && [401, 403].includes(response.status)) setView(null);
+            throw new Error(result.error);
+          }
+          if (stopped) return null;
           setView(result);
           setError("");
+          return result as JudgingView;
+        } catch (e) {
+          if (!stopped)
+            setError(
+              e instanceof Error ? e.message : "Sin conexión. Reconectando…",
+            );
+          return null;
+        } finally {
+          running = null;
+          if (!stopped) timer = setTimeout(() => void read(), 2000);
         }
-      } catch (e) {
-        if (!stopped) {
-          setError(
-            e instanceof Error ? e.message : "Sin conexión. Reconectando…",
-          );
-        }
-      } finally {
-        running = false;
-        if (!stopped) timer = setTimeout(read, 2000);
-      }
+      })();
+      return running;
     }
-    refresh.current = () => {
-      void read();
+    // A mutation needs a read begun AFTER it, not an already-running poll.
+    refresh.current = async () => {
+      if (running) await running;
+      return read();
     };
     void read();
     return () => {
@@ -84,6 +89,7 @@ export function useJudging(
   }, [eventId, code, administrator, assignmentId]);
   return { view, error, refresh: useCallback(() => refresh.current(), []) };
 }
+
 export function JudgingPhoto({
   eventId,
   photo,

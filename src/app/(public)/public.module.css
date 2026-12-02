@@ -30,6 +30,7 @@
   flex-shrink: 0;
 }
 .menu {
+  display: none;
   min-width: 0;
 }
 .menuToggle {
@@ -100,7 +101,7 @@
     margin-top: 0.35rem;
   }
   .menu {
-    width: 100%;
+    display: block;
   }
   .navigation {
     align-items: stretch;
@@ -116,10 +117,10 @@
     justify-content: center;
     margin-top: 0.5rem;
   }
-  .menu[data-enhanced="true"] {
-    width: auto;
+  .desktopNavigation {
+    display: none;
   }
-  .menu[data-enhanced="true"] .menuToggle {
+  .menuToggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -133,7 +134,7 @@
     cursor: pointer;
     font-size: 0.9rem;
   }
-  .menu[data-enhanced="true"] .navigation {
+  .menu .navigation {
     position: absolute;
     z-index: 20;
     right: var(--header-inset);
@@ -146,9 +147,6 @@
     border-radius: 0.75rem;
     background: var(--bg);
     box-shadow: 0 1rem 2rem #0002;
-  }
-  .menu[data-enhanced="true"][data-open="false"] .navigation {
-    display: none;
   }
 }
 @media (max-width: 40rem) {
@@ -164,4 +162,18 @@
     flex-direction: column;
     gap: 1.5rem;
   }
+}
+
+.menuToggle {
+  list-style: none;
+}
+.menuToggle::-webkit-details-marker {
+  display: none;
+}
+.menuCross,
+.menu[open] .menuBars {
+  display: none;
+}
+.menu[open] .menuCross {
+  display: block;
 }
