@@ -1,0 +1,159 @@
+import { expect, test, type Locator } from "@playwright/test";
+import sharp from "sharp";
+
+async function reveal(feature: Locator, progress: number) {
+  await feature.evaluate((element, value) => {
+    window.scrollTo({
+      top:
+        element.getBoundingClientRect().top +
+        window.scrollY +
+        (element.clientHeight - window.innerHeight) * value,
+      behavior: "instant",
+    });
+  }, progress);
+  await expect
+    .poll(() =>
+      feature.evaluate((element) =>
+        Number((element as HTMLElement).style.getPropertyValue("--reveal")),
+      ),
+    )
+    .toBeCloseTo(progress, 2);
+}
+
+async function seek(reticle: Locator, time: number) {
+  await reticle.evaluate((element, currentTime) => {
+    const animation = element.getAnimations()[0];
+    animation.pause();
+    animation.currentTime = currentTime;
+  }, time);
+}
+
+for (const width of [375, 1280]) {
+  for (const shape of [
+    { name: "landscape", width: 900, height: 600 },
+    { name: "portrait", width: 600, height: 900 },
+    { name: "square", width: 600, height: 600 },
+  ]) {
+    test(`focus stays aligned with a ${shape.name} photo at ${width}px`, async ({
+      page,
+    }, testInfo) => {
+      const image = await sharp({
+        create: {
+          width: shape.width,
+          height: shape.height,
+          channels: 3,
+          background: "#343a32",
+        },
+      })
+        .jpeg()
+        .toBuffer();
+      await page.route("**/photographs/foto-del-mes-agosto-2026.jpg", (route) =>
+        route.fulfill({ contentType: "image/jpeg", body: image }),
+      );
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/home");
+      const feature = page.locator("#foto-del-mes");
+      const photo = feature.getByRole("img");
+      const layer = feature.locator("[data-focus-layer]");
+      const reticle = layer.locator("span");
+      await expect
+        .poll(() =>
+          photo.evaluate((element: HTMLImageElement) => element.naturalWidth),
+        )
+        .toBe(shape.width);
+      await expect(feature).toHaveAttribute("data-reveal", "true");
+      await reveal(feature, 0.9);
+      await expect(layer).toHaveAttribute("data-running", "false");
+      await expect(reticle).toBeHidden();
+      await reveal(feature, 0.96);
+      await expect(layer).toHaveAttribute("data-running", "true");
+      await expect(layer).toHaveAttribute("aria-hidden", "true");
+      await expect(layer).toHaveCSS("pointer-events", "none");
+      await expect(reticle).toHaveCSS("animation-duration", "5s");
+      await expect(reticle).toHaveCSS("animation-iteration-count", "infinite");
+      const bounds = (await photo.boundingBox())!;
+      const overlayBounds = (await layer.boundingBox())!;
+      expect(bounds.width / bounds.height).toBeCloseTo(
+        shape.width / shape.height,
+        2,
+      );
+      expect(overlayBounds).toEqual(bounds);
+      await expect(photo).toHaveCSS("object-fit", "contain");
+      for (const time of [0, 1500, 2600, 5100]) {
+        await seek(reticle, time);
+        const box = (await reticle.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+        expect(box.y).toBeGreaterThanOrEqual(bounds.y);
+        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(
+          bounds.y + bounds.height,
+        );
+        if (time === 2600) {
+          await expect(reticle).toHaveCSS(
+            "border-top-color",
+            "rgb(46, 158, 79)",
+          );
+          expect(box.x + box.width / 2).toBeCloseTo(
+            bounds.x + bounds.width / 2,
+            0,
+          );
+          expect(box.y + box.height / 2).toBeCloseTo(
+            bounds.y + bounds.height / 2,
+            0,
+          );
+          await page.screenshot({
+            path: testInfo.outputPath("focus-confirmed.png"),
+          });
+        }
+        if (time === 5100)
+          await expect(reticle).toHaveCSS(
+            "border-top-color",
+            "rgb(232, 111, 42)",
+          );
+      }
+      await reveal(feature, 0.5);
+      await expect(layer).toHaveAttribute("data-running", "false");
+      await expect(reticle).toHaveCSS("animation-name", "none");
+      await reveal(feature, 1);
+      await expect(layer).toHaveAttribute("data-running", "true");
+      await page.locator("#ganadores-del-mes").scrollIntoViewIfNeeded();
+      await expect(layer).toHaveAttribute("data-running", "false");
+      await reveal(feature, 1);
+      await expect(layer).toHaveAttribute("data-running", "true");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(reticle).toBeHidden();
+      await expect(reticle).toHaveCSS("animation-name", "none");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    });
+  }
+}
+
+test("focus suspends in a hidden document and is disabled when the viewport needs static layout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/home");
+  const feature = page.locator("#foto-del-mes");
+  const layer = feature.locator("[data-focus-layer]");
+  await expect(feature).toHaveAttribute("data-reveal", "true");
+  await reveal(feature, 1);
+  await expect(layer).toHaveAttribute("data-running", "true");
+  // Drive the browser's visibility event without depending on desktop window focus.
+  for (const hidden of [true, false]) {
+    await page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await expect(layer).toHaveAttribute("data-running", String(!hidden));
+  }
+  await page.setViewportSize({ width: 812, height: 375 });
+  await expect(feature).toHaveAttribute("data-reveal", "false");
+  await expect(layer).toHaveAttribute("data-running", "false");
+  await expect(layer.locator("span")).toBeHidden();
+});
