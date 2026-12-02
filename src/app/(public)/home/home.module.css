@@ -131,10 +131,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .introduction h1 span,
   .introduction h1 em {
-    animation: title-develop 1.2s ease-out backwards;
+    animation: title-develop 2.5s ease-out backwards;
   }
   .introduction h1 em {
-    animation-delay: 180ms;
+    animation-delay: 0.2s;
   }
   .feature[data-reveal="true"] {
     height: 270svh;
@@ -209,7 +209,7 @@
 @keyframes title-develop {
   from {
     opacity: 0;
-    filter: blur(12px);
+    filter: blur(2px);
     transform: translateY(0.5rem);
   }
   to {
@@ -333,8 +333,7 @@
   display: inline-block;
 }
 .gallery {
-  background: #f4eddf;
-  border-block: 1px solid var(--line);
+  background: var(--panel);
 }
 .galleryMosaic {
   display: grid;
@@ -397,36 +396,49 @@
   }
 }
 .about {
-  padding-block: clamp(3rem, 8vw, 7rem);
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4rem;
-  align-items: center;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: "heading copy" "heading contact";
+  column-gap: 3.75rem;
+  row-gap: 2rem;
+  align-items: start;
+}
+.aboutHeading {
+  grid-area: heading;
+  min-width: 0;
 }
 .aboutHeading h2 {
-  font-size: clamp(2.75rem, 4.5vw, 4.5rem);
-  font-weight: 500;
+  font-family: var(--font-public-display), var(--font-heading), sans-serif;
+  font-size: clamp(44px, 8vw, 112px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  overflow-wrap: normal;
 }
 .aboutHeading em {
-  font-weight: 400;
+  font-weight: 700;
 }
 .aboutCopy {
-  max-width: 30rem;
+  grid-area: copy;
+  min-width: 0;
 }
 .aboutCopy > p:first-child {
-  font-size: 1.25rem;
-  line-height: 1.6;
+  font-size: 1.125rem;
+  line-height: 1.65;
 }
 .textLink {
-  display: inline-flex;
-  gap: 2rem;
-  align-items: center;
+  display: inline-block;
   color: var(--accent-ink);
   font-size: 0.9rem;
-  padding-block: 0.4rem;
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  margin-top: 1.125rem;
+}
+.textLink span {
+  margin-left: 0.2rem;
 }
 .closing {
-  padding-bottom: clamp(3rem, 6vw, 6rem);
+  padding-block: clamp(3rem, 8vw, 7rem);
 }
 .activities {
   display: flex;
@@ -434,19 +446,52 @@
   gap: 0.5rem;
   padding: 0;
   list-style: none;
-  margin: 1.25rem 0;
+  margin: 1.375rem 0 0;
 }
 .activities li {
-  padding: 0.4rem 0.8rem;
+  padding: 0.4375rem 0.9375rem;
   border: 1px solid var(--line);
   border-radius: 2rem;
   font-size: 0.8125rem;
 }
+@media (hover: hover) and (pointer: fine) {
+  .activities li:hover {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .activities li {
+    transition:
+      color 300ms,
+      border-color 300ms,
+      transform 300ms;
+  }
+  .textLink {
+    transition: letter-spacing 300ms;
+  }
+  .textLink:hover {
+    letter-spacing: 0.05em;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .activities li:hover {
+    transform: translateY(-3px);
+  }
+}
 .contact {
-  max-width: 52rem;
-  margin-inline: auto;
+  grid-area: contact;
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 860px) {
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "copy" "contact";
+  }
 }
 .contactPending {
+  background: var(--panel);
   border: 1px solid var(--line);
   padding: 2rem;
   border-radius: 1rem;
@@ -539,11 +584,6 @@
     margin-left: 0;
   }
 }
-@media (max-width: 60rem) {
-  .about {
-    gap: 2rem;
-  }
-}
 @media (max-width: 40rem) {
   .introduction {
     padding-block: 3rem 2rem;
@@ -555,9 +595,6 @@
   .sectionHeading {
     align-items: flex-start;
     flex-direction: column;
-  }
-  .about {
-    grid-template-columns: 1fr;
   }
 }
 

@@ -118,7 +118,7 @@ test("missing club image preserves the title and shows an honest fallback", asyn
   await expect(viewer.locator("img")).toHaveCount(0);
 });
 
-for (const width of [375, 834, 1280]) {
+for (const width of [375, 834, 1280, 1440]) {
   test(`sample winners and the closing contact section work at ${width}px`, async ({
     page,
   }, testInfo) => {
@@ -133,30 +133,36 @@ for (const width of [375, 834, 1280]) {
     const allIds = new Set<string>();
     for (const division of ["Master", "A", "B", "C"]) {
       const button = winners.getByRole("button", {
-        name: `Ver ganadores de División ${division}`,
+        name: `Ver fotografía de División ${division}`,
         exact: true,
       });
       await button.focus();
       await button.click();
       const viewer = page.getByRole("dialog");
-      for (let place = 1; place <= 3; place++) {
-        await expect(viewer).toContainText(
-          `${place}.º lugar · División ${division}`,
-        );
-        await expect(viewer.locator("dl")).toHaveCount(0);
-        const image = viewer.locator("img");
-        await expect(image).toBeVisible();
-        allIds.add((await image.getAttribute("src"))!);
-        await page.keyboard.press("ArrowRight");
-      }
-      await expect(viewer).toContainText(`1.º lugar · División ${division}`);
+      await expect(viewer).toContainText(`División de muestra: ${division}`);
+      await expect(viewer.locator("dl")).toHaveCount(1);
+      await expect(viewer).toContainText("Apertura");
+      await expect(viewer.getByRole("button")).toHaveCount(1);
+      await expect(
+        viewer.getByRole("button", { name: /Foto anterior|Foto siguiente/ }),
+      ).toHaveCount(0);
+      const image = viewer.locator("img");
+      await expect(image).toBeVisible();
+      const source = (await image.getAttribute("src"))!;
+      allIds.add(source);
+      await page.keyboard.press("ArrowRight");
+      await expect(image).toHaveAttribute("src", source);
+      await page.keyboard.press("Tab");
+      await expect(
+        viewer.getByRole("button", { name: "Cerrar fotografía" }),
+      ).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(button).toBeFocused();
       await expect
         .poll(() => page.evaluate(() => document.body.style.overflow))
         .not.toBe("hidden");
     }
-    expect(allIds.size).toBe(12);
+    expect(allIds.size).toBe(4);
     await expect(page.locator("#galeria + #sobre-nosotros")).toHaveCount(1);
     const about = page.locator("#sobre-nosotros");
     await expect(
@@ -165,7 +171,52 @@ for (const width of [375, 834, 1280]) {
         .getByRole("listitem"),
     ).toHaveCount(6);
     await expect(page.locator("#contacto")).toHaveCount(1);
+    const heading = about.getByRole("heading", { level: 2 });
+    const copy = about
+      .getByRole("list", { name: "Actividades del club" })
+      .locator("..");
+    const contact = about.locator("#contacto");
+    const copyBox = (await copy.boundingBox())!;
+    const contactBox = (await contact.boundingBox())!;
+    const headingBox = (await heading.boundingBox())!;
+    expect(contactBox.y).toBeGreaterThanOrEqual(copyBox.y + copyBox.height);
+    if (width > 860) {
+      expect(Math.abs(contactBox.x - copyBox.x)).toBeLessThan(1);
+      expect(Math.abs(contactBox.width - copyBox.width)).toBeLessThan(1);
+      expect(contactBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
+    } else {
+      expect(copyBox.y).toBeGreaterThanOrEqual(
+        headingBox.y + headingBox.height,
+      );
+      expect(Math.abs(contactBox.x - copyBox.x)).toBeLessThan(1);
+    }
+    await expect(page.locator("main")).toHaveCSS("color", "rgb(20, 20, 20)");
+    await expect(page.locator("#galeria")).toHaveCSS(
+      "background-color",
+      "rgb(237, 230, 214)",
+    );
+    await expect(page.locator("#galeria")).toHaveCSS("border-top-width", "0px");
+    await expect(page.locator("#galeria")).toHaveCSS(
+      "border-bottom-width",
+      "0px",
+    );
     const form = page.getByRole("form", { name: "Sigamos en contacto." });
+    await expect(form).toHaveCSS("background-color", "rgb(237, 230, 214)");
+    await expect(form.locator("input").first()).toHaveCSS(
+      "background-color",
+      "rgb(250, 245, 236)",
+    );
+    await expect(heading).toHaveCSS("font-weight", "700");
+    await expect(heading.locator("em")).toHaveCSS("font-style", "italic");
+    if (width >= 1280)
+      expect(
+        parseFloat(
+          await heading.evaluate(
+            (element) => getComputedStyle(element).fontSize,
+          ),
+        ),
+      ).toBeGreaterThan(100);
+
     await expect(form.getByRole("textbox")).toHaveCount(2);
     await expect(form.locator("textarea")).toHaveCount(0);
     const submissions: string[] = [];
@@ -252,4 +303,78 @@ test.describe("contact before hydration", () => {
     );
     expect(navigations).toEqual([]);
   });
+});
+
+test("the aperture uses identical rounded SVG coordinates on load and reload without hydration warnings", async ({
+  page,
+}) => {
+  const hydrationErrors: string[] = [];
+  page.on("console", (message) => {
+    if (
+      /hydration|hydrated|didn't match|did not match|server rendered/i.test(
+        message.text(),
+      )
+    )
+      hydrationErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => hydrationErrors.push(error.message));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response =
+      attempt === 0 ? await page.goto("/home") : await page.reload();
+    const html = await response!.text();
+    await page
+      .getByRole("button", {
+        name: "Ver fotografía de División Master",
+        exact: true,
+      })
+      .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    const coordinates = await page.evaluate((source) => {
+      const server = new DOMParser().parseFromString(source, "text/html");
+      function read(root: Document) {
+        return [
+          ...root.querySelectorAll(
+            "#foto-del-mes svg line, #foto-del-mes svg text, #foto-del-mes svg polygon",
+          ),
+        ].map((element) =>
+          ["x", "y", "x1", "y1", "x2", "y2", "points"].flatMap((name) =>
+            element.hasAttribute(name) ? [element.getAttribute(name)!] : [],
+          ),
+        );
+      }
+      return { server: read(server), client: read(document) };
+    }, html);
+    expect(coordinates.client).toEqual(coordinates.server);
+    expect(coordinates.client).toHaveLength(88);
+    for (const values of coordinates.client) {
+      for (const value of values) {
+        for (const number of value.match(/-?\d+(?:\.\d+)?/g) ?? [])
+          expect(number).toMatch(/^-?\d+\.\d{4}$/);
+      }
+    }
+  }
+  expect(hydrationErrors).toEqual([]);
+});
+
+test("activity labels use the reference hover without pretending to be actions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/home#sobre-nosotros");
+  const list = page.getByRole("list", { name: "Actividades del club" });
+  const chip = list.getByRole("listitem").nth(1);
+  await chip.hover();
+  await expect(chip).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");
+  await expect(chip).toHaveCSS("border-color", "rgb(232, 100, 27)");
+  await expect(chip).toHaveCSS("color", "rgb(146, 59, 18)");
+  await expect(list.getByRole("button")).toHaveCount(0);
+  await expect(list.getByRole("link")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(chip).toHaveCSS("transform", "none");
+  await expect(chip).toHaveCSS("transition-duration", "0s");
+  await page
+    .getByRole("button", { name: "Ver fotografía de División A", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCSS("animation-name", "none");
 });

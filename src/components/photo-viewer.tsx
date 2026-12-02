@@ -20,13 +20,7 @@ type OpenViewer = (
 
 export type PhotoViewerHandle = { open: OpenViewer };
 
-export function PhotoViewer({
-  ref,
-  winners = false,
-}: {
-  ref: Ref<PhotoViewerHandle>;
-  winners?: boolean;
-}) {
+export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
   const [selected, setSelected] = useState<Selection | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -117,32 +111,38 @@ export function PhotoViewer({
               first?.focus();
             }
           }
-          if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+          if (
+            selected &&
+            selected.photos.length > 1 &&
+            (event.key === "ArrowRight" || event.key === "ArrowLeft")
+          ) {
             event.preventDefault();
             move(event.key === "ArrowRight" ? 1 : -1);
           }
         }}
       >
         <div className={styles.controls}>
-          <button
-            type="button"
-            aria-label="Foto anterior"
-            onClick={() => move(-1)}
-          >
-            ←
-          </button>
-          <span>
-            {selected === null
-              ? ""
-              : `${selected.index + 1} / ${selected.photos.length}`}
-          </span>
-          <button
-            type="button"
-            aria-label="Foto siguiente"
-            onClick={() => move(1)}
-          >
-            →
-          </button>
+          {selected && selected.photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Foto anterior"
+                onClick={() => move(-1)}
+              >
+                ←
+              </button>
+              <span>
+                {selected.index + 1} / {selected.photos.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Foto siguiente"
+                onClick={() => move(1)}
+              >
+                →
+              </button>
+            </>
+          )}
           <button
             type="button"
             aria-label="Cerrar fotografía"
@@ -158,44 +158,30 @@ export function PhotoViewer({
               <GalleryPhoto key={photo.id} photo={photo} />
             </div>
             <h2 id={titleId}>{photo.title}</h2>
-            {winners ? (
-              <>
-                <p>
-                  {selected!.index + 1}.º lugar · División {photo.division}
-                </p>
-                <p className={styles.disclaimer}>
-                  Premiación y título de muestra · Crédito de autor pendiente
-                </p>
-              </>
-            ) : (
-              <>
-                <p>
-                  Blanco y negro · {photo.width} × {photo.height} px
-                </p>
-                <p>
-                  División de muestra: {photo.division} · Autor: crédito
-                  pendiente
-                </p>
-                <dl className={styles.settings}>
-                  <div>
-                    <dt>Apertura</dt>
-                    <dd>{photo.settings.aperture}</dd>
-                  </div>
-                  <div>
-                    <dt>Velocidad</dt>
-                    <dd>{photo.settings.shutter}</dd>
-                  </div>
-                  <div>
-                    <dt>ISO</dt>
-                    <dd>{photo.settings.iso}</dd>
-                  </div>
-                </dl>
-                <p className={styles.disclaimer}>
-                  Título, división y ajustes simulados; no son los datos EXIF
-                  originales.
-                </p>
-              </>
-            )}
+            <p>
+              Blanco y negro · {photo.width} × {photo.height} px
+            </p>
+            <p>
+              División de muestra: {photo.division} · Autor: crédito pendiente
+            </p>
+            <dl className={styles.settings}>
+              <div>
+                <dt>Apertura</dt>
+                <dd>{photo.settings.aperture}</dd>
+              </div>
+              <div>
+                <dt>Velocidad</dt>
+                <dd>{photo.settings.shutter}</dd>
+              </div>
+              <div>
+                <dt>ISO</dt>
+                <dd>{photo.settings.iso}</dd>
+              </div>
+            </dl>
+            <p className={styles.disclaimer}>
+              Título, división y ajustes simulados; no son los datos EXIF
+              originales.
+            </p>
           </>
         )}
       </dialog>

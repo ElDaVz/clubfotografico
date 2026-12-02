@@ -1,13 +1,32 @@
 import Link from "next/link";
+import localFont from "next/font/local";
 import { SiteBrand } from "../../components/site-brand";
 import styles from "./public.module.css";
 import { PublicNavigation } from "./public-navigation";
+
+const display = localFont({
+  src: [
+    {
+      path: "../../../public/fonts/Poppins-Bold.ttf",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../../../public/fonts/Poppins-BoldItalic.ttf",
+      weight: "700",
+      style: "italic",
+    },
+  ],
+  variable: "--font-public-display",
+  display: "swap",
+  preload: false,
+});
 
 export default function PublicLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${display.variable}`}>
       <header className={styles.header}>
         <div className={styles.masthead}>
           <SiteBrand />

@@ -15,6 +15,10 @@ const photograph = {
   alt: "Flores en una copa de cristal, iluminadas sobre una superficie clara con una larga sombra diagonal.",
 };
 
+function coordinate(value: number) {
+  return value.toFixed(4);
+}
+
 function ApertureDial() {
   return (
     <svg
@@ -29,10 +33,10 @@ function ApertureDial() {
         return (
           <line
             key={i}
-            x1={Math.sin(angle) * 96}
-            y1={-Math.cos(angle) * 96}
-            x2={Math.sin(angle) * inside}
-            y2={-Math.cos(angle) * inside}
+            x1={coordinate(Math.sin(angle) * 96)}
+            y1={coordinate(-Math.cos(angle) * 96)}
+            x2={coordinate(Math.sin(angle) * inside)}
+            y2={coordinate(-Math.cos(angle) * inside)}
             stroke="currentColor"
             strokeWidth="0.6"
           />
@@ -41,8 +45,8 @@ function ApertureDial() {
       {["1.4", "2", "2.8", "4", "5.6", "8", "11", "16"].map((value, i) => (
         <text
           key={value}
-          x={Math.sin((i * Math.PI) / 4) * 81}
-          y={-Math.cos((i * Math.PI) / 4) * 81 + 2}
+          x={coordinate(Math.sin((i * Math.PI) / 4) * 81)}
+          y={coordinate(-Math.cos((i * Math.PI) / 4) * 81 + 2)}
           textAnchor="middle"
           fontSize="5"
           fill="currentColor"
@@ -216,7 +220,7 @@ export function FeaturedPhotograph() {
                       return (
                         <polygon
                           key={i}
-                          points={`${Math.sin(a) * 16},${-Math.cos(a) * 16} ${Math.sin(b) * 16},${-Math.cos(b) * 16} ${Math.sin(b) * 220},${-Math.cos(b) * 220} ${Math.sin(a) * 220},${-Math.cos(a) * 220}`}
+                          points={`${coordinate(Math.sin(a) * 16)},${coordinate(-Math.cos(a) * 16)} ${coordinate(Math.sin(b) * 16)},${coordinate(-Math.cos(b) * 16)} ${coordinate(Math.sin(b) * 220)},${coordinate(-Math.cos(b) * 220)} ${coordinate(Math.sin(a) * 220)},${coordinate(-Math.cos(a) * 220)}`}
                           fill="#1a1a1a"
                           stroke="#615e58"
                           strokeWidth="0.5"

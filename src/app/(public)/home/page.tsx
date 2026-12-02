@@ -149,25 +149,25 @@ export default function HomePage() {
               Sigamos en contacto <span aria-hidden="true">↗</span>
             </a>
           </div>
+          <section
+            id="contacto"
+            className={styles.contact}
+            aria-labelledby="contact-title"
+          >
+            {demoGalleryEnabled() ? (
+              <DemoContactForm />
+            ) : (
+              <div className={styles.contactPending}>
+                <p className="eyebrow">Quetzaltenango, Guatemala</p>
+                <h3 id="contact-title">Sigamos en contacto.</h3>
+                <p>
+                  El canal de contacto del club estará disponible próximamente.
+                </p>
+                <p>Nos dará gusto conocerte.</p>
+              </div>
+            )}
+          </section>
         </div>
-        <section
-          id="contacto"
-          className={styles.contact}
-          aria-labelledby="contact-title"
-        >
-          {demoGalleryEnabled() ? (
-            <DemoContactForm />
-          ) : (
-            <div className={styles.contactPending}>
-              <p className="eyebrow">Quetzaltenango, Guatemala</p>
-              <h3 id="contact-title">Sigamos en contacto.</h3>
-              <p>
-                El canal de contacto del club estará disponible próximamente.
-              </p>
-              <p>Nos dará gusto conocerte.</p>
-            </div>
-          )}
-        </section>
       </section>
     </>
   );

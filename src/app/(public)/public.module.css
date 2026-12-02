@@ -2,6 +2,15 @@
   scroll-padding-top: 5rem;
 }
 .shell {
+  --bg: #faf5ec;
+  --panel: #ede6d6;
+  --stone: #d9d2c3;
+  --text: #141414;
+  --muted: #5a5a5a;
+  --accent: #e8641b;
+  --line: #d9d2c3;
+  background: var(--bg);
+  color: var(--text);
   min-height: 100svh;
   display: flex;
   flex-direction: column;

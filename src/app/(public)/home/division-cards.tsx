@@ -55,10 +55,7 @@ export function DivisionCards({
         tabIndex={0}
       >
         {(["Master", "A", "B", "C"] as const).map((division) => {
-          const winners = photos
-            .filter((photo) => photo.division === division)
-            .slice(0, 3);
-          const first = winners[0];
+          const first = photos.find((photo) => photo.division === division);
           return (
             <article
               className={styles.division}
@@ -70,10 +67,10 @@ export function DivisionCards({
                   <button
                     type="button"
                     className={styles.winnerButton}
-                    aria-label={`Ver ganadores de División ${division}`}
+                    aria-label={`Ver fotografía de División ${division}`}
                     aria-haspopup="dialog"
                     onClick={(event) =>
-                      viewer.current?.open(winners, 0, event.currentTarget)
+                      viewer.current?.open([first], 0, event.currentTarget)
                     }
                   >
                     <div className={styles.winnerImage}>
@@ -83,7 +80,7 @@ export function DivisionCards({
                       División {division}
                     </h3>
                     <p>{first.title}</p>
-                    <span>1.º lugar · Ver los tres puestos ↗</span>
+                    <span>1.º lugar · Ver fotografía ↗</span>
                   </button>
                 </>
               ) : (
@@ -102,7 +99,7 @@ export function DivisionCards({
           );
         })}
       </div>
-      {photos.length > 0 && <PhotoViewer ref={viewer} winners />}
+      {photos.length > 0 && <PhotoViewer ref={viewer} />}
     </>
   );
 }

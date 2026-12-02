@@ -109,7 +109,7 @@ for (const width of [375, 1280]) {
         if (time === 5100)
           await expect(reticle).toHaveCSS(
             "border-top-color",
-            "rgb(232, 111, 42)",
+            "rgb(232, 100, 27)",
           );
       }
       await reveal(feature, 0.5);
