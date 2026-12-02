@@ -287,12 +287,51 @@ test("Foto del mes opens four candidates, supports carousel/inspection and confi
       ).not.toBeVisible();
     }
     await expect(monthly).toBeEnabled();
+    // Hold a poll with the pre-projection revision while the mutation commits.
+    let releasePoll!: () => void;
+    let capturedPoll!: () => void;
+    const pollGate = new Promise<void>((resolve) => {
+      releasePoll = resolve;
+    });
+    const pollCaptured = new Promise<void>((resolve) => {
+      capturedPoll = resolve;
+    });
+    let heldPoll = false;
+    await page.route(`**/api/judging/${eventId}`, async (route) => {
+      if (
+        !heldPoll &&
+        route.request().headers()["x-judging-view"] === "admin"
+      ) {
+        heldPoll = true;
+        const response = await route.fetch();
+        capturedPoll();
+        await pollGate;
+        await route.fulfill({ response });
+      } else await route.continue();
+    });
+    await pollCaptured;
+    const projectionSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/admin/judging/${eventId}`) &&
+        response.request().method() === "POST" &&
+        response.request().postDataJSON().action === "projection",
+    );
     const popup = page.waitForEvent("popup");
     await page
       .getByRole("button", { name: "Abrir proyección", exact: true })
       .click();
     projector = await popup;
+    expect((await projectionSaved).status()).toBe(200);
+    await expect(monthly).toBeDisabled();
+    releasePoll();
+    const monthlySaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/admin/judging/${eventId}`) &&
+        response.request().method() === "POST" &&
+        response.request().postDataJSON().action === "monthly-start",
+    );
     await monthly.click();
+    expect((await monthlySaved).status()).toBe(200);
     const showcase = page.getByRole("region", {
       name: "Elección de Foto del mes",
     });

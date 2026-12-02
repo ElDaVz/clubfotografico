@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DivisionCards } from "./division-cards";
 import { FeaturedPhotograph } from "./featured-photograph";
 import styles from "./home.module.css";
 
@@ -42,9 +43,10 @@ export default function HomePage() {
         </div>
         <div className={styles.aboutCopy}>
           <p>
-            Club fotográfico de Quetzaltenango sin fines de lucro que reúne amantes de la fotografía y
-            realiza diversas actividades fotográficas (talleres, charlas, tours,
-            concursos, eventos benéficos, exposiciones, etc.)
+            Club fotográfico de Quetzaltenango sin fines de lucro que reúne
+            amantes de la fotografía y realiza diversas actividades fotográficas
+            (talleres, charlas, tours, concursos, eventos benéficos,
+            exposiciones, etc.)
           </p>
           <a className={styles.textLink} href="#contacto">
             Sigamos en contacto <span aria-hidden="true">↗</span>
@@ -75,22 +77,7 @@ export default function HomePage() {
             de cada división.
           </p>
         </div>
-        <div className={styles.divisions}>
-          {(["Master", "A", "B", "C"] as const).map((division) => (
-            <article
-              className={styles.division}
-              key={division}
-              aria-label={`División ${division}`}
-            >
-              <div className={styles.divisionFrame} aria-hidden="true">
-                {division}
-              </div>
-              <h3 className={styles.divisionLabel}>División {division}</h3>
-              <p>Los tres primeros lugares de esta división.</p>
-              <span className={styles.pending}>Sin resultados publicados</span>
-            </article>
-          ))}
-        </div>
+        <DivisionCards />
       </section>
 
       <section

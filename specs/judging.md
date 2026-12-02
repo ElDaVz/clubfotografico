@@ -67,3 +67,7 @@ Status: guided division judging and the separate Foto del mes deliberation imple
 - Annual gala judging procedures remain separate. Monthly deliberation is defined in [AWD-06](awards.md), not the division scoring rules.
 
 - **JDG-28:** Finishing all divisions leaves the existing panel/projection available for Foto del mes under [AWD-06](awards.md). Final event completion requires the deliberated winner when all four division winners exist, then atomically records participation/placement points and the monthly bonus under [PTS-08](standings.md) and revokes access. Failure leaves judging unfinalized and retryable; it never publishes results. Unofficial events finalize without league posting or official monthly selection.
+
+## Client synchronization after administrative changes
+
+Keep administrative actions disabled until a successful mutation has been followed by a fresh judging snapshot. An in-flight poll begun before the mutation cannot satisfy that refresh: await it and then read again. The internal refresh operation is awaitable; reads remain serialized, and unmounted/event-changed readers do not update the current view. Connection errors keep administrative mutations disabled until polling recovers, without automatically retrying writes or regenerating projection credentials. Preserve server revision checks and stale-view rejection. See the [application boundaries](../architecture.md).

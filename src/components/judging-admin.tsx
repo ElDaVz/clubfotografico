@@ -32,18 +32,19 @@ export function JudgingAdmin({
   official: boolean;
 }) {
   const { view, error, refresh } = useJudging(eventId, { administrator: true });
-  const [busy, setBusy] = useState(false),
+  const [saving, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [failed, setFailed] = useState(false),
     [secret, setSecret] = useState<{ label: string; value: string } | null>(
       null,
     );
+  const busy = saving || Boolean(error && view);
   const [tab, setTab] = useState<Tab>("live");
   const projectionWindow = useRef<Window | null>(null);
   const guard = useRef(false);
   const advanceRef = useRef<() => void>(() => {});
   async function act(action: string, extra: Record<string, unknown> = {}) {
-    if (guard.current) return false;
+    if (guard.current || (error && action !== "prepare")) return false;
     guard.current = true;
     setBusy(true);
     setMessage("");
@@ -79,12 +80,12 @@ export function JudgingAdmin({
           : "Juzgamiento finalizado. Este evento no suma puntos de liga.",
       };
       setMessage(messages[action] ?? "Cambio guardado.");
-      refresh();
+      await refresh();
       return true;
     } catch (e) {
       setFailed(true);
       setMessage(e instanceof Error ? e.message : "No fue posible guardar.");
-      refresh();
+      await refresh();
       return false;
     } finally {
       guard.current = false;
@@ -92,7 +93,7 @@ export function JudgingAdmin({
     }
   }
   async function openProjection() {
-    if (guard.current || !view) return;
+    if (guard.current || error || !view) return;
     setFailed(false);
     if (projectionWindow.current && !projectionWindow.current.closed) {
       projectionWindow.current.focus();
@@ -130,7 +131,7 @@ export function JudgingAdmin({
         );
         setMessage("Proyección abierta.");
       }
-      refresh();
+      await refresh();
     } catch (e) {
       if (!popup.closed) popup.close();
       projectionWindow.current = null;
@@ -138,7 +139,7 @@ export function JudgingAdmin({
       setMessage(
         e instanceof Error ? e.message : "No fue posible abrir la proyección.",
       );
-      refresh();
+      await refresh();
     } finally {
       guard.current = false;
       setBusy(false);
