@@ -1,4 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { DemoContactForm } from "../../../components/demo-contact-form";
+import { demoGallery, demoGalleryEnabled } from "../../../shared/demo-gallery";
+import { GalleryCollection } from "../../../components/gallery-collection";
+import { GalleryEmptyState } from "../../../components/gallery-empty-state";
+import galleryStyles from "../../../components/gallery-empty-state.module.css";
 import { DivisionCards } from "./division-cards";
 import { FeaturedPhotograph } from "./featured-photograph";
 import styles from "./home.module.css";
@@ -6,6 +12,8 @@ import styles from "./home.module.css";
 export const metadata: Metadata = { title: "Galería del club" };
 
 export default function HomePage() {
+  const collection = demoGallery();
+  const photos = collection.slice(0, 7);
   return (
     <>
       <section
@@ -27,32 +35,6 @@ export default function HomePage() {
       </section>
 
       <FeaturedPhotograph />
-
-      <section
-        id="sobre-nosotros"
-        className={`container ${styles.about}`}
-        aria-labelledby="about-title"
-      >
-        <div className={styles.aboutHeading}>
-          <p className="eyebrow">Sobre nosotros</p>
-          <h2 id="about-title">
-            Distintas miradas.
-            <br />
-            <em>Una misma pasión.</em>
-          </h2>
-        </div>
-        <div className={styles.aboutCopy}>
-          <p>
-            Club fotográfico de Quetzaltenango sin fines de lucro que reúne
-            amantes de la fotografía y realiza diversas actividades fotográficas
-            (talleres, charlas, tours, concursos, eventos benéficos,
-            exposiciones, etc.)
-          </p>
-          <a className={styles.textLink} href="#contacto">
-            Sigamos en contacto <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </section>
 
       <section
         id="ganadores-del-mes"
@@ -77,7 +59,13 @@ export default function HomePage() {
             de cada división.
           </p>
         </div>
-        <DivisionCards />
+        {collection.length > 0 && (
+          <p className={styles.demoNote}>
+            Ganadores de demostración · Puestos y títulos simulados; créditos de
+            autor pendientes.
+          </p>
+        )}
+        <DivisionCards photos={collection} />
       </section>
 
       <section
@@ -89,7 +77,9 @@ export default function HomePage() {
           <div className={styles.sectionHeading}>
             <div>
               <p className="eyebrow">Cada fotografía cuenta</p>
-              <h2 id="gallery-title">Galería del mes</h2>
+              <h2 id="gallery-title">
+                Galería <em>del mes</em>
+              </h2>
             </div>
             <p>
               Un espacio para todas
@@ -97,37 +87,87 @@ export default function HomePage() {
               las imágenes del salón.
             </p>
           </div>
-          <div className={styles.galleryEmpty}>
-            <span className={styles.emptyMarker} aria-hidden="true">
-              [ &nbsp; ]
-            </span>
-            <h3>La galería está por comenzar.</h3>
-            <p>
-              Después de la publicación de cada salón, aquí podrás recorrer
-              todas sus fotografías, más allá de los premios.
-            </p>
-            <span className={styles.pending}>
-              Aún no hay un salón publicado
-            </span>
-          </div>
+          {photos.length ? (
+            <>
+              <GalleryCollection photos={photos} compact />
+              <p className={styles.galleryAction}>
+                <Link className={galleryStyles.link} href="/galeria">
+                  Ver galería <span aria-hidden="true">↗</span>
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <div className={styles.galleryMosaic} aria-hidden="true">
+                {Array.from({ length: 7 }, (_, index) => (
+                  <div key={index} />
+                ))}
+              </div>
+              <GalleryEmptyState>
+                <Link className={galleryStyles.link} href="/galeria">
+                  Ver galería <span aria-hidden="true">↗</span>
+                </Link>
+              </GalleryEmptyState>
+            </>
+          )}
         </div>
       </section>
 
       <section
-        id="contacto"
-        className={styles.contact}
-        aria-labelledby="contact-title"
+        id="sobre-nosotros"
+        className={`container ${styles.closing}`}
+        aria-labelledby="about-title"
       >
-        <div className={`container ${styles.contactContent}`}>
-          <p className="eyebrow">Seamos parte de la conversación</p>
-          <h2 id="contact-title">
-            ¿Compartes nuestra
-            <br />
-            <em>pasión por la fotografía?</em>
-          </h2>
-          <p>El canal de contacto del club estará disponible próximamente.</p>
-          <span className={styles.contactNote}>Nos dará gusto conocerte.</span>
+        <div className={styles.about}>
+          <div className={styles.aboutHeading}>
+            <p className="eyebrow">Sobre nosotros</p>
+            <h2 id="about-title">
+              Distintas miradas.
+              <br />
+              <em>Una misma pasión.</em>
+            </h2>
+          </div>
+          <div className={styles.aboutCopy}>
+            <p>
+              Club fotográfico de Quetzaltenango sin fines de lucro que reúne
+              amantes de la fotografía y realiza diversas actividades
+              fotográficas.
+            </p>
+            <ul className={styles.activities} aria-label="Actividades del club">
+              {[
+                "Talleres",
+                "Charlas",
+                "Tours",
+                "Concursos",
+                "Eventos benéficos",
+                "Exposiciones",
+              ].map((activity) => (
+                <li key={activity}>{activity}</li>
+              ))}
+            </ul>
+            <a className={styles.textLink} href="#contacto">
+              Sigamos en contacto <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </div>
+        <section
+          id="contacto"
+          className={styles.contact}
+          aria-labelledby="contact-title"
+        >
+          {demoGalleryEnabled() ? (
+            <DemoContactForm />
+          ) : (
+            <div className={styles.contactPending}>
+              <p className="eyebrow">Quetzaltenango, Guatemala</p>
+              <h3 id="contact-title">Sigamos en contacto.</h3>
+              <p>
+                El canal de contacto del club estará disponible próximamente.
+              </p>
+              <p>Nos dará gusto conocerte.</p>
+            </div>
+          )}
+        </section>
       </section>
     </>
   );

@@ -1,0 +1,31 @@
+.gallery {
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--accent-ink);
+  text-underline-offset: 0.25em;
+}
+.heading {
+  padding-block: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+.heading h1 {
+  font-size: clamp(2.75rem, 7vw, 5rem);
+  line-height: 1.1;
+  margin-block: 0.75rem 1rem;
+}
+.heading > p:last-child {
+  color: var(--muted);
+  max-width: 32rem;
+  margin-bottom: 0;
+}
+.empty {
+  padding: clamp(1rem, 4vw, 3rem) 1rem;
+  margin-top: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--stone) 18%, var(--bg));
+}

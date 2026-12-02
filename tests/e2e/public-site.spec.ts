@@ -12,6 +12,13 @@ for (const width of [320, 768, 1280]) {
     const cards = section.getByRole("article");
     await expect(cards).toHaveCount(4);
     await expect(section.locator("img, button, a")).toHaveCount(0);
+    // The dense desktop fan opens on keyboard focus so every label is readable.
+    if (width === 1280) {
+      await section
+        .getByRole("group", { name: "Ganadores por división" })
+        .focus();
+      await expect(cards.nth(1)).toHaveCSS("margin-left", "14px");
+    }
     for (const division of ["Master", "A", "B", "C"]) {
       const card = section.getByRole("article", {
         name: `División ${division}`,
@@ -58,6 +65,9 @@ for (const width of [320, 768, 1280]) {
 
     if (width === 1280) {
       await page.mouse.move(0, 0);
+      await section
+        .getByRole("group")
+        .evaluate((element: HTMLElement) => element.blur());
       const second = cards.nth(1);
       await expect
         .poll(() =>
@@ -122,7 +132,7 @@ test("anonymous visitors reach the public home with an archival highlight and no
         .evaluate((image: HTMLImageElement) => image.naturalWidth),
     )
     .toBe(720);
-  await expect(page.locator("#foto-del-mes + section")).toHaveAttribute(
+  await expect(page.locator("#galeria + section")).toHaveAttribute(
     "id",
     "sobre-nosotros",
   );
@@ -213,7 +223,7 @@ for (const width of [375, 1280]) {
         );
     }
     await expect(
-      page.getByRole("region", { name: /compartes nuestra/i }),
+      page.getByRole("region", { name: "Sigamos en contacto.", exact: true }),
     ).toContainText(
       "El canal de contacto del club estará disponible próximamente.",
     );

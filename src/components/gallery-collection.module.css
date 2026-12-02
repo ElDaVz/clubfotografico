@@ -1,0 +1,142 @@
+.notice {
+  margin-block: 1.5rem 2rem;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--stone) 22%, var(--bg));
+}
+.notice strong {
+  font-size: 0.875rem;
+}
+.notice p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.collection {
+  columns: 3;
+  column-gap: 14px;
+}
+.photo {
+  break-inside: avoid;
+  margin: 0 0 14px;
+}
+.thumbnail {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.thumbnail:focus-visible {
+  outline: 3px solid var(--accent-ink);
+  outline-offset: 3px;
+}
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.unavailable {
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  background: var(--stone);
+}
+.viewer {
+  width: min(92vw, 75rem);
+  max-width: 92vw;
+  max-height: 92svh;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #141414;
+  color: #fdfbf7;
+  overflow: auto;
+}
+.viewer::backdrop {
+  background: #000e;
+}
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.controls button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid #777;
+  background: #252525;
+  color: #fff;
+  font-size: 1.25rem;
+}
+.controls button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.fullImage {
+  display: flex;
+  justify-content: center;
+}
+.fullImage .image {
+  width: auto;
+  max-width: 100%;
+  max-height: 62svh;
+}
+.fullImage .unavailable {
+  width: min(100%, 30rem);
+  max-height: 62svh;
+}
+.viewer h2 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+.viewer p {
+  margin: 0.5rem 0;
+}
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-block: 1rem;
+}
+.settings dt,
+.disclaimer {
+  color: #c9c5bd;
+  font-size: 0.8125rem;
+}
+.settings dd {
+  margin: 0.25rem 0 0;
+}
+@media (max-width: 65rem) {
+  .collection {
+    columns: 2;
+  }
+}
+@media (max-width: 40rem) {
+  .collection {
+    columns: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .photo {
+    position: relative;
+    transition:
+      transform 220ms ease,
+      filter 220ms ease;
+  }
+  .photo:hover,
+  .photo:focus-within {
+    z-index: 1;
+    transform: scale(1.04);
+    filter: drop-shadow(0 10px 16px #0003);
+  }
+}

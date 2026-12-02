@@ -66,6 +66,7 @@ try {
   await run(["run", "media:worker", "--", "--once"]);
   await run(["run", "build"]);
   await run(["run", "test:e2e"]);
+  await run(["run", "test:preview"]);
 } catch {
   console.error(
     "Isolated verification failed; check the command output above.",

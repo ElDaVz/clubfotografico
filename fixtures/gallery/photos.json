@@ -1,0 +1,145 @@
+[
+  {
+    "id": "club-01",
+    "title": "Hilos de cristal",
+    "alt": "Gotas de agua suspendidas en los hilos de una telaraña.",
+    "width": 2021,
+    "height": 1515,
+    "division": "Master",
+    "aperture": "f/8",
+    "shutter": "1/250 s",
+    "iso": 200
+  },
+  {
+    "id": "club-02",
+    "title": "Línea de costa",
+    "alt": "Acantilado y una cerca sobre la costa, con el mar al fondo.",
+    "width": 1152,
+    "height": 2048,
+    "division": "A",
+    "aperture": "f/11",
+    "shutter": "1/320 s",
+    "iso": 100
+  },
+  {
+    "id": "club-03",
+    "title": "Un instante en la copa",
+    "alt": "Agua cayendo en una copa de cristal sobre fondo oscuro.",
+    "width": 1352,
+    "height": 2048,
+    "division": "B",
+    "aperture": "f/5.6",
+    "shutter": "1/1000 s",
+    "iso": 400
+  },
+  {
+    "id": "club-04",
+    "title": "Collar de rocío",
+    "alt": "Pequeñas gotas alineadas sobre una telaraña.",
+    "width": 1974,
+    "height": 1141,
+    "division": "C",
+    "aperture": "f/8",
+    "shutter": "1/200 s",
+    "iso": 200
+  },
+  {
+    "id": "club-05",
+    "title": "Luz entre montañas",
+    "alt": "Luz sobre un lago bajo montañas y nubes oscuras.",
+    "width": 1670,
+    "height": 2048,
+    "division": "Master",
+    "aperture": "f/11",
+    "shutter": "1/125 s",
+    "iso": 100
+  },
+  {
+    "id": "club-06",
+    "title": "Constelación de gotas",
+    "alt": "Gotas de agua sobre una superficie iluminada en diagonal.",
+    "width": 2048,
+    "height": 1625,
+    "division": "A",
+    "aperture": "f/4",
+    "shutter": "1/500 s",
+    "iso": 200
+  },
+  {
+    "id": "club-07",
+    "title": "Corrientes",
+    "alt": "Ondas y reflejos de luz en el agua.",
+    "width": 2048,
+    "height": 1365,
+    "division": "B",
+    "aperture": "f/5.6",
+    "shutter": "1/400 s",
+    "iso": 200
+  },
+  {
+    "id": "club-08",
+    "title": "Orilla luminosa",
+    "alt": "Una ola se acerca a la orilla bajo un cielo luminoso.",
+    "width": 1536,
+    "height": 2048,
+    "division": "C",
+    "aperture": "f/8",
+    "shutter": "1/500 s",
+    "iso": 100
+  },
+  {
+    "id": "club-09",
+    "title": "Círculos de agua",
+    "alt": "Ondas circulares alrededor de un objeto claro bajo el agua.",
+    "width": 2048,
+    "height": 1365,
+    "division": "Master",
+    "aperture": "f/5.6",
+    "shutter": "1/250 s",
+    "iso": 200
+  },
+  {
+    "id": "club-10",
+    "title": "Flores frente al lago",
+    "alt": "Flores frente a un lago rodeado de árboles.",
+    "width": 1080,
+    "height": 1350,
+    "division": "A",
+    "aperture": "f/8",
+    "shutter": "1/160 s",
+    "iso": 100
+  },
+  {
+    "id": "club-11",
+    "title": "La piel de la hoja",
+    "alt": "Gotas de agua sobre una hoja con nervaduras marcadas.",
+    "width": 2048,
+    "height": 1152,
+    "division": "B",
+    "aperture": "f/5.6",
+    "shutter": "1/250 s",
+    "iso": 200
+  },
+  {
+    "id": "club-12",
+    "title": "Horizonte del lago",
+    "alt": "Vista panorámica de un lago con montañas y una población en su orilla.",
+    "width": 2048,
+    "height": 1229,
+    "division": "C",
+    "aperture": "f/11",
+    "shutter": "1/250 s",
+    "iso": 100
+  },
+  {
+    "id": "club-13",
+    "title": "Palabras bajo la lluvia",
+    "alt": "Gotas de agua sobre las páginas de un libro abierto.",
+    "width": 1536,
+    "height": 2048,
+    "division": "Master",
+    "aperture": "f/4",
+    "shutter": "1/200 s",
+    "iso": 200
+  }
+]

@@ -95,6 +95,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser workflows against production build
         run: npm run test:e2e
+      - name: Local gallery preview workflows
+        run: npm run test:preview
 
   required:
     name: Required checks

@@ -1,0 +1,26 @@
+.form {
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--stone) 18%, var(--bg));
+}
+.form h3 {
+  margin: 0.5rem 0 1rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+.form label {
+  margin-top: 1.25rem;
+}
+.form button {
+  margin-top: 1.5rem;
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
+.note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.form [role="status"] {
+  margin-bottom: 0;
+  color: var(--accent-ink);
+}
