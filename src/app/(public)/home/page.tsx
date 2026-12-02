@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FeaturedPhotograph } from "./featured-photograph";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = { title: "Galería del club" };
@@ -7,30 +8,50 @@ export default function HomePage() {
   return (
     <>
       <section
-        id="foto-del-mes"
-        className={styles.hero}
+        id="inicio"
+        className={`container ${styles.introduction}`}
         aria-labelledby="home-title"
       >
-        <div className={styles.heroBanner}>
-          <p className="eyebrow">
-            Club Fotográfico Quetzaltenango · Foto del Mes
-          </p>
-          <h1 id="home-title">
-            Una forma de ver. <em>Un lugar para compartir.</em>
-          </h1>
-          <div className={styles.emptyFrame}>
-            <span className={styles.frameLabel}>Una mirada por descubrir</span>
-            <span className={styles.frameLine} aria-hidden="true" />
-            <h2>La próxima imagen tendrá su lugar aquí.</h2>
-            <p>Aún no hay una Foto del Mes publicada.</p>
-          </div>
-          <p className={styles.featureCaption}>
-            Cada encuentro, una nueva mirada.
-          </p>
+        <p className="eyebrow">Quetzaltenango · Una mirada del club</p>
+        <h1 id="home-title">
+          <span>Revelando</span> <em>miradas.</em>
+        </h1>
+        <p className={styles.introductionCopy}>
+          Asociación sin fines de lucro que reúne amantes de la fotografía.
+          Distintas miradas, una misma pasión.
+        </p>
+        <a className={styles.introductionLink} href="#foto-del-mes">
+          Ver foto del mes <span aria-hidden="true">↓</span>
+        </a>
+      </section>
+
+      <FeaturedPhotograph />
+
+      <section
+        id="sobre-nosotros"
+        className={`container ${styles.about}`}
+        aria-labelledby="about-title"
+      >
+        <div className={styles.aboutHeading}>
+          <p className="eyebrow">Sobre nosotros</p>
+          <h2 id="about-title">
+            Distintas miradas.
+            <br />
+            <em>Una misma pasión.</em>
+          </h2>
+          <span className={styles.aboutLocation}>
+            Quetzaltenango, Guatemala
+          </span>
         </div>
-        <div className={`container ${styles.heroFootnote}`}>
-          <span>El último martes de cada mes</span>
-          <span>Master · A · B · C</span>
+        <div className={styles.aboutCopy}>
+          <p>
+            Asociación sin fines de lucro que reúne amantes de la fotografía y
+            realiza diversas actividades fotográficas (talleres, charlas, tours,
+            concursos, eventos benéficos, exposiciones, etc.)
+          </p>
+          <a className={styles.textLink} href="#contacto">
+            Sigamos en contacto <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </section>
 
@@ -106,39 +127,6 @@ export default function HomePage() {
               Aún no hay un salón publicado
             </span>
           </div>
-        </div>
-      </section>
-
-      <section
-        id="sobre-nosotros"
-        className={`container ${styles.about}`}
-        aria-labelledby="about-title"
-      >
-        <div className={styles.aboutHeading}>
-          <p className="eyebrow">Sobre nosotros</p>
-          <h2 id="about-title">
-            Distintas miradas.
-            <br />
-            <em>Una misma pasión.</em>
-          </h2>
-          <span className={styles.aboutLocation}>
-            Quetzaltenango, Guatemala
-          </span>
-        </div>
-        <div className={styles.aboutCopy}>
-          <p>
-            Somos el Club Fotográfico Quetzaltenango: una comunidad que se
-            encuentra alrededor de la fotografía.
-          </p>
-          <p>
-            El último martes de cada mes celebramos nuestra competencia. Las
-            divisiones Master, A, B y C reúnen a los socios en un mismo espacio
-            para compartir su trabajo. Los nuevos integrantes comienzan en la
-            división C.
-          </p>
-          <a className={styles.textLink} href="#contacto">
-            Sigamos en contacto <span aria-hidden="true">↗</span>
-          </a>
         </div>
       </section>
 
