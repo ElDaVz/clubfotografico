@@ -1,0 +1,56 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+.reticle {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(4rem, 18cqw, 18cqh);
+  aspect-ratio: 1;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 2px #0008;
+  transform: translate(-50%, -50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .layer[data-running="true"] .reticle {
+    display: block;
+    animation: focus-search 5s ease-in-out infinite;
+  }
+}
+@keyframes focus-search {
+  0% {
+    left: 72%;
+    top: 28%;
+    transform: translate(-50%, -50%) scale(1.4);
+    border-color: var(--accent);
+    opacity: 1;
+  }
+  30% {
+    left: 35%;
+    top: 62%;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  45%,
+  100% {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  49.99% {
+    border-color: var(--accent);
+  }
+  50%,
+  95% {
+    border-color: #2e9e4f;
+    opacity: 1;
+  }
+  100% {
+    border-color: #2e9e4f;
+    opacity: 0;
+  }
+}

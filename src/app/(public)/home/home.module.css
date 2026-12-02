@@ -54,8 +54,13 @@
 }
 .viewfinder {
   position: relative;
-  width: min(100%, 45rem, 82svh);
-  aspect-ratio: 4 / 3;
+  --photo-height-limit: 61.5svh;
+  width: min(
+    100%,
+    var(--photo-width),
+    calc(var(--photo-height-limit) * var(--photo-ratio))
+  );
+  aspect-ratio: var(--photo-ratio);
   justify-self: center;
 }
 .photographFrame {
@@ -215,10 +220,10 @@
     gap: 2rem;
   }
   .viewfinder {
-    width: min(100%, 45rem, 58svh);
+    --photo-height-limit: 43.5svh;
   }
   .feature[data-reveal="true"] .viewfinder {
-    margin-bottom: min(12vw, 6rem);
+    margin-bottom: max(0px, calc(var(--dial-overhang, 0px) - 1rem));
   }
   .featureCaption {
     width: min(100%, 45rem);

@@ -184,6 +184,7 @@ test("an unavailable archive keeps its real credit without a broken image or dec
   const hero = page.locator("#foto-del-mes");
   await expect(hero.getByRole("status")).toHaveText("Fotografía no disponible");
   await expect(hero.getByRole("img")).toHaveCount(0);
+  await expect(hero.locator("[data-focus-layer]")).toHaveCount(0);
   await expect(hero.locator('[style*="background-image"]')).toHaveCount(0);
   await expect(hero).toContainText("Hector Urizar");
   await expect(hero).toContainText("Agosto 2026");
@@ -201,6 +202,7 @@ test("the featured photograph stays still when reduced motion is requested", asy
     .toBe(720);
   await expect(photo.locator("..")).toHaveCSS("animation-name", "none");
   await expect(photo).toHaveCSS("filter", "none");
+  await expect(page.locator("[data-focus-layer] span")).toBeHidden();
 });
 
 for (const width of [375, 1280]) {
@@ -329,6 +331,7 @@ test("without JavaScript the introduction, complete photograph and credits remai
     await expect(feature.locator("figcaption")).toHaveCSS("opacity", "1");
     await expect(feature).toContainText("Hector Urizar");
     await expect(feature).not.toHaveAttribute("data-reveal", "true");
+    await expect(feature.locator("[data-focus-layer] span")).toBeHidden();
   } finally {
     await context.close();
   }

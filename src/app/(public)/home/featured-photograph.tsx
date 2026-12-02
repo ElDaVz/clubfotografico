@@ -1,11 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { FocusOverlay } from "../../../components/focus-overlay";
 import styles from "./home.module.css";
 
 const photograph = {
   src: "/photographs/foto-del-mes-agosto-2026.jpg",
+  width: 720,
+  height: 540,
   author: "Hector Urizar",
   month: "Agosto 2026",
   theme: "Flor minimalista (color)",
@@ -53,6 +56,12 @@ function ApertureDial() {
 
 export function FeaturedPhotograph() {
   const [failed, setFailed] = useState(false);
+  const [imageSize, setImageSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [focusReady, setFocusReady] = useState(false);
+  const size = imageSize ?? photograph;
   const feature = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const composition = useRef<HTMLElement>(null);
@@ -67,7 +76,10 @@ export function FeaturedPhotograph() {
     let disposed = false;
     const update = () => {
       frame = 0;
-      if (element.dataset.reveal !== "true") return;
+      if (element.dataset.reveal !== "true") {
+        setFocusReady(false);
+        return;
+      }
       const distance = element.offsetHeight - window.innerHeight;
       const progress =
         distance > 0
@@ -77,6 +89,7 @@ export function FeaturedPhotograph() {
             )
           : 1;
       element.style.setProperty("--reveal", String(progress));
+      setFocusReady(progress >= 0.95 && imageSize !== null);
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -84,6 +97,14 @@ export function FeaturedPhotograph() {
     const configure = () => {
       if (disposed) return;
       element.dataset.reveal = String(!motion.matches && !failed);
+      const image = figure.querySelector("img");
+      if (image) {
+        const bounds = image.getBoundingClientRect();
+        element.style.setProperty(
+          "--dial-overhang",
+          `${Math.max(0, (bounds.width * 1.16 - bounds.height) / 2)}px`,
+        );
+      }
       // A short landscape viewport must scroll normally rather than trap the caption.
       const spacing = getComputedStyle(content);
       const neededHeight =
@@ -107,7 +128,7 @@ export function FeaturedPhotograph() {
       window.removeEventListener("resize", configure);
       motion.removeEventListener("change", configure);
     };
-  }, [failed]);
+  }, [failed, imageSize]);
 
   return (
     <section
@@ -118,7 +139,15 @@ export function FeaturedPhotograph() {
     >
       <div ref={stage} className={styles.photographStage}>
         <figure ref={composition} className={styles.featureContent}>
-          <div className={styles.viewfinder}>
+          <div
+            className={styles.viewfinder}
+            style={
+              {
+                "--photo-ratio": size.width / size.height,
+                "--photo-width": `${size.width}px`,
+              } as CSSProperties
+            }
+          >
             {!failed && <ApertureDial />}
             <div className={styles.photographFrame}>
               {failed ? (
@@ -129,15 +158,22 @@ export function FeaturedPhotograph() {
                 <Image
                   src={photograph.src}
                   alt={photograph.alt}
-                  width={720}
-                  height={540}
+                  width={photograph.width}
+                  height={photograph.height}
                   unoptimized
                   fetchPriority="high"
                   loading="eager"
                   className={styles.photograph}
                   onError={() => setFailed(true)}
+                  onLoad={(event) => {
+                    const { naturalWidth: width, naturalHeight: height } =
+                      event.currentTarget;
+                    if (width > 0 && height > 0)
+                      setImageSize({ width, height });
+                  }}
                 />
               )}
+              {!failed && <FocusOverlay active={focusReady} />}
               {!failed && (
                 <div className={styles.apertureHousing} aria-hidden="true">
                   <svg
