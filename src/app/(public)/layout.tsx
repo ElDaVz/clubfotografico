@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteBrand } from "../../components/site-brand";
 import styles from "./public.module.css";
+import { PublicNavigation } from "./public-navigation";
 
 export default function PublicLayout({
   children,
@@ -10,20 +11,7 @@ export default function PublicLayout({
       <header className={styles.header}>
         <div className={styles.masthead}>
           <SiteBrand />
-          <nav className={styles.navigation} aria-label="Navegación principal">
-            <Link href="/home" aria-current="page">
-              Inicio
-            </Link>
-            <Link href="/agenda">Agenda</Link>
-            <Link href="/home#foto-del-mes">Foto del mes</Link>
-            <Link href="/home#ganadores-del-mes">Ganadores del mes</Link>
-            <Link href="/home#galeria">Galería del mes</Link>
-            <Link href="/home#sobre-nosotros">Sobre nosotros</Link>
-            <Link href="/home#contacto">Contacto</Link>
-          </nav>
-          <Link className={styles.login} href="/ingresar">
-            Ingresar
-          </Link>
+          <PublicNavigation />
         </div>
       </header>
       <main id="contenido" tabIndex={-1}>
