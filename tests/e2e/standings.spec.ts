@@ -125,6 +125,32 @@ for (const width of [375, 1280])
     await page.setViewportSize({ width, height: 900 });
     await login(page);
     await page.goto(`/admin/tablas?year=${year}`);
+    const rulesButton = page.getByRole("button", {
+      name: "Reglas de puntos",
+      exact: true,
+    });
+    await rulesButton.click();
+    const rules = page.getByRole("dialog", {
+      name: "Reglas de puntos",
+      exact: true,
+    });
+    await expect(rules).toContainText("Foto del mes: 5 puntos adicionales.");
+    await page.keyboard.press("Escape");
+    await expect(rules).not.toBeVisible();
+    await expect(rulesButton).toBeFocused();
+    await page.getByRole("button", { name: "Exportar", exact: true }).click();
+    const exports = page.getByRole("dialog", {
+      name: "Exportar CSV",
+      exact: true,
+    });
+    await expect(
+      exports.getByRole("link", {
+        name: "Exportar clasificación CSV",
+        exact: true,
+      }),
+    ).toHaveAttribute("href", `/api/admin/tablas?year=${year}&export=summary`);
+    await page.keyboard.press("Escape");
+    await expect(exports).not.toBeVisible();
     await expect(
       page.getByText(
         "No hay participantes con puntos registrados para estos filtros.",
@@ -141,7 +167,7 @@ for (const width of [375, 1280])
     await history.getByLabel("Evento finalizado").selectOption(eventId);
     await expect(
       history.getByText(
-        "4 puntos por participación + 50 por premios = 54 puntos.",
+        "4 puntos por participación + 50 por premios + 0 por Foto del mes = 54 puntos.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -248,6 +274,8 @@ for (const width of [375, 1280])
       ajustes: "0",
       participacion: "4",
       premios: "50",
+      foto_del_mes: "0",
+      victorias_mes: "0",
     });
     const ledger = await page.request.get(
       `/api/admin/tablas?year=${year}&export=ledger`,
@@ -257,6 +285,9 @@ for (const width of [375, 1280])
       bom: true,
     }) as Record<string, string>[];
     expect(movements).toHaveLength(10);
+    expect(movements.some((movement) => movement.tipo === "monthly")).toBe(
+      false,
+    );
     expect(movements.reduce((sum, m) => sum + Number(m.puntos), 0)).toBe(54);
     await page.getByLabel("Mes", { exact: true }).selectOption("2");
     await page

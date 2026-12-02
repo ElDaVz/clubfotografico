@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { decode } from "next-auth/jwt";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { database, closeDatabase } from "../../src/shared/db";
@@ -13,6 +13,11 @@ import {
   judgeAssignments,
   judgingEvents,
   judgeVotes,
+  judgingRounds,
+  monthlyAwards,
+  pointMovements,
+  leaguePostings,
+  audit,
 } from "../../src/shared/db/schema";
 import {
   adminAction,
@@ -26,6 +31,10 @@ import {
 import { judgeLogin, type JudgeClaims } from "../../src/modules/judging/access";
 import type { Claims } from "../../src/modules/authentication/service";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
+import {
+  readTable,
+  incorporateHistory,
+} from "../../src/modules/standings/service";
 let admin: Claims,
   eventId: string,
   ownerId: string,
@@ -110,7 +119,11 @@ async function setupPanel() {
     });
   }
 }
-async function photo(slot: number, division: "C" | "A" = "C", ready = true) {
+async function photo(
+  slot: number,
+  division: "Master" | "A" | "B" | "C" = "C",
+  ready = true,
+) {
   const id = randomUUID();
   await database()
     .insert(mediaFiles)
@@ -617,4 +630,217 @@ it("JDG-25 migration backfills legacy snapshots without rewriting their order or
   expect(after.revision).toBe(before.revision);
   expect(after.placements).toEqual(before.placements);
   expect(await database().select().from(judgeVotes)).toHaveLength(3);
+});
+
+async function fourWinners(official = true) {
+  await setupPanel();
+  await database()
+    .update(events)
+    .set({ official })
+    .where(eq(events.id, eventId));
+  const photos = [];
+  for (const division of ["Master", "A", "B", "C"] as const) {
+    const [owner] = await database()
+      .insert(members)
+      .values({
+        name: `Autor secreto ${division}`,
+        nameKey: `autor secreto ${division}`,
+        division,
+      })
+      .returning();
+    ownerId = owner.id;
+    photos.push(await photo(1, division));
+  }
+  await act("start");
+  for (const division of ["Master", "A", "B", "C"])
+    await act("division", { division, confirmSingle: true });
+  return photos;
+}
+
+it("Foto del mes requires four recorded division winners of the official active event, without reopening history", async () => {
+  await expect(act("monthly-start")).rejects.toMatchObject({ status: 409 });
+  await fourWinners(false);
+  expect(
+    (await readJudging(eventId, { kind: "admin", claims: admin })).admin!
+      .monthlyEligible,
+  ).toBe(false);
+  await expect(act("monthly-start")).rejects.toThrow(/oficial/);
+  await act("finish");
+  await expect(act("monthly-start")).rejects.toThrow(/terminó/);
+  expect(await database().select().from(monthlyAwards)).toHaveLength(0);
+});
+
+it("Foto del mes presents only eligible anonymous candidates, synchronizes inspection and records one deliberated winner without votes", async () => {
+  const photos = await fourWinners();
+  const before = await readJudging(eventId, { kind: "admin", claims: admin });
+  await expect(act("finish")).rejects.toThrow(/Foto del mes/);
+  await expect(
+    adminAction(member, eventId, {
+      action: "monthly-start",
+      revision: before.revision,
+    }),
+  ).rejects.toMatchObject({ status: 403 });
+  const { projectionCode } = await act("projection");
+  const projection = { kind: "projection" as const, code: projectionCode! };
+  const judge = { kind: "judge" as const, claims: panel[0].claims };
+  await act("monthly-start");
+  await expect(act("monthly-start")).rejects.toThrow(/ya comenzó/);
+  let v = await readJudging(eventId, projection);
+  expect(v.round).toBeNull();
+  expect(v.results).toBeNull();
+  expect(v.monthly!.candidates.map((p) => p.id)).toEqual(
+    photos.map((p) => p.id),
+  );
+  expect(JSON.stringify(v)).not.toMatch(
+    /Autor secreto|Título secreto|Cámara secreta|code|selectedBy/,
+  );
+  expect((await readJudging(eventId, judge)).monthly).toEqual(v.monthly);
+  for (const p of photos) {
+    expect(await judgingMedia(eventId, p.id, projection)).toBe(p.mediaId);
+    expect(await judgingMedia(eventId, p.id, judge)).toBe(p.mediaId);
+  }
+  await expect(
+    judgingMedia(eventId, randomUUID(), judge),
+  ).rejects.toMatchObject({ status: 403 });
+  await expect(
+    act("monthly-present", { entryId: randomUUID(), inspecting: true }),
+  ).rejects.toThrow(/Candidata/);
+  await act("monthly-present", { entryId: photos[2].id, inspecting: true });
+  v = await readJudging(eventId, projection);
+  expect(v.monthly).toMatchObject({
+    focusedId: photos[2].id,
+    inspecting: true,
+    winnerId: null,
+  });
+  await expect(
+    confirmVote(panel[0].claims, eventId, {
+      roundId: randomUUID(),
+      entryId: photos[2].id,
+      score: 5,
+      comment: "",
+    }),
+  ).rejects.toMatchObject({ status: 409 });
+  await expect(act("advance")).rejects.toThrow(/división/);
+  await expect(
+    act("monthly-select", { entryId: photos[2].id }),
+  ).rejects.toThrow(/Confirma/);
+  await expect(
+    act("monthly-select", { entryId: randomUUID(), confirm: true }),
+  ).rejects.toThrow(/candidata/);
+  const reviewed = await readJudging(eventId, { kind: "admin", claims: admin });
+  const results = await Promise.allSettled(
+    [photos[2], photos[1]].map((p) =>
+      adminAction(admin, eventId, {
+        action: "monthly-select",
+        entryId: p.id,
+        confirm: true,
+        revision: reviewed.revision,
+      }),
+    ),
+  );
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  const selected = (await readJudging(eventId, judge)).monthly!.winnerId!;
+  await expect(
+    act("monthly-select", { entryId: selected, confirm: true }),
+  ).rejects.toThrow(/confirmada/);
+  await expect(
+    act("monthly-present", { entryId: selected, inspecting: false }),
+  ).rejects.toThrow(/Candidata/);
+  const other = photos.find((p) => p.id !== selected)!;
+  await expect(
+    judgingMedia(eventId, other.id, projection),
+  ).rejects.toMatchObject({ status: 403 });
+  expect(await judgingMedia(eventId, selected, judge)).toBeTruthy();
+  expect(await database().select().from(judgeVotes)).toHaveLength(0);
+  expect(await database().select().from(judgingRounds)).toHaveLength(0);
+  const after = await readJudging(eventId, { kind: "admin", claims: admin });
+  expect(after.admin!.placements).toEqual(before.admin!.placements);
+  expect(after.admin!.snapshot).toEqual(before.admin!.snapshot);
+  expect(
+    await database()
+      .select()
+      .from(audit)
+      .where(eq(audit.action, "awards.monthly_selected")),
+  ).toHaveLength(1);
+});
+
+it("Foto del mes posts its five-point bonus once, atomically with event finalization, preserving filtered rankings and revoking access only at the end", async () => {
+  const photos = await fourWinners();
+  const { projectionCode } = await act("projection");
+  await act("monthly-start");
+  await act("monthly-select", { entryId: photos[0].id, confirm: true });
+  expect(await database().select().from(pointMovements)).toHaveLength(0);
+  await database().execute(
+    sql`ALTER TABLE point_movements ADD CONSTRAINT test_monthly_failure CHECK(kind <> 'monthly')`,
+  );
+  try {
+    await expect(act("finish")).rejects.toThrow();
+  } finally {
+    await database().execute(
+      sql`ALTER TABLE point_movements DROP CONSTRAINT test_monthly_failure`,
+    );
+  }
+  expect(await database().select().from(leaguePostings)).toHaveLength(0);
+  expect(
+    (await readJudging(eventId, { kind: "judge", claims: panel[0].claims }))
+      .monthly!.winnerId,
+  ).toBe(photos[0].id);
+  const reviewed = await readJudging(eventId, { kind: "admin", claims: admin });
+  const attempts = await Promise.allSettled(
+    [1, 2].map(() =>
+      adminAction(admin, eventId, {
+        action: "finish",
+        revision: reviewed.revision,
+      }),
+    ),
+  );
+  expect(attempts.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  await incorporateHistory(admin, { eventId, revision: reviewed.revision + 1 });
+  const table = await readTable(admin, { year: 2025 });
+  expect(table.rankings[0]).toMatchObject({
+    total: 26,
+    monthlyBonus: 5,
+    monthlyWins: 1,
+  });
+  expect(table.photos.find((p) => p.id === photos[0].id)).toMatchObject({
+    total: 26,
+    monthlyBonus: 5,
+    adjustments: 0,
+  });
+  expect(table.pendingMonthlyEvents).toBe(0);
+  const filtered = await readTable(admin, {
+    year: 2025,
+    division: "A",
+    category: "bw",
+  });
+  expect(filtered.pendingMonthlyEvents).toBe(0);
+  expect(filtered.rankings[0]).toMatchObject({
+    total: 21,
+    monthlyBonus: 0,
+    monthlyWins: 0,
+  });
+  expect(
+    await database()
+      .select()
+      .from(pointMovements)
+      .where(eq(pointMovements.kind, "monthly")),
+  ).toHaveLength(1);
+  await expect(
+    readJudging(eventId, { kind: "judge", claims: panel[0].claims }),
+  ).rejects.toMatchObject({ status: 401 });
+  await expect(
+    readJudging(eventId, { kind: "projection", code: projectionCode! }),
+  ).rejects.toMatchObject({ status: 401 });
+});
+
+it("Foto del mes stays unavailable when a division has no winner and does not invent an entrant or block division finalization", async () => {
+  await setupPanel();
+  await photo(1);
+  await act("start");
+  await expect(act("monthly-start")).rejects.toThrow(/cuatro/);
+  for (const division of ["Master", "A", "B", "C"])
+    await act("division", { division, confirmSingle: true });
+  await expect(act("monthly-start")).rejects.toThrow(/cuatro/);
+  await act("finish");
+  expect(await database().select().from(monthlyAwards)).toHaveLength(0);
 });

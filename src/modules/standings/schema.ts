@@ -68,7 +68,7 @@ export const pointMovements = pgTable(
       .references(() => leaguePhotos.id),
     operationId: uuid("operation_id").notNull().unique(),
     kind: text("kind", {
-      enum: ["participation", "placement", "adjustment", "reversal"],
+      enum: ["participation", "placement", "monthly", "adjustment", "reversal"],
     }).notNull(),
     delta: integer("delta").notNull(),
     reason: text("reason").notNull().default(""),
@@ -85,20 +85,23 @@ export const pointMovements = pgTable(
   },
   (t) => [
     index("point_movements_photo_idx").on(t.photoId),
+    uniqueIndex("point_movements_monthly_unique")
+      .on(t.photoId)
+      .where(sql`${t.kind} = 'monthly'`),
     uniqueIndex("point_movements_automatic_unique")
       .on(t.photoId, t.kind)
       .where(sql`${t.kind} IN ('participation','placement')`),
     check(
       "point_movements_kind_check",
-      sql`${t.kind} IN ('participation','placement','adjustment','reversal')`,
+      sql`${t.kind} IN ('participation','placement','monthly','adjustment','reversal')`,
     ),
     check(
       "point_movements_value_check",
-      sql`${t.delta} <> 0 AND (${t.kind} <> 'participation' OR ${t.delta} = 1) AND (${t.kind} <> 'placement' OR ${t.delta} IN (20,15,10,5,3))`,
+      sql`${t.delta} <> 0 AND (${t.kind} <> 'participation' OR ${t.delta} = 1) AND (${t.kind} <> 'placement' OR ${t.delta} IN (20,15,10,5,3)) AND (${t.kind} <> 'monthly' OR ${t.delta} = 5)`,
     ),
     check(
       "point_movements_reason_check",
-      sql`length(${t.reason}) <= 500 AND (${t.kind} IN ('participation','placement') OR (length(trim(${t.reason})) > 0 AND ${t.reviewedRevision} IS NOT NULL AND ${t.reviewedRevision} > 0))`,
+      sql`length(${t.reason}) <= 500 AND (${t.kind} IN ('participation','placement','monthly') OR (length(trim(${t.reason})) > 0 AND ${t.reviewedRevision} IS NOT NULL AND ${t.reviewedRevision} > 0))`,
     ),
     check(
       "point_movements_reversal_check",

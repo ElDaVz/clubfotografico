@@ -32,6 +32,7 @@ import {
   readJudging,
 } from "../../src/modules/judging/service";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
+import { readTable } from "../../src/modules/standings/service";
 
 const password = "frase sintética para juzgamiento de prueba";
 let admin: Claims;
@@ -67,7 +68,7 @@ async function action(
     ...extra,
   });
 }
-async function setupEvent() {
+async function setupEvent(monthly = false) {
   const owner = await createMember(admin, "Autor oculto");
   const ownerA = await createMember(admin, "Otra autora oculta");
   await changeMemberDivision(admin, {
@@ -89,7 +90,7 @@ async function setupEvent() {
     })),
   });
   await announceEvent(admin, { id: e.id, revision: 1 });
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (monthly ? 1 : 2); i++) {
     const reserved = await reserveSubmission(admin, {
       eventId: e.id,
       memberId: owner.id,
@@ -153,6 +154,48 @@ async function setupEvent() {
     bytes.length,
   );
   await processMediaJob({ accept: acceptSubmission, reject: rejectSubmission });
+  if (monthly) {
+    for (const [division, background] of [
+      ["Master", "#455a76"],
+      ["B", "#897345"],
+    ] as const) {
+      const candidate = await createMember(admin, `Autor oculto ${division}`);
+      await changeMemberDivision(admin, {
+        id: candidate.id,
+        previousDivision: "C",
+        division,
+        reason: "División sintética de candidata",
+      });
+      const file = await reserveSubmission(admin, {
+        eventId: e.id,
+        memberId: candidate.id,
+        slot: 1,
+        revision: 0,
+        title: `Título privado ${division}`,
+        technical: {},
+      });
+      const image = await sharp({
+        create: { width: 800, height: 600, channels: 3, background },
+      })
+        .jpeg()
+        .toBuffer();
+      await uploadSubmission(
+        admin,
+        file.fileId,
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(image);
+            controller.close();
+          },
+        }),
+        image.length,
+      );
+      await processMediaJob({
+        accept: acceptSubmission,
+        reject: rejectSubmission,
+      });
+    }
+  }
   await database()
     .update(events)
     .set({
@@ -173,6 +216,215 @@ async function setupEvent() {
   }
   return { eventId: e.id, panel };
 }
+
+test("Foto del mes opens four candidates, supports carousel/inspection and confirms the judges' choice without a ballot", async ({
+  page,
+  browser,
+  request,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const { eventId, panel } = await setupEvent(true);
+  const judgeContext = await browser.newContext({
+    viewport: { width: 375, height: 900 },
+  });
+  const judgePage = await judgeContext.newPage();
+  let projector: Page | undefined;
+  try {
+    // Keep Next.js cookie handling inside the running application, not the
+    // standalone Playwright process. The first judge signs in through the UI.
+    for (const judge of panel.slice(1)) {
+      const response = await request.post("/api/judging/login", {
+        data: judge,
+        headers: { Origin: new URL(baseURL!).origin },
+      });
+      expect(response.status()).toBe(200);
+    }
+    await judgePage.goto("/ingresar");
+    await judgePage
+      .getByRole("button", { name: "Soy juez", exact: true })
+      .click();
+    await judgePage
+      .getByLabel("Nombre", { exact: true })
+      .fill(panel[0].firstName);
+    await judgePage
+      .getByLabel("Apellido", { exact: true })
+      .fill(panel[0].lastName);
+    await judgePage
+      .getByLabel("Código del evento", { exact: true })
+      .fill(panel[0].code);
+    await judgePage
+      .getByRole("button", { name: "Ingresar como juez", exact: true })
+      .click();
+    await expect(judgePage).toHaveURL(/\/juez\/[0-9a-f-]{36}$/);
+    await adminLogin(page);
+    await page.goto(`/admin/eventos/${eventId}/juzgamiento`);
+    await page
+      .getByRole("button", { name: "Iniciar evento", exact: true })
+      .click();
+    const monthly = page.getByRole("button", {
+      name: "Foto del mes",
+      exact: true,
+    });
+    await expect(monthly).toBeDisabled();
+    for (const division of ["Master", "A", "B", "C"]) {
+      await expect(monthly).toBeDisabled();
+      await page
+        .getByRole("button", { name: `${division} · 1 fotos`, exact: true })
+        .click();
+      await page
+        .getByRole("dialog", {
+          name: `Iniciar división ${division}`,
+          exact: true,
+        })
+        .getByRole("button", { name: "Confirmar inicio", exact: true })
+        .click();
+      await expect(
+        page.getByRole("dialog", {
+          name: `Iniciar división ${division}`,
+          exact: true,
+        }),
+      ).not.toBeVisible();
+    }
+    await expect(monthly).toBeEnabled();
+    const popup = page.waitForEvent("popup");
+    await page
+      .getByRole("button", { name: "Abrir proyección", exact: true })
+      .click();
+    projector = await popup;
+    await monthly.click();
+    const showcase = page.getByRole("region", {
+      name: "Elección de Foto del mes",
+    });
+    const projection = projector.getByRole("region", {
+      name: "Elección de Foto del mes",
+    });
+    await expect(showcase).toBeVisible();
+    await expect(projection.getByRole("img")).toHaveCount(5);
+    await expect(projector.getByRole("button")).toHaveCount(0);
+    await expect(
+      judgePage.getByRole("group", { name: "Punteo", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      judgePage.getByRole("region", { name: "Elección de Foto del mes" }),
+    ).toBeVisible();
+    await showcase
+      .getByRole("button", { name: "Siguiente candidata", exact: true })
+      .click();
+    await expect(showcase.getByText("2 / 4", { exact: true })).toBeVisible();
+    await showcase
+      .getByRole("button", { name: "Inspeccionar fotografía", exact: true })
+      .click();
+    await expect(projection.getByRole("img")).toHaveCount(1);
+    await expect(
+      projection.getByText("Candidata 2", { exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath("monthly-inspect-desktop.png"),
+      fullPage: true,
+    });
+    await showcase
+      .getByRole("button", { name: "Ver candidatas", exact: true })
+      .click();
+    await expect(projection.getByRole("img")).toHaveCount(5);
+    await projector.screenshot({
+      path: testInfo.outputPath("monthly-projection.png"),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 375, height: 900 });
+    await page.screenshot({
+      path: testInfo.outputPath("monthly-candidates-phone.png"),
+      fullPage: true,
+    });
+    for (const p of [page, judgePage])
+      expect(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    expect(await projector.locator("main").innerText()).not.toMatch(
+      /Título privado|Autor oculto|puntos|votos|Ronda/,
+    );
+    await showcase
+      .getByRole("button", { name: "Elegir como Foto del mes", exact: true })
+      .click();
+    let dialog = page.getByRole("dialog", {
+      name: "¿Elegir candidata 2?",
+      exact: true,
+    });
+    await dialog.getByRole("button", { name: /Cerrar/ }).click();
+    expect(
+      (await readJudging(eventId, { kind: "admin", claims: admin })).monthly!
+        .winnerId,
+    ).toBeNull();
+    await showcase
+      .getByRole("button", { name: "Elegir como Foto del mes", exact: true })
+      .click();
+    dialog = page.getByRole("dialog", {
+      name: "¿Elegir candidata 2?",
+      exact: true,
+    });
+    await page.route(
+      `**/api/admin/judging/${eventId}`,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "Error de elección de prueba" }),
+        }),
+      { times: 1 },
+    );
+    await dialog
+      .getByRole("button", { name: "Confirmar Foto del mes", exact: true })
+      .click();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "Error de elección de prueba",
+    );
+    await dialog
+      .getByRole("button", { name: "Confirmar Foto del mes", exact: true })
+      .click();
+    await expect(dialog).not.toBeVisible();
+    await expect(
+      projection.getByText("Foto del mes · Candidata 2", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      showcase.getByRole("button", {
+        name: "Elegir como Foto del mes",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await projector.screenshot({
+      path: testInfo.outputPath("monthly-winner.png"),
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: "Finalizar juzgamiento", exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Finalizar juzgamiento", exact: true })
+      .getByRole("button", { name: "Confirmar finalización", exact: true })
+      .click();
+    await expect(
+      page.getByText(/Modo evento · Juzgamiento finalizado/),
+    ).toBeVisible();
+    const table = await readTable(admin, {
+      year: new Date().getUTCFullYear() + 2,
+    });
+    expect(table.rankings[0]).toMatchObject({
+      total: 26,
+      monthlyBonus: 5,
+      monthlyWins: 1,
+    });
+    await expect(
+      judgePage
+        .getByRole("alert")
+        .filter({ hasText: "El juzgamiento terminó." }),
+    ).toBeVisible();
+  } finally {
+    await judgeContext.close();
+    await projector?.close();
+  }
+});
 
 test("administrator creates, edits and removes invited judges with clear modal feedback", async ({
   page,

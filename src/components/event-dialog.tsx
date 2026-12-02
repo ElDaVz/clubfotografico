@@ -7,6 +7,7 @@ export function EventDialog({
   id,
   title,
   triggerLabel,
+  triggerIcon,
   busy = false,
   wide = false,
   destructive = false,
@@ -16,6 +17,7 @@ export function EventDialog({
   id: string;
   title: string;
   triggerLabel: string;
+  triggerIcon?: React.ReactNode;
   busy?: boolean;
   wide?: boolean;
   destructive?: boolean;
@@ -80,6 +82,7 @@ export function EventDialog({
         aria-haspopup="dialog"
         aria-controls={id}
       >
+        {triggerIcon && <>{triggerIcon} </>}
         {triggerLabel}
       </button>
       <dialog

@@ -23,3 +23,4 @@ export * from "../../modules/competitions/entries-schema";
 export * from "../../modules/judging/schema";
 
 export * from "../../modules/standings/schema";
+export * from "../../modules/awards/schema";

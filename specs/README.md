@@ -30,7 +30,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 
 ## Implementation order
 
-Accounts, membership, events, private uploads, division judging and private standings are implemented. Deliver subsequent capabilities in small, reviewable steps against these existing boundaries. Monthly awards precede their official publication and annual qualification; the roadmap below does not authorize implementing an entire milestone at once.
+Accounts, membership, events, private uploads, division judging, private Foto del mes deliberation and private standings are implemented. Deliver subsequent capabilities in small, reviewable steps against these existing boundaries. Monthly awards precede their official publication and annual qualification; the roadmap below does not authorize implementing an entire milestone at once.
 
 ## Open decision ownership
 
@@ -42,4 +42,4 @@ The next design baseline uses the supplied cream/orange mockups with a full-widt
 
 The reviewed overview and landing are approved for working implementation under [PUB-27 through PUB-31](publishing.md): `/admin`, cream branding, existing member/event flows, combined filters, real metrics, and safe recent activity. Private uploads follow EVT-19 through EVT-22 and MED-08 through MED-11. Guided division judging follows JDG-16 through JDG-27 and MED-12, including independent browser-tab sessions, administrative photo identity, focused workspaces and control-free paginated projection. Standings, champion awards and publication remain separate features. Clara Minimal with local Poppins/Inter supersedes earlier palettes and fonts under PUB-33; see the [judging interface review](../docs/design/judging/README.md).
 
-The implemented private standings milestone is the [league ledger and tables, PTS-08–14](standings.md). Foto del mes, public publication, annual awards and seasonal movement follow in that order; visual redesign is deferred.
+The implemented private standings milestone is the [league ledger and tables, PTS-08–14](standings.md), now including the [deliberated Foto del mes](awards.md) bonus. Public publication, annual gala awards and seasonal movement remain future deliveries. Master Shot awards one combined first place; Foto del año awards one first place each for B&W and color. Their special gala experience requires separate design/review, not a copy of the monthly selection screen.

@@ -7,6 +7,7 @@ import { upcomingEvent } from "../../../modules/competitions/presentation";
 import { formatStart, periodLabel } from "../../../modules/competitions/rules";
 import { recentActivity } from "../../../shared/audit-read";
 import styles from "../admin.module.css";
+import { ActionIcon } from "../../../components/action-icon";
 
 export const dynamic = "force-dynamic";
 export default async function AdminOverview() {
@@ -23,9 +24,6 @@ export default async function AdminOverview() {
     <>
       <p className="eyebrow">Una vista de todo el club</p>
       <h1>Resumen general</h1>
-      <p className="muted">
-        Socios, calendario y acciones pendientes en un mismo lugar.
-      </p>
       <div className={styles.grid}>
         <section className={styles.card} aria-labelledby="pending-title">
           <h2 id="pending-title">Acciones pendientes</h2>
@@ -58,7 +56,9 @@ export default async function AdminOverview() {
           ) : (
             <p className="muted">No hay borradores pendientes.</p>
           )}
-          <Link href="/admin/eventos#crear-evento">Crear competencia</Link>
+          <Link href="/admin/eventos#crear-evento">
+            <ActionIcon name="plus" /> Crear competencia
+          </Link>
         </section>
         <section className={styles.card} aria-labelledby="upcoming-title">
           <h2 id="upcoming-title">Próxima competencia</h2>
@@ -102,7 +102,11 @@ export default async function AdminOverview() {
         ))}
       </section>
       <div className={styles.grid}>
-        <section className={styles.card} aria-labelledby="activity-title">
+        <section
+          className={styles.card}
+          aria-labelledby="activity-title"
+          style={{ gridColumn: "1 / -1" }}
+        >
           <h2 id="activity-title">Actividad reciente</h2>
           {activity.length ? (
             <ul className={styles.activity}>
@@ -120,21 +124,6 @@ export default async function AdminOverview() {
               Todavía no hay actividad administrativa para mostrar.
             </p>
           )}
-        </section>
-        <section
-          className={styles.card}
-          aria-labelledby="upcoming-features-title"
-        >
-          <p className="eyebrow">Próximamente</p>
-          <h2 id="upcoming-features-title">El siguiente paso del club</h2>
-          <p className="muted">
-            Foto del mes, los premios anuales y la publicación de ganadores se
-            incorporarán en próximas etapas.
-          </p>
-          <p>
-            Hoy puedes administrar socios y eventos, gestionar fotografías
-            privadas, dirigir el juzgamiento y consultar la tabla de liga.
-          </p>
         </section>
       </div>
     </>

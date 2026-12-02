@@ -2,9 +2,20 @@
 import { useSyncExternalStore } from "react";
 import { JudgingPhoto, ScoreReveal, useJudging } from "./judging-shared";
 import styles from "./judging.module.css";
+import { MonthlySelection } from "./monthly-selection";
 function Screen({ eventId, code }: { eventId: string; code: string }) {
   const { view, error } = useJudging(eventId, { code });
   const results = view?.results;
+  if (view?.monthly && !error)
+    return (
+      <main className={styles.monthlyProjection} id="contenido">
+        <MonthlySelection
+          eventId={eventId}
+          monthly={view.monthly}
+          code={code}
+        />
+      </main>
+    );
   return (
     <main className={styles.projection} id="contenido">
       <div className={styles.exhibition}>

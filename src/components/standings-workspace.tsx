@@ -6,6 +6,7 @@ import type { previewPosting } from "../modules/standings/posting";
 import { EventDialog } from "./event-dialog";
 import { post } from "./api";
 import styles from "./standings.module.css";
+import { ActionIcon } from "./action-icon";
 
 type Summary = Omit<TableView, "photos">;
 type Photo = TableView["photos"][number];
@@ -91,12 +92,10 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
             <option value="color">Color</option>
           </select>
         </div>
-        <button>Aplicar filtros</button>
+        <button>
+          <ActionIcon name="filter" /> Aplicar filtros
+        </button>
       </form>
-      <p>
-        Participación: 1 punto por foto. Premios por puesto: 20, 15, 10, 5 y 3
-        puntos.
-      </p>
       {view.pendingMonthlyEvents > 0 && (
         <p role="status">
           Foto del mes pendiente en {view.pendingMonthlyEvents} evento(s). El
@@ -112,12 +111,36 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
       <div className={styles.tools}>
         <MemberLedger view={view} query={query} />
         <HistoryReview history={view.history} />
-        <a href={`/api/admin/tablas?${query}&export=summary`}>
-          Exportar clasificación CSV
-        </a>
-        <a href={`/api/admin/tablas?${query}&export=ledger`}>
-          Exportar movimientos CSV
-        </a>
+        <EventDialog
+          id="exportar-tablas"
+          title="Exportar CSV"
+          triggerLabel="Exportar"
+          triggerIcon={<ActionIcon name="download" />}
+        >
+          <div className={styles.tools}>
+            <a href={`/api/admin/tablas?${query}&export=summary`}>
+              <ActionIcon name="download" /> Exportar clasificación CSV
+            </a>
+            <a href={`/api/admin/tablas?${query}&export=ledger`}>
+              <ActionIcon name="download" /> Exportar movimientos CSV
+            </a>
+          </div>
+        </EventDialog>
+        <EventDialog
+          id="reglas-tablas"
+          title="Reglas de puntos"
+          triggerLabel="Reglas de puntos"
+          triggerIcon={<ActionIcon name="info" />}
+        >
+          <p>
+            Participación: 1 punto por foto. Puestos del primero al quinto: 20,
+            15, 10, 5 y 3 puntos. Foto del mes: 5 puntos adicionales.
+          </p>
+          <p>
+            Desempate: victorias de Foto del mes, luego primeros a quintos
+            lugares. Si persiste la igualdad, comparten puesto.
+          </p>
+        </EventDialog>
       </div>
       {view.rankings.length ? (
         <>
@@ -130,10 +153,10 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
                     "Socio",
                     "Participación",
                     "Premios",
-                    "Foto del mes*",
+                    "Foto del mes",
                     "Ajustes",
                     "Total",
-                    "Victorias del mes*",
+                    "Victorias del mes",
                     "1.º",
                     "2.º",
                     "3.º",
@@ -194,11 +217,6 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
           No hay participantes con puntos registrados para estos filtros.
         </p>
       )}
-      <p className="muted">
-        Desempate: victorias de Foto del mes, luego primeros a quintos lugares.
-        Si persiste la igualdad, comparten puesto. *Foto del mes se incorporará
-        cuando esté implementada y resuelta.
-      </p>
     </>
   );
 }
@@ -313,6 +331,7 @@ function MemberLedger({ view, query }: { view: Summary; query: string }) {
                     {
                       participation: "Participación",
                       placement: "Premio",
+                      monthly: "Foto del mes",
                       adjustment: "Ajuste",
                       reversal: "Compensación",
                     }[movement.kind]
@@ -590,8 +609,12 @@ function HistoryReview({ history }: { history: Summary["history"] }) {
         >
           <p>
             {current.preview.participation} puntos por participación +{" "}
-            {current.preview.placement} por premios ={" "}
-            {current.preview.participation + current.preview.placement} puntos.
+            {current.preview.placement} por premios +{" "}
+            {current.preview.monthlyBonus} por Foto del mes ={" "}
+            {current.preview.participation +
+              current.preview.placement +
+              current.preview.monthlyBonus}{" "}
+            puntos.
           </p>
           <ul>
             {current.preview.photos.map((photo) => (
@@ -599,6 +622,9 @@ function HistoryReview({ history }: { history: Summary["history"] }) {
                 {current.preview?.names[photo.memberId]} · {photo.title} ·{" "}
                 {photo.division} · {photo.category === "bw" ? "B&N" : "Color"} ·
                 participación {photo.participation} + premio {photo.placement}
+                {photo.id === current.preview?.monthlyWinnerId
+                  ? " + Foto del mes 5"
+                  : ""}
               </li>
             ))}
           </ul>

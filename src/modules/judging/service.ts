@@ -23,6 +23,13 @@ import {
 } from "./schema";
 import { decide, median, score, RULE_VERSION, type Plan } from "./rules";
 import type { JudgeClaims } from "./access";
+import {
+  readMonthlyAward,
+  startMonthlyAward,
+  presentMonthlyCandidate,
+  selectMonthlyWinner,
+} from "../awards/monthly";
+import { monthlyCandidates } from "../awards/rules";
 
 type Event = typeof judgingEvents.$inferSelect;
 type Round = typeof judgingRounds.$inferSelect;
@@ -325,6 +332,36 @@ export async function adminAction(
         ruleVersion: RULE_VERSION,
       });
       return result;
+    } else if (body.action === "monthly-start") {
+      const [source] = await tx
+        .select({ official: events.official })
+        .from(events)
+        .where(eq(events.id, id));
+      if (
+        event.state !== "active" ||
+        !source.official ||
+        panel.length !== 3 ||
+        panel.some((p) => !p.joinedAt)
+      )
+        throw new AppError(
+          "Foto del mes requiere un evento oficial activo y sus tres jueces.",
+          409,
+        );
+      await startMonthlyAward(tx, id, event, actor.id);
+      // No new round: keep the same panel and projection, hide the last division's scores.
+      await saveEvent(tx, event, { activeDivision: null, projectionPage: 0 });
+      return result;
+    } else if (
+      body.action === "monthly-present" ||
+      body.action === "monthly-select"
+    ) {
+      if (event.state !== "active")
+        throw new AppError("Foto del mes no está disponible.", 409);
+      if (body.action === "monthly-present")
+        await presentMonthlyCandidate(tx, id, body);
+      else await selectMonthlyWinner(tx, id, body, actor.id);
+      await saveEvent(tx, event);
+      return result;
     } else if (body.action === "division") {
       const division = DIVISIONS.find((d) => d === body.division);
       if (
@@ -405,11 +442,21 @@ export async function adminAction(
         !DIVISIONS.every((d) => event.completed.includes(d))
       )
         throw new AppError("Termina todas las divisiones.", 409);
-      await saveEvent(tx, event, { state: "finished", projectionHash: null });
       const [sourceEvent] = await tx
         .select({ official: events.official })
         .from(events)
         .where(eq(events.id, id));
+      const monthly = await readMonthlyAward(tx, id);
+      if (
+        sourceEvent.official &&
+        monthlyCandidates(event).length === 4 &&
+        !monthly?.winnerId
+      )
+        throw new AppError(
+          "Confirma la elección de Foto del mes antes de finalizar.",
+          409,
+        );
+      await saveEvent(tx, event, { state: "finished", projectionHash: null });
       if (sourceEvent.official) await postFinishedEvent(tx, id, actor.id);
       await recordAudit(tx, actor.id, "judging.finished", id);
       return result;
@@ -535,6 +582,7 @@ export async function readJudging(id: string, viewer: Viewer) {
   return database().transaction(async (tx) => {
     const event = await lockEvent(tx, uuid(id));
     const assignment = await authorize(tx, event, viewer);
+    const monthly = await readMonthlyAward(tx, id);
     const round = await latest(tx, event);
     const photo =
       round && ["open", "revealed"].includes(round.state)
@@ -618,6 +666,23 @@ export async function readJudging(id: string, viewer: Viewer) {
         : null,
       progress: roundProgress(round),
       results,
+      monthly: monthly
+        ? {
+            candidates: monthly.candidates.map((entryId, index) => {
+              const p = event.snapshot.find((p) => p.id === entryId)!;
+              return {
+                id: entryId,
+                label: `Candidata ${index + 1}`,
+                ...(viewer.kind === "admin"
+                  ? { title: p.title, code: p.code }
+                  : {}),
+              };
+            }),
+            focusedId: monthly.focusedId,
+            inspecting: monthly.inspecting,
+            winnerId: monthly.winnerId,
+          }
+        : null,
       round: round
         ? {
             id: round.id,
@@ -659,6 +724,17 @@ export async function readJudging(id: string, viewer: Viewer) {
               currentTotal: current.reduce((sum, v) => sum + v.score, 0),
               summary: round?.state === "closed" ? summarize(round) : null,
               completed: event.completed,
+              monthlyEligible:
+                event.state === "active" &&
+                monthlyCandidates(event).length === 4 &&
+                Boolean(
+                  (
+                    await tx
+                      .select({ official: events.official })
+                      .from(events)
+                      .where(eq(events.id, id))
+                  )[0]?.official,
+                ),
               placements: event.placements,
               snapshot: event.snapshot.map((p) => ({
                 id: p.id,
@@ -705,6 +781,17 @@ export async function judgingMedia(
   return database().transaction(async (tx) => {
     const event = await lockEvent(tx, uuid(id));
     await authorize(tx, event, viewer);
+    const monthly = await readMonthlyAward(tx, id);
+    if (monthly && viewer.kind !== "admin") {
+      const allowed = monthly.winnerId
+        ? [monthly.winnerId]
+        : monthly.candidates;
+      if (!allowed.includes(entryId))
+        throw new AppError("Fotografía no disponible.", 403);
+      const photo = event.snapshot.find((p) => p.id === uuid(entryId));
+      if (!photo) throw new AppError("Fotografía no disponible.", 404);
+      return photo.mediaId;
+    }
     const round = await latest(tx, event);
     const active =
       round &&

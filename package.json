@@ -10,7 +10,12 @@
     "node": "26.x"
   },
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "node --import tsx scripts/dev.ts",
+    "demo:setup": "node --env-file-if-exists=.env --import tsx scripts/demo.ts setup",
+    "demo": "node --import tsx scripts/demo.ts dev",
+    "demo:info": "node --import tsx scripts/demo.ts info",
+    "demo:images": "node --import tsx scripts/demo.ts images",
+    "demo:reset": "node --env-file-if-exists=.env --import tsx scripts/demo.ts reset",
     "build": "next build --webpack",
     "start": "next start",
     "format": "prettier --write src scripts/*.ts tests *.json *.ts *.mjs *.yml .github/workflows/*.yml",
