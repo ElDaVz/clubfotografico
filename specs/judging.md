@@ -1,6 +1,6 @@
 # Judging and Round Ranking
 
-Status: guided division judging implemented; publication, champion events and result corrections remain separate milestones. See the [index](README.md), [competitions](competitions.md), and [standings](standings.md).
+Status: guided division judging and the separate Foto del mes deliberation implemented; publication, annual gala events and result corrections remain separate milestones. See the [index](README.md), [competitions](competitions.md), [awards](awards.md), and [standings](standings.md).
 
 ## Scores and rounds
 
@@ -64,6 +64,6 @@ Status: guided division judging implemented; publication, champion events and re
 
 - Replacement judges, abstentions/conflicts of interest and correction/reopening procedures remain deferred; do not silently bypass required votes.
 - Photographer-identifying content embedded in image pixels is not automatically removed.
-- Monthly and annual champion judging procedures are not approved by this division-judging milestone.
+- Annual gala judging procedures remain separate. Monthly deliberation is defined in [AWD-06](awards.md), not the division scoring rules.
 
-- **JDG-28:** Finalizing all four divisions of an official event atomically records participation/placement league points under [PTS-08](standings.md). Failure leaves judging unfinalized and retryable; it does not publish results or resolve Foto del mes. Unofficial events finalize without league posting.
+- **JDG-28:** Finishing all divisions leaves the existing panel/projection available for Foto del mes under [AWD-06](awards.md). Final event completion requires the deliberated winner when all four division winners exist, then atomically records participation/placement points and the monthly bonus under [PTS-08](standings.md) and revokes access. Failure leaves judging unfinalized and retryable; it never publishes results. Unofficial events finalize without league posting or official monthly selection.

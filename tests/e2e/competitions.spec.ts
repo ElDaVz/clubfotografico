@@ -774,7 +774,7 @@ test("PUB-34 event banner and information become public on announcement without 
       page.getByText("Una tarde para compartir miradas.", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText("Lugar o enlace: Casa de la Cultura, Quetzaltenango", {
+      page.getByText("Lugar: Casa de la Cultura, Quetzaltenango", {
         exact: true,
       }),
     ).toBeVisible();

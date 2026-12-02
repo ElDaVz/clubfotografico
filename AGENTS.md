@@ -6,6 +6,8 @@ Use incremental development, not specification-driven development. Read the [arc
 
 ## Guided Collaboration
 
+Keep UI copy task-focused: no development reminders, feature inventories or roadmap announcements. Use concise documentation for enduring rules and decisions; use dialogs for optional detail, labelled icons for actions, and retain necessary safety warnings.
+
 Any agent working here implements and validates by default. The user learns through explanations, decisions and review; writing code and exercises are optional. Before a task, briefly explain the problem, affected layers, meaningful alternatives and recommendation. At delivery, walk through relevant code/data flow, checks, operation and limitations. Start concise and deepen explanations on request; do not lecture line by line or require quizzes to continue. Build technical judgment alongside a commercial product. Keep learning experiments separate from integrated changes and preserve security, data and test standards. Follow the [collaboration agreement](specs/delivery.md#guided-learning-collaboration), independently of agent vendor or chat history.
 
 ## Project Structure & Module Organization

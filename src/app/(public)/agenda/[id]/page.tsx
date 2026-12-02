@@ -19,9 +19,7 @@ export default async function PublicEvent({
     <article className="container stack">
       <Link href="/agenda">Volver a la agenda</Link>
       <p className="eyebrow">
-        {event.official
-          ? "Competencia oficial de liga"
-          : "Encuentro fotográfico"}
+        {event.official ? "Punteos de Liguilla" : "Encuentro fotográfico"}
       </p>
       <h1>{event.title}</h1>
       {event.bannerId && (
@@ -39,8 +37,8 @@ export default async function PublicEvent({
       {event.description && (
         <p style={{ whiteSpace: "pre-wrap" }}>{event.description}</p>
       )}
-      {event.location && <p>Lugar o enlace: {event.location}</p>}
-      <Link href="/ingresar">Ingresar como socio</Link>
+      {event.location && <p>Lugar: {event.location}</p>}
+      <Link href="/ingresar">Ingresa como socio</Link>
     </article>
   );
 }

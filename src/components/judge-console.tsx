@@ -10,6 +10,7 @@ import {
 } from "./judging-shared";
 import type { JudgingView } from "../modules/judging/service";
 import styles from "./judging.module.css";
+import { MonthlySelection } from "./monthly-selection";
 function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
   const [selected, setSelected] = useState<number | null>(null),
     [comment, setComment] = useState(""),
@@ -138,7 +139,13 @@ export function JudgeConsole({
       style={{ paddingBlock: "1.5rem" }}
     >
       <header className={styles.header}>
-        <h1>{view?.division ? `División ${view.division}` : "Juzgamiento"}</h1>
+        <h1>
+          {view?.monthly
+            ? "Foto del mes"
+            : view?.division
+              ? `División ${view.division}`
+              : "Juzgamiento"}
+        </h1>
         <button
           className="secondary"
           onClick={async () => {
@@ -171,7 +178,13 @@ export function JudgeConsole({
           {view.round.count} · {view.confirmed}/3 votos
         </p>
       )}
-      {view?.photo ? (
+      {view?.monthly ? (
+        <MonthlySelection
+          eventId={eventId}
+          monthly={view.monthly}
+          assignmentId={assignmentId}
+        />
+      ) : view?.photo ? (
         <div className={styles.judgeWorkspace}>
           <JudgingPhoto
             key={`photo-${view.round?.id}-${view.photo.id}`}

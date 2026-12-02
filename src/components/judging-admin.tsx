@@ -10,6 +10,7 @@ import {
   useJudging,
 } from "./judging-shared";
 import styles from "./judging.module.css";
+import { MonthlySelection } from "./monthly-selection";
 import {
   JudgingPlaces,
   JudgingHistory,
@@ -42,7 +43,7 @@ export function JudgingAdmin({
   const guard = useRef(false);
   const advanceRef = useRef<() => void>(() => {});
   async function act(action: string, extra: Record<string, unknown> = {}) {
-    if (guard.current) return;
+    if (guard.current) return false;
     guard.current = true;
     setBusy(true);
     setMessage("");
@@ -67,6 +68,10 @@ export function JudgingAdmin({
         regenerate: "Código renovado. Comparte el nuevo código.",
         start: "Evento iniciado. Selecciona una división.",
         division: "División actualizada.",
+        "monthly-start":
+          "Candidatas a Foto del mes listas. Los jueces pueden deliberar.",
+        "monthly-present": "Presentación de candidatas actualizada.",
+        "monthly-select": "Foto del mes confirmada.",
         advance: "Proyección actualizada.",
         "next-round": "Resultado confirmado.",
         finish: official
@@ -75,10 +80,12 @@ export function JudgingAdmin({
       };
       setMessage(messages[action] ?? "Cambio guardado.");
       refresh();
+      return true;
     } catch (e) {
       setFailed(true);
       setMessage(e instanceof Error ? e.message : "No fue posible guardar.");
       refresh();
+      return false;
     } finally {
       guard.current = false;
       setBusy(false);
@@ -400,6 +407,7 @@ export function JudgingAdmin({
                   </button>
                 )}
                 {view.state === "active" &&
+                  !view.monthly &&
                   (!view.division ||
                     admin.completed.includes(view.division)) && (
                     <section className={styles.card}>
@@ -444,9 +452,32 @@ export function JudgingAdmin({
                             </EventDialog>
                           );
                         })}
+                        {official && (
+                          <button
+                            disabled={busy || !admin.monthlyEligible}
+                            onClick={() => void act("monthly-start")}
+                          >
+                            Foto del mes
+                          </button>
+                        )}
                       </div>
+                      {official && !admin.monthlyEligible && (
+                        <p className={styles.compact}>
+                          Foto del mes se habilita cuando las cuatro divisiones
+                          tienen su primer puesto.
+                        </p>
+                      )}
                     </section>
                   )}
+                {view.monthly && (
+                  <MonthlySelection
+                    eventId={eventId}
+                    monthly={view.monthly}
+                    busy={busy}
+                    error={failed ? message : undefined}
+                    onAction={view.state === "active" ? act : undefined}
+                  />
+                )}
                 {view.photo && (
                   <div className={styles.layout}>
                     <JudgingPhoto
@@ -604,33 +635,39 @@ export function JudgingAdmin({
                     </div>
                   </section>
                 )}
-                {view.state === "active" && admin.completed.length === 4 && (
-                  <EventDialog
-                    id="finish-event"
-                    title="Finalizar juzgamiento"
-                    triggerLabel="Finalizar juzgamiento"
-                    busy={busy}
-                  >
-                    <p>
-                      Se cerrará el acceso de los jueces y de la proyección. Los
-                      resultados quedarán privados y conservados.
-                    </p>
-                    <p>
-                      {official
-                        ? "Se registrarán los puntos de participación y puestos en la tabla privada. Foto del mes continuará pendiente."
-                        : "Este evento no es oficial y no sumará puntos de liga."}
-                    </p>
-                    <button
-                      disabled={busy}
-                      onClick={(e) => {
-                        const d = e.currentTarget.closest("dialog");
-                        void act("finish").then(() => d?.close());
-                      }}
+                {view.state === "active" &&
+                  admin.completed.length === 4 &&
+                  (!official ||
+                    !admin.monthlyEligible ||
+                    view.monthly?.winnerId) && (
+                    <EventDialog
+                      id="finish-event"
+                      title="Finalizar juzgamiento"
+                      triggerLabel="Finalizar juzgamiento"
+                      busy={busy}
                     >
-                      Confirmar finalización
-                    </button>
-                  </EventDialog>
-                )}
+                      <p>
+                        Se cerrará el acceso de los jueces y de la proyección.
+                        Los resultados quedarán privados y conservados.
+                      </p>
+                      <p>
+                        {official
+                          ? view.monthly?.winnerId
+                            ? "Se registrarán los puntos de participación, puestos y los cinco puntos de Foto del mes en la tabla privada."
+                            : "Se registrarán los puntos de participación y puestos. Foto del mes seguirá pendiente: faltan ganadoras de división."
+                          : "Este evento no es oficial y no sumará puntos de liga."}
+                      </p>
+                      <button
+                        disabled={busy}
+                        onClick={(e) => {
+                          const d = e.currentTarget.closest("dialog");
+                          void act("finish").then(() => d?.close());
+                        }}
+                      >
+                        Confirmar finalización
+                      </button>
+                    </EventDialog>
+                  )}
               </>
             )}
           </div>

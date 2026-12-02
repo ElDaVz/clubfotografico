@@ -8,6 +8,7 @@ import { judgingResult } from "../judging/results";
 import { leagueEventFacts } from "../competitions/results";
 import { leaguePostings, leaguePhotos, pointMovements } from "./schema";
 import { PLACE_POINTS, POINT_RULE_VERSION } from "./rules";
+import { readMonthlyAward } from "../awards/monthly";
 
 export async function previewPosting(tx: Transaction, eventId: string) {
   const result = await judgingResult(tx, eventId);
@@ -74,6 +75,13 @@ export async function previewPosting(tx: Transaction, eventId: string) {
       placement: place ? PLACE_POINTS[place] : 0,
     };
   });
+  const monthly = await readMonthlyAward(tx, eventId);
+  if (
+    monthly &&
+    (!monthly.winnerId ||
+      !photos.some((p) => p.id === monthly.winnerId && p.place === 1))
+  )
+    throw new AppError("Foto del mes requiere una ganadora válida.", 409);
   // Every nonempty completed division must have exactly the available top places.
   for (const division of ["Master", "A", "B", "C"]) {
     const count = Math.min(
@@ -101,6 +109,8 @@ export async function previewPosting(tx: Transaction, eventId: string) {
     photos,
     participation: photos.length,
     placement: photos.reduce((sum, p) => sum + p.placement, 0),
+    monthlyWinnerId: monthly?.winnerId ?? null,
+    monthlyBonus: monthly?.winnerId ? 5 : 0,
   };
 }
 // Caller owns the existing identity transaction; no nested transaction or judging mutation.
@@ -142,12 +152,21 @@ export async function postFinishedEvent(
         delta: placement,
         actorId,
       });
+    if (photo.id === source.monthlyWinnerId)
+      await tx.insert(pointMovements).values({
+        photoId: photo.id,
+        operationId: randomUUID(),
+        kind: "monthly",
+        delta: 5,
+        actorId,
+      });
   }
   await recordAudit(tx, actorId, "standings.posted", eventId, {
     sourceRevision: source.revision,
     ruleVersion: POINT_RULE_VERSION,
     participation: source.participation,
     placement: source.placement,
+    monthlyBonus: source.monthlyBonus,
   });
   return { eventId, alreadyPosted: false };
 }

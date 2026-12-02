@@ -113,6 +113,12 @@ for (const width of [375, 1280]) {
       page.getByRole("heading", { name: "Resumen general", exact: true }),
     ).toBeVisible();
     await expect(
+      page.getByRole("heading", {
+        name: "El siguiente paso del club",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(
       page
         .getByRole("navigation", { name: "Administración" })
         .getByRole("link", { name: "Resumen general" }),

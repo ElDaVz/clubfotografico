@@ -4,7 +4,7 @@ A platform for Club Fotográfico Quetzaltenango, Guatemala, developed in Next.js
 
 ## Current implementation
 
-The [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and account screens. The [public UI](specs/publishing.md) adds `/home` and redirects `/` there, with the Clara Minimal palette, interim club logo, full-width empty Foto del Mes banner, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions add four member slots, administrator assistance, original preservation, and background validation. [Division judging](specs/judging.md) and [private league standings](specs/standings.md) are implemented. Monthly/annual awards, public profiles, results publication, and hosting remain deferred.
+The [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and account screens. The [public UI](specs/publishing.md) adds `/home` and redirects `/` there, with the Clara Minimal palette, interim club logo, full-width empty Foto del Mes banner, and Ganadores del mes section. The account screens share its light styling. Public winner and gallery sections show empty states until publication is implemented; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions add four member slots, administrator assistance, original preservation, and background validation. [Division judging](specs/judging.md), [private Foto del mes deliberation](specs/awards.md) and [private league standings](specs/standings.md) are implemented. Annual gala awards, public profiles, results publication, and hosting remain deferred.
 
 ## Local setup
 
@@ -31,7 +31,7 @@ The committed `package-lock.json` supports reproducible installation with `npm c
 
 After signing in at `/ingresar`, choose Resumen general in Mi cuenta or open `/admin`. The overview shows real member/event totals, active members awaiting account activation, draft competitions, the next announced event, and recent administrative actions. Private audit metadata is never displayed. Socios combines name/username search with division, membership, and activation filters; Eventos combines year and status filters. These controls do not alter records.
 
-The sidebar links to working administrator sections, including Tabla de liga at `/admin/tablas`. Event detail opens division judging; monthly/annual awards and results publication remain pending. See the [private league workflow](#private-league-standings).
+The sidebar links to working administrator sections, including Tabla de liga at `/admin/tablas`. Event detail opens division judging and private Foto del mes selection; annual gala awards and results publication remain pending. See the [private league workflow](#private-league-standings) and [monthly selection](#foto-del-mes).
 
 ## Member workflow
 
@@ -127,7 +127,30 @@ Photos remain anonymous during judging and preserve their complete compositions.
 
 Apply `npm run db:migrate` for migration `0006_judging_workspace`. It adds projection pagination and backfills submitted titles/stable codes in administrative snapshots without changing votes or presentation order. Titles and codes remain private to administrators. Judge screens show a confirmed-score check and waiting state; projection shows anonymous images, vote reveal, photo-based progress and closed-round results. No sounds, reactions, public publication or champion judging are introduced. See [JDG-25 through JDG-27](specs/judging.md).
 
+## Local demo
+
+With local PostgreSQL and storage running:
+
+```sh
+npm run demo:setup
+npm run demo
+```
+
+Open `http://localhost:3000`, the same application and routes used by `npm run dev`. `npm run demo` uses Next.js development mode with live code updates and starts the photo worker against the demo's own database and bucket. It does not build production, generate another website, seed data or refresh banners on startup. `npm run demo:info` prints demo logins, event links and judge codes; JPEG samples are in `.demo/samples/`.
+
+Use one local mode at a time: `npm run dev` for normal development data, or `npm run demo` for isolated sample data. If port 3000 is busy, startup reports the conflict instead of moving to another port or stopping your existing app. Ctrl+C stops only the server and worker started by that command. Switching modes requires signing in again because each environment has its own authentication secret.
+
+The demo contains synthetic members, illustrated JPEGs, event banners, two completed league events, a Foto del mes selection and an open upload event. Existing demo data remains intact across starts. `/home` is the real application page and currently retains its unpublished-result state; a populated home is a separate pending delivery, not a separate preview server.
+
+Setup is explicit and must only run once for a new sandbox. `npm run demo:images` explicitly adds missing fixture banners while retaining existing banners and judging results; normal startup never runs it. `.env` is not changed. The existing `.demo/environment.json` remains compatible; no reset is needed for this launcher change. Old ignored `.next-demo/` and `.demo/preview/` artifacts are no longer used.
+
+Isolation uses a restricted PostgreSQL login/database and a separate bucket. Names and ownership markers are checked before seeding, repair or reset; local-only and production-mode guards remain enforced. Local provisioning credentials need database/role and bucket creation permissions. Keep `.demo/` private and ignored: its manifest holds local connection settings and generated credentials. Production uses its own credentials and never runs demo setup. Automated verification uses a temporary test database/bucket and port 3100, independently of the human review server.
+
+To recreate it, stop the demo, run `npm run demo:reset -- --confirm`, then `npm run demo:setup`. Reset checks generated names and ownership markers before deleting only that sandbox. Never point demo commands at a production tunnel. See [delivery safety](specs/delivery.md).
+
 ## Isolated verification
+
+Run `npx playwright test --list` to check that every browser test loads, even before starting database/storage services. Test discovery is not a substitute for the full verification below.
 
 With PostgreSQL and storage running, use `node --env-file=.env scripts/verify-isolated.mjs`. It creates a temporary test database and bucket, applies migrations, runs unit/integration tests, builds into `.next-verification`, and runs all browser workflows on port 3100. Cleanup removes only resources created by that invocation. Your database role must permit creating databases and storage credentials must permit creating a test bucket. Your development server remains on port 3000. See the [delivery requirements](specs/delivery.md).
 
@@ -139,4 +162,14 @@ A nominal month may contain several competitions; creating another requires revi
 
 Apply `npm run db:migrate` for `0008_league_points`. Administration can use `/admin/tablas` to filter one nominal year by month, division and B&W/color, inspect each participant’s photos/movements and export the filtered ranking or ledger CSV. Finishing all four divisions of an official event records participation and place points atomically. Existing finalized events are not imported by migration: choose **Revisar historial**, review the complete event, then confirm incorporation.
 
-Manual adjustments require a photo, reason, reviewed balance and explicit confirmation; compensation appends an opposite record instead of editing history. A photo cannot have a negative balance. Division changes and deactivation preserve historical standings. Monthly bonuses remain marked pending until Foto del mes is implemented. These tables, detailed reasons and CSV exports are administrator-only; public `/tablas` and publication remain pending. See [PTS-08 through PTS-14](specs/standings.md).
+Manual adjustments require a photo, reason, reviewed balance and explicit confirmation; compensation appends an opposite record instead of editing history. A photo cannot have a negative balance. Division changes and deactivation preserve historical standings. Monthly bonuses are recorded for the confirmed Foto del mes winner; unresolved legacy/incomplete events remain marked pending. These tables, detailed reasons and CSV exports are administrator-only; public `/tablas` and publication remain pending. See [PTS-08 through PTS-14](specs/standings.md).
+
+## Foto del mes
+
+Apply `npm run db:migrate` for `0009_monthly_awards`. In an official event's judging workspace, **Foto del mes** appears alongside Master, A, B and C. It unlocks after all four divisions finish with a first-place photo. Keep the same three judges signed in: they discuss the candidates instead of scoring another round.
+
+Use **Anterior candidata**, **Siguiente candidata** or a candidate thumbnail label to browse; **Inspeccionar fotografía** presents the full composition and **Ver candidatas** restores the four-photo view. Administration synchronizes the projection; judge phones can browse privately without changing it. Nothing rotates automatically, and reduced motion disables transitions. Titles/codes stay administrator-only; originals and authors remain private.
+
+After the judges agree, choose **Elegir como Foto del mes**, review the pictured candidate and explicitly confirm. The decision is definitive in this delivery. **Finalizar juzgamiento** then records participation, placement and the winner's five-point bonus atomically, before revoking judge/projection access. A failed posting leaves finalization retryable without duplicate points. Selection never publishes results.
+
+Previously finished events are not reopened by this migration. If a division has no winner, monthly selection stays unavailable and division finalization still works; incomplete-field award policy remains unresolved. Master Shot and the two Foto del año categories are not implemented and will receive a separately reviewed gala experience. See [award rules](specs/awards.md).

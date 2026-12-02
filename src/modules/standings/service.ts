@@ -101,6 +101,7 @@ async function tableData(connection: Connection, filters: Filters) {
     item.total += movement.delta;
     if (movement.kind === "participation") item.participation += movement.delta;
     else if (movement.kind === "placement") item.placement += movement.delta;
+    else if (movement.kind === "monthly") item.monthlyBonus += movement.delta;
     else item.adjustments += movement.delta;
   }
   const people = new Map<string, RankingInput>();
@@ -122,6 +123,8 @@ async function tableData(connection: Connection, filters: Filters) {
     }
     person.participation += photo.participation;
     person.placement += photo.placement;
+    person.monthlyBonus += photo.monthlyBonus;
+    if (photo.movements.some((m) => m.kind === "monthly")) person.monthlyWins++;
     person.adjustments += photo.adjustments;
     person.total += photo.total;
     if (photo.place) person.places[photo.place - 1]++;
@@ -157,8 +160,20 @@ async function tableData(connection: Connection, filters: Filters) {
   const history = sourceEvents
     .filter((event) => finished.has(event.id) && !postings.has(event.id))
     .map((event) => ({ ...event, revision: finished.get(event.id)! }));
+  // A winner can be outside the current division/category filter.
+  const resolvedMonthlyEvents = new Set(
+    (
+      await connection
+        .select({ eventId: leaguePhotos.eventId })
+        .from(leaguePhotos)
+        .innerJoin(pointMovements, eq(pointMovements.photoId, leaguePhotos.id))
+        .where(eq(pointMovements.kind, "monthly"))
+    ).map((p) => p.eventId),
+  );
   const pendingMonthlyEvents = new Set(
-    [...photos.values()].filter((p) => p.place === 1).map((p) => p.eventId),
+    [...photos.values()]
+      .filter((p) => p.place === 1 && !resolvedMonthlyEvents.has(p.eventId))
+      .map((p) => p.eventId),
   ).size;
   return {
     filters,
