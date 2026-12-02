@@ -42,7 +42,7 @@ export default function HomePage() {
         </div>
         <div className={styles.aboutCopy}>
           <p>
-            Asociación sin fines de lucro que reúne amantes de la fotografía y
+            Club fotográfico de Quetzaltenango sin fines de lucro que reúne amantes de la fotografía y
             realiza diversas actividades fotográficas (talleres, charlas, tours,
             concursos, eventos benéficos, exposiciones, etc.)
           </p>
