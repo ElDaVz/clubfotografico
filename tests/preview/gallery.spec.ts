@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 
 for (const width of [375, 834, 1280]) {
   test(`club photographs and simulated metadata appear in the real routes at ${width}px`, async ({
@@ -148,6 +149,7 @@ for (const width of [375, 834, 1280, 1440]) {
       ).toHaveCount(0);
       const image = viewer.locator("img");
       await expect(image).toBeVisible();
+      await expect(image).toHaveCSS("object-fit", "contain");
       const source = (await image.getAttribute("src"))!;
       allIds.add(source);
       await page.keyboard.press("ArrowRight");
@@ -377,4 +379,188 @@ test("activity labels use the reference hover without pretending to be actions",
     .getByRole("button", { name: "Ver fotografía de División A", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCSS("animation-name", "none");
+});
+
+for (const width of [375, 834, 1280]) {
+  for (const scenario of [
+    "normal",
+    "reduced-motion",
+    "missing-image",
+  ] as const) {
+    test(`winner cards contain their 4:5 previews through scrolling and navigation at ${width}px (${scenario})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({
+        reducedMotion:
+          scenario === "reduced-motion" ? "reduce" : "no-preference",
+      });
+      if (scenario === "missing-image")
+        await page.route("**/api/demo/gallery/club-02", (route) =>
+          route.abort(),
+        );
+      await page.goto("/home#ganadores-del-mes");
+      const group = page.getByRole("group", { name: "Ganadores por división" });
+
+      async function checkFrames() {
+        await group.scrollIntoViewIfNeeded();
+        // Spread the desktop fan through its real keyboard interaction.
+        await group.focus();
+        await group.evaluate(async (element) => {
+          await Promise.all(
+            element
+              .getAnimations({ subtree: true })
+              .map((animation) => animation.finished.catch(() => {})),
+          );
+        });
+        for (const division of ["Master", "A", "B", "C"]) {
+          const button = group.getByRole("button", {
+            name: `Ver fotografía de División ${division}`,
+            exact: true,
+          });
+          // Each card enters independently when IntersectionObserver sees it.
+          // Waiting once on the group misses animations triggered by later scrolls.
+          await button.scrollIntoViewIfNeeded();
+          await button.evaluate(async (element) => {
+            await new Promise<void>((resolve) => {
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve()),
+              );
+            });
+            await Promise.all(
+              element
+                .closest("article")!
+                .getAnimations({ subtree: true })
+                .map((animation) => animation.finished.catch(() => {})),
+            );
+          });
+          const photo = button.getByRole("img");
+          await expect(photo).toBeVisible();
+          if (scenario === "missing-image" && division === "A") {
+            await expect(photo).toHaveAccessibleName(
+              /fotografía no disponible/i,
+            );
+          } else {
+            await expect
+              .poll(() =>
+                photo.evaluate(
+                  (element: HTMLImageElement) => element.naturalWidth,
+                ),
+              )
+              .toBeGreaterThan(0);
+          }
+          const geometry = await button.evaluate((element) => {
+            const frame = element.firstElementChild!;
+            const image = frame.firstElementChild!;
+            const label = element.querySelector("h3")!;
+            const f = frame.getBoundingClientRect();
+            const i = image.getBoundingClientRect();
+            const frameStyle = getComputedStyle(frame);
+            return {
+              // CSS dimensions describe the actual frame, without fan rotation.
+              layoutRatio:
+                parseFloat(frameStyle.width) / parseFloat(frameStyle.height),
+              frame: { width: f.width, height: f.height, x: f.x, y: f.y },
+              image: { width: i.width, height: i.height, x: i.x, y: i.y },
+              labelTop: label.getBoundingClientRect().top,
+              overflow: frameStyle.overflow,
+              fit: getComputedStyle(image).objectFit,
+              position: getComputedStyle(image).objectPosition,
+              cardBorder: getComputedStyle(element.closest("article")!)
+                .borderWidth,
+              cardPadding: getComputedStyle(element.closest("article")!)
+                .padding,
+              cardShadow: getComputedStyle(element.closest("article")!)
+                .boxShadow,
+              imageShadow: frameStyle.boxShadow,
+            };
+          });
+          expect(geometry.layoutRatio).toBeCloseTo(4 / 5, 2);
+          expect(geometry.overflow).toBe("hidden");
+          expect(geometry.cardBorder).toBe("0px");
+          expect(geometry.cardPadding).toBe("0px");
+          expect(geometry.cardShadow).toBe("none");
+          expect(geometry.imageShadow).not.toBe("none");
+          if (!(scenario === "missing-image" && division === "A")) {
+            expect(geometry.fit).toBe("cover");
+            expect(geometry.position).toBe("50% 50%");
+          }
+          await expect(
+            button.getByText(`División ${division}`, { exact: true }),
+          ).toBeVisible();
+          await expect(
+            button.getByText("1.º lugar", { exact: true }),
+          ).toBeVisible();
+          await expect(
+            button.getByText("Ver fotografía", { exact: true }),
+          ).toHaveCSS("text-decoration-line", "underline");
+          for (const key of ["width", "height", "x", "y"] as const)
+            expect(
+              Math.abs(geometry.image[key] - geometry.frame[key]),
+            ).toBeLessThan(1);
+          expect(geometry.image.y + geometry.image.height).toBeLessThanOrEqual(
+            geometry.labelTop + 1,
+          );
+        }
+      }
+
+      await checkFrames();
+      if (width === 1280 && scenario === "normal") {
+        await group.getByRole("button").first().hover();
+        await checkFrames();
+      }
+      await page.locator("#contacto").scrollIntoViewIfNeeded();
+      await checkFrames();
+      await group.getByRole("button").first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await checkFrames();
+      await page
+        .locator("#galeria")
+        .getByRole("link", { name: "Ver galería", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/galeria$/);
+      await page.getByRole("link", { name: /Volver al inicio/ }).click();
+      await expect(page).toHaveURL(/\/home#galeria$/);
+      await checkFrames();
+    });
+  }
+}
+
+test("winner cards crop a square source only in the preview", async ({
+  page,
+}) => {
+  const square = await sharp({
+    create: { width: 600, height: 600, channels: 3, background: "#496658" },
+  })
+    .jpeg()
+    .toBuffer();
+  await page.route("**/api/demo/gallery/club-01", (route) =>
+    route.fulfill({ contentType: "image/jpeg", body: square }),
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/home#ganadores-del-mes");
+  const button = page.getByRole("button", {
+    name: "Ver fotografía de División Master",
+    exact: true,
+  });
+  const preview = button.getByRole("img");
+  await expect
+    .poll(() =>
+      preview.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBe(600);
+  await expect(preview).toHaveCSS("object-fit", "cover");
+  await expect(preview.locator("..")).toHaveCSS("aspect-ratio", "4 / 5");
+  await button.click();
+  const fullImage = page.getByRole("dialog").getByRole("img");
+  await expect(fullImage).toHaveCSS("object-fit", "contain");
+  await expect
+    .poll(() =>
+      fullImage.evaluate((image: HTMLImageElement) => {
+        const box = image.getBoundingClientRect();
+        return box.width / box.height;
+      }),
+    )
+    .toBeCloseTo(1, 2);
 });

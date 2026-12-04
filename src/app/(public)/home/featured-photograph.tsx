@@ -146,8 +146,10 @@ export function FeaturedPhotograph() {
         )
           element.dataset.reveal = "false";
       }
-      element.style.setProperty("--reveal", "1");
-      schedule();
+      // Publish the measured state together; never paint a fully open interim frame.
+      window.cancelAnimationFrame(frame);
+      update();
+      element.dataset.ready = "true";
     };
     configure();
     void document.fonts.ready.then(configure);

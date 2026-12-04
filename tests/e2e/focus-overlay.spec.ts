@@ -157,3 +157,124 @@ test("focus suspends in a hidden document and is disabled when the viewport need
   await expect(layer).toHaveAttribute("data-running", "false");
   await expect(layer.locator("span")).toBeHidden();
 });
+
+for (const width of [375, 834, 1280]) {
+  test(`aperture waits for initialization without flashing the full photo at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    let releaseScripts!: () => void;
+    const scriptsReady = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
+    await page.route("**/*", async (route) => {
+      if (route.request().resourceType() === "script") await scriptsReady;
+      await route.continue();
+    });
+    try {
+      await page.goto("/home", { waitUntil: "commit" });
+      const feature = page.locator("#foto-del-mes");
+      const composition = feature.locator("figure");
+      await expect(feature).not.toHaveAttribute("data-ready");
+      await expect(composition).toHaveCSS("visibility", "hidden");
+      releaseScripts();
+      await expect(feature).toHaveAttribute("data-ready", "true");
+      await expect(feature).toHaveAttribute("data-reveal", "true");
+      await expect(composition).toHaveCSS("visibility", "visible");
+      await expect
+        .poll(() =>
+          feature.evaluate((element) =>
+            element.style.getPropertyValue("--reveal"),
+          ),
+        )
+        .toBe("0");
+      await reveal(feature, 0.5);
+      await page.reload();
+      await expect(feature).toHaveAttribute("data-ready", "true");
+      await expect(composition).toHaveCSS("visibility", "visible");
+      await expect
+        .poll(() =>
+          feature.evaluate((element) =>
+            Number(element.style.getPropertyValue("--reveal")),
+          ),
+        )
+        .toBeCloseTo(0.5, 1);
+    } finally {
+      releaseScripts();
+    }
+  });
+}
+
+test("title crossfades fixed blur without animating a filter and respects reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/home");
+  const title = page.getByRole("heading", {
+    name: "Revelando miradas.",
+    exact: true,
+  });
+  await expect(title).toBeVisible();
+  const decorative = title.locator('[aria-hidden="true"]');
+  await expect(decorative).toHaveCount(2);
+  for (const word of await title.locator(":scope > *").all()) {
+    const layers = word.locator(":scope > span");
+    await expect(layers).toHaveCount(2);
+    for (const layer of await layers.all()) {
+      const properties = await layer.evaluate((element) => {
+        // Restart and pause so this check does not depend on page-load timing.
+        const layer = element as HTMLElement;
+        const originalStyle = layer.getAttribute("style");
+        const name = getComputedStyle(layer).animationName;
+        layer.style.animationName = "none";
+        void layer.offsetWidth;
+        layer.style.animationName = name;
+        const animation = layer.getAnimations()[0];
+        animation?.pause();
+        const properties = animation
+          ? (animation.effect as KeyframeEffect)
+              .getKeyframes()
+              .map((frame) => Object.keys(frame))
+          : null;
+        animation?.cancel();
+        if (originalStyle === null) layer.removeAttribute("style");
+        else layer.setAttribute("style", originalStyle);
+        return properties;
+      });
+      expect(properties).not.toBeNull();
+      expect(properties!.flat()).not.toContain("filter");
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const copy of await decorative.all()) await expect(copy).toBeHidden();
+  for (const word of await title
+    .locator(":scope > * > span:first-child")
+    .all()) {
+    await expect(word).toBeVisible();
+    await expect(word).toHaveCSS("animation-name", "none");
+  }
+});
+
+test("archival photograph remains visible without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL,
+    viewport: { width: 1280, height: 900 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/home");
+    const feature = page.locator("#foto-del-mes");
+    await expect(feature.getByRole("img")).toBeVisible();
+    await expect(feature.locator("figure")).toHaveCSS("visibility", "visible");
+    await expect(
+      feature.getByRole("heading", { name: "Foto del mes." }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

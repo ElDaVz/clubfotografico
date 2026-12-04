@@ -435,9 +435,11 @@ test("without JavaScript the introduction, complete photograph and credits remai
     await expect(
       page.getByRole("button", { name: "Menú", exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Revelando miradas.",
-    );
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveAccessibleName("Revelando miradas.");
+    const sharpText = title.locator(":scope > * > span:first-child");
+    await expect(sharpText).toHaveText(["Revelando", "miradas."]);
+    for (const word of await sharpText.all()) await expect(word).toBeVisible();
     const feature = page.locator("#foto-del-mes");
     const photo = feature.getByRole("img");
     await expect
@@ -672,7 +674,7 @@ test("mobile navigation is closed before hydration and remains usable without sc
   }
 });
 
-test("touch Polaroids enter once without hiding content or replaying on scroll", async ({
+test("touch winner cards enter once without hiding content or replaying on scroll", async ({
   browser,
   baseURL,
 }) => {
@@ -690,7 +692,7 @@ test("touch Polaroids enter once without hiding content or replaying on scroll",
     });
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveAttribute("data-entered", "true");
-    await expect(card).toHaveCSS("animation-name", /polaroid-enter/);
+    await expect(card).toHaveCSS("animation-name", /winner-enter/);
     await card.evaluate(async (element) => {
       await Promise.all(
         element.getAnimations().map((animation) => animation.finished),

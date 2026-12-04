@@ -12,12 +12,22 @@
   letter-spacing: -0.045em;
   margin: 0.75rem 0 0;
 }
-.introduction h1 span,
-.introduction h1 em {
+.titleWord {
+  --title-duration: 2.5s;
+  --title-delay: 0s;
+  position: relative;
   display: block;
 }
+em.titleWord {
+  --title-delay: 0.2s;
+}
+.titleBlur {
+  display: none;
+  pointer-events: none;
+  user-select: none;
+}
 .introductionCopy {
-  max-width: 30rem;
+  max-width: 60rem;
   color: var(--muted);
   font-size: clamp(1rem, 2vw, 1.125rem);
   margin-block: 1.5rem 1.25rem;
@@ -37,7 +47,7 @@
   background: var(--text);
 }
 .feature {
-  --reveal: 1;
+  --reveal: 0;
   padding: 0;
   position: relative;
 }
@@ -129,17 +139,29 @@
   font-weight: 500;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .introduction h1 span,
-  .introduction h1 em {
-    animation: title-develop 2.5s ease-out backwards;
+  .titleSharp {
+    display: block;
+    animation: title-develop var(--title-duration) ease-out var(--title-delay)
+      backwards;
   }
-  .introduction h1 em {
-    animation-delay: 0.2s;
+  .titleBlur {
+    display: block;
+    position: absolute;
+    inset: 0;
+    filter: blur(20px);
+    opacity: 0;
+    animation: title-blur-fade var(--title-duration) ease-out var(--title-delay)
+      backwards;
   }
-  .feature[data-reveal="true"] {
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .feature:not([data-ready]) .featureContent {
+    visibility: hidden;
+  }
+  .feature:not([data-reveal="false"]) {
     height: 270svh;
   }
-  .feature[data-reveal="true"] .photographStage {
+  .feature:not([data-reveal="false"]) .photographStage {
     position: sticky;
     top: 0;
     height: 100svh;
@@ -147,14 +169,15 @@
     align-content: center;
     padding-block: 3rem;
   }
-  .feature[data-reveal="true"] .viewfinder {
+  .feature:not([data-reveal="false"]) .viewfinder {
     width: min(100%, var(--photo-fit-width, var(--photo-width)));
     margin-block: var(--dial-overhang, 0px);
   }
-  .feature[data-reveal="true"] .photographFrame {
+  .feature:not([data-reveal="false"]) .photographFrame {
     clip-path: circle(calc(14% + var(--reveal) * 60%) at 50% 50%);
   }
-  .feature[data-reveal="true"] .apertureDial {
+  .feature:not([data-reveal="false"]) .apertureDial {
+    z-index: 2;
     display: block;
     position: absolute;
     width: 116%;
@@ -167,14 +190,15 @@
     color: var(--stone);
     pointer-events: none;
   }
-  .feature[data-reveal="true"] .apertureHousing {
+  .feature:not([data-reveal="false"]) .apertureHousing {
+    z-index: 1;
     display: block;
     position: absolute;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
   }
-  .feature[data-reveal="true"] .apertureBlades {
+  .feature:not([data-reveal="false"]) .apertureBlades {
     display: block;
     position: absolute;
     inset: 0;
@@ -186,11 +210,11 @@
     opacity: clamp(0, calc(1.6 - var(--reveal) * 2.2), 1);
     pointer-events: none;
   }
-  .feature[data-reveal="true"] .featureCaption {
+  .feature:not([data-reveal="false"]) .featureCaption {
     opacity: clamp(0, calc((var(--reveal) - 0.4) * 3), 1);
     transform: translateX(calc((1 - var(--reveal)) * 2rem));
   }
-  .feature[data-reveal="true"] .scrollHint {
+  .feature:not([data-reveal="false"]) .scrollHint {
     display: block;
     position: absolute;
     bottom: 1.25rem;
@@ -209,12 +233,20 @@
 @keyframes title-develop {
   from {
     opacity: 0;
-    filter: blur(2px);
     transform: translateY(0.5rem);
   }
   to {
     opacity: 1;
-    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+@keyframes title-blur-fade {
+  from {
+    opacity: 1;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 0;
     transform: translateY(0);
   }
 }
@@ -273,62 +305,37 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 18rem));
   justify-content: center;
+  align-items: center;
   gap: 1.25rem;
   padding: 1.5rem;
 }
 .division {
   --card-angle: -9deg;
-  --card-surface: var(--stone);
-  --card-ink: var(--text);
   min-width: 0;
-  border: 1px solid var(--line);
-  padding: 0.75rem 0.75rem 1.25rem;
-  border-radius: 0.1875rem;
-  background: var(--panel);
-  box-shadow: 0 1.125rem 2.5rem -1.125rem #0006;
 }
 .division:nth-child(2) {
   --card-angle: -3deg;
-  --card-surface: #7a766e;
-  --card-ink: var(--bg);
 }
 .division:nth-child(3) {
   --card-angle: 4deg;
-  --card-surface: var(--text);
-  --card-ink: var(--bg);
 }
 .division:nth-child(4) {
   --card-angle: 10deg;
-  --card-surface: #a39b8a;
-}
-.divisionFrame {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  background: var(--card-surface);
-  color: var(--card-ink);
-  font-family: var(--font-heading), sans-serif;
-  font-weight: 600;
-  font-size: clamp(2rem, 4vw, 3.5rem);
 }
 .divisionLabel {
-  margin: 1rem 0 0.5rem;
+  margin: 0.75rem 0 0.5rem;
+  color: var(--muted);
   font-family: var(--font-body), sans-serif;
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .division > p {
   margin: 0 0 0.75rem;
   font-size: 0.85rem;
   color: var(--muted);
 }
-.division .pending {
-  font-size: 0.8125rem;
-}
 .pending {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: var(--accent-ink);
   display: inline-block;
 }
@@ -518,27 +525,43 @@
   background: transparent;
   color: var(--text);
 }
-.winnerButton p {
-  font-size: 0.875rem;
-  margin: 0 0 0.75rem;
+.winnerTitle {
+  margin: 0 0 0.375rem;
+  font-family: var(--font-public-display), var(--font-heading), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
-.winnerButton span {
-  color: var(--accent-ink);
-  font-size: 0.75rem;
+.winnerRank {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.winnerAction {
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.25em;
 }
 .winnerImage {
   position: relative;
-  aspect-ratio: 1;
-  display: grid;
-  align-items: center;
-  background: var(--text);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--stone);
+  box-shadow: 0 1.125rem 2.5rem -1.125rem #0006;
 }
-.winnerImage > * {
+/* These preview dimensions must override the shared gallery's natural height. */
+.winnerImage > img,
+.winnerImage > div {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+}
+.winnerImage > img {
+  object-fit: cover;
+  object-position: center;
 }
 @media (min-width: 66rem) {
   .divisions {
@@ -598,7 +621,7 @@
   }
 }
 
-@keyframes polaroid-enter {
+@keyframes winner-enter {
   from {
     transform: translateY(12px) rotate(-3deg);
   }
@@ -608,7 +631,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .division[data-entered="true"] {
-    animation: polaroid-enter 500ms ease-out;
+    animation: winner-enter 500ms ease-out;
   }
 }
 @media (pointer: coarse) {

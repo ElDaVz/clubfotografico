@@ -63,31 +63,26 @@ export function DivisionCards({
               aria-label={`División ${division}`}
             >
               {first ? (
-                <>
-                  <button
-                    type="button"
-                    className={styles.winnerButton}
-                    aria-label={`Ver fotografía de División ${division}`}
-                    aria-haspopup="dialog"
-                    onClick={(event) =>
-                      viewer.current?.open([first], 0, event.currentTarget)
-                    }
-                  >
-                    <div className={styles.winnerImage}>
-                      <GalleryPhoto photo={first} />
-                    </div>
-                    <h3 className={styles.divisionLabel}>
-                      División {division}
-                    </h3>
-                    <p>{first.title}</p>
-                    <span>1.º lugar · Ver fotografía ↗</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className={styles.winnerButton}
+                  aria-label={`Ver fotografía de División ${division}`}
+                  aria-haspopup="dialog"
+                  onClick={(event) =>
+                    viewer.current?.open([first], 0, event.currentTarget)
+                  }
+                >
+                  <div className={styles.winnerImage}>
+                    <GalleryPhoto photo={first} />
+                  </div>
+                  <p className={styles.divisionLabel}>División {division}</p>
+                  <h3 className={styles.winnerTitle}>{first.title}</h3>
+                  <p className={styles.winnerRank}>1.º lugar</p>
+                  <span className={styles.winnerAction}>Ver fotografía</span>
+                </button>
               ) : (
                 <>
-                  <div className={styles.divisionFrame} aria-hidden="true">
-                    {division}
-                  </div>
+                  <div className={styles.winnerImage} aria-hidden="true" />
                   <h3 className={styles.divisionLabel}>División {division}</h3>
                   <p>Los tres primeros lugares de esta división.</p>
                   <span className={styles.pending}>

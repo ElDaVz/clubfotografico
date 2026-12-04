@@ -21,13 +21,26 @@ export default function HomePage() {
         className={`container ${styles.introduction}`}
         aria-labelledby="home-title"
       >
-        <p className="eyebrow">Quetzaltenango · Una mirada del club</p>
+        <p className="eyebrow">Club Fotográfico Quetzaltenango</p>
         <h1 id="home-title">
-          <span>Revelando</span> <em>miradas.</em>
+          <span className={styles.titleWord}>
+            <span className={styles.titleSharp}>
+              Compartiendo lo que nuestros
+            </span>
+            <span className={styles.titleBlur} aria-hidden="true">
+              Compartiendo lo que nuestros
+            </span>
+          </span>{" "}
+          <em className={styles.titleWord}>
+            <span className={styles.titleSharp}>ojos ven.</span>
+            <span className={styles.titleBlur} aria-hidden="true">
+              ojos ven.
+            </span>
+          </em>
         </h1>
         <p className={styles.introductionCopy}>
           Club fotográfico Quetzaltenango sin fines de lucro que reúne amantes
-          de la fotografía. Distintas miradas, una misma pasión.
+          de la fotografía.
         </p>
         <a className={styles.introductionLink} href="#foto-del-mes">
           Ver foto del mes <span aria-hidden="true">↓</span>
