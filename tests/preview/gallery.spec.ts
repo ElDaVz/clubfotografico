@@ -55,15 +55,17 @@ for (const width of [375, 834, 1280]) {
     await expect(viewer).toContainText("no son los datos EXIF originales");
     await expect(viewer).toContainText("f/8");
     await viewer.screenshot({ path: testInfo.outputPath("photo-viewer.png") });
-    await viewer.getByRole("button", { name: "Cerrar fotografía" }).focus();
+    const strip = viewer.getByRole("group", {
+      name: "Miniaturas de la selección",
+    });
+    await expect(strip.getByRole("button")).toHaveCount(13);
+    await strip.getByRole("button").last().focus();
     await page.keyboard.press("Tab");
     await expect(
       viewer.getByRole("button", { name: "Foto anterior" }),
     ).toBeFocused();
     await page.keyboard.press("Shift+Tab");
-    await expect(
-      viewer.getByRole("button", { name: "Cerrar fotografía" }),
-    ).toBeFocused();
+    await expect(strip.getByRole("button").last()).toBeFocused();
 
     await page.keyboard.press("ArrowLeft");
     await expect(viewer.getByRole("heading")).toHaveText(
@@ -116,7 +118,9 @@ test("missing club image preserves the title and shows an honest fallback", asyn
   await expect(
     viewer.getByRole("img", { name: /fotografía no disponible/i }),
   ).toBeVisible();
-  await expect(viewer.locator("img")).toHaveCount(0);
+  await expect(
+    viewer.getByRole("group", { name: "Fotografía ampliada" }).locator("img"),
+  ).toHaveCount(0);
 });
 
 for (const width of [375, 834, 1280, 1440]) {

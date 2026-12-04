@@ -26,6 +26,7 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
   const trigger = useRef<HTMLButtonElement | null>(null);
   const previousOverflow = useRef<string | null>(null);
   const titleId = useId();
+  const filmstrip = useRef<HTMLDivElement>(null);
   const photo = selected?.photos[selected.index];
   function restore() {
     if (previousOverflow.current !== null) {
@@ -40,6 +41,13 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
     },
     [],
   );
+  useEffect(() => {
+    const strip = filmstrip.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (strip && active)
+      strip.scrollLeft =
+        active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+  }, [selected]);
   function close() {
     dialog.current?.close();
     restore();
@@ -153,36 +161,80 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
           </button>
         </div>
         {photo && (
-          <>
-            <div className={styles.fullImage}>
+          <div className={styles.viewerPanel}>
+            <div
+              className={styles.fullImage}
+              role="group"
+              aria-label="Fotografía ampliada"
+            >
               <GalleryPhoto key={photo.id} photo={photo} />
             </div>
-            <h2 id={titleId}>{photo.title}</h2>
-            <p>
-              Blanco y negro · {photo.width} × {photo.height} px
-            </p>
-            <p>
-              División de muestra: {photo.division} · Autor: crédito pendiente
-            </p>
-            <dl className={styles.settings}>
-              <div>
-                <dt>Apertura</dt>
-                <dd>{photo.settings.aperture}</dd>
-              </div>
-              <div>
-                <dt>Velocidad</dt>
-                <dd>{photo.settings.shutter}</dd>
-              </div>
-              <div>
-                <dt>ISO</dt>
-                <dd>{photo.settings.iso}</dd>
-              </div>
-            </dl>
-            <p className={styles.disclaimer}>
-              Título, división y ajustes simulados; no son los datos EXIF
-              originales.
-            </p>
-          </>
+            <div
+              className={styles.viewerInfo}
+              role="group"
+              aria-label="Información de la fotografía"
+            >
+              <h2 id={titleId}>{photo.title}</h2>
+              <p>
+                Blanco y negro · {photo.width} × {photo.height} px
+              </p>
+              <p>
+                División de muestra: {photo.division} · Autor: crédito pendiente
+              </p>
+              <dl className={styles.settings}>
+                {photo.settings.aperture && (
+                  <div>
+                    <dt>Apertura</dt>
+                    <dd>{photo.settings.aperture}</dd>
+                  </div>
+                )}
+                {photo.settings.shutter && (
+                  <div>
+                    <dt>Velocidad</dt>
+                    <dd>{photo.settings.shutter}</dd>
+                  </div>
+                )}
+                {photo.settings.iso > 0 && (
+                  <div>
+                    <dt>ISO</dt>
+                    <dd>{photo.settings.iso}</dd>
+                  </div>
+                )}
+              </dl>
+              <p className={styles.disclaimer}>
+                Título, división y ajustes simulados; no son los datos EXIF
+                originales.
+              </p>
+              {selected && selected.photos.length > 1 && (
+                <div
+                  ref={filmstrip}
+                  className={styles.filmstrip}
+                  role="group"
+                  aria-label="Miniaturas de la selección"
+                >
+                  {selected.photos.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={`Ver ${item.title}`}
+                      aria-current={
+                        selected.index === index ? "true" : undefined
+                      }
+                      onClick={() =>
+                        setSelected(
+                          (current) => current && { ...current, index },
+                        )
+                      }
+                    >
+                      <span aria-hidden="true">
+                        <GalleryPhoto photo={item} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         )}
       </dialog>
     </>

@@ -1,9 +1,11 @@
 "use client";
 
+import { useId, useRef, useState, type CSSProperties } from "react";
 import { GalleryPhoto, type GalleryPhotoData } from "./gallery-photo";
-import { useRef } from "react";
 import { PhotoViewer, type PhotoViewerHandle } from "./photo-viewer";
 import styles from "./gallery-collection.module.css";
+
+const divisions = ["Todas", "Master", "A", "B", "C"] as const;
 
 export function GalleryCollection({
   photos,
@@ -13,6 +15,12 @@ export function GalleryCollection({
   compact?: boolean;
 }) {
   const viewer = useRef<PhotoViewerHandle>(null);
+  const collectionId = useId();
+  const [division, setDivision] = useState<(typeof divisions)[number]>("Todas");
+  const visible =
+    division === "Todas"
+      ? photos
+      : photos.filter((photo) => photo.division === division);
   return (
     <div>
       <aside className={styles.notice}>
@@ -32,22 +40,70 @@ export function GalleryCollection({
         </div>
       ) : (
         <>
-          <div className={styles.collection}>
-            {photos.map((photo, index) => (
-              <figure key={photo.id} className={styles.photo}>
+          <div className={styles.toolbar}>
+            <div
+              className={styles.filters}
+              role="group"
+              aria-label="Filtrar por división"
+            >
+              <span>División</span>
+              {divisions.map((option) => (
                 <button
+                  key={option}
                   type="button"
-                  className={styles.thumbnail}
-                  aria-label={`Abrir ${photo.title}`}
-                  aria-haspopup="dialog"
-                  onClick={(event) =>
-                    viewer.current?.open(photos, index, event.currentTarget)
-                  }
+                  aria-pressed={division === option}
+                  aria-controls={collectionId}
+                  onClick={() => setDivision(option)}
                 >
-                  <GalleryPhoto photo={photo} />
+                  {option}
                 </button>
-              </figure>
-            ))}
+              ))}
+            </div>
+            <p className={styles.count} role="status" aria-live="polite">
+              {visible.length}{" "}
+              {visible.length === 1 ? "fotografía" : "fotografías"}
+            </p>
+          </div>
+          <div id={collectionId}>
+            {visible.length ? (
+              <div className={styles.rows}>
+                {visible.map((photo, index) => (
+                  <figure
+                    key={photo.id}
+                    className={styles.photo}
+                    data-photo-id={photo.id}
+                    style={
+                      {
+                        "--photo-ratio": photo.width / photo.height,
+                      } as CSSProperties
+                    }
+                  >
+                    <button
+                      type="button"
+                      className={styles.thumbnail}
+                      aria-label={`Abrir ${photo.title}`}
+                      aria-haspopup="dialog"
+                      onClick={(event) =>
+                        viewer.current?.open(
+                          visible,
+                          index,
+                          event.currentTarget,
+                        )
+                      }
+                    >
+                      <GalleryPhoto photo={photo} />
+                    </button>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.empty}>
+                <h2>Aún no hay fotografías en esta división.</h2>
+                <button type="button" onClick={() => setDivision("Todas")}>
+                  Ver todas las fotografías
+                </button>
+              </div>
+            )}
           </div>
           <PhotoViewer ref={viewer} />
         </>
