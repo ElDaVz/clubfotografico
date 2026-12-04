@@ -1,0 +1,77 @@
+.root {
+  --ht-progress: 0;
+  --ht-forward: 0px;
+  --ht-backward: 0px;
+  position: relative;
+}
+.heading {
+  margin: 0;
+  font-family: var(--font-public-display), var(--font-heading), sans-serif;
+  font-size: clamp(40px, 8vw, 160px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+.line {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+}
+.word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+.word > span {
+  display: inline-block;
+}
+.eye {
+  position: relative;
+}
+.eye i {
+  display: none;
+  position: absolute;
+  left: calc(var(--ht-cx) * 1em);
+  top: calc(var(--ht-cy) * 1em);
+  width: calc(var(--ht-pd) * 1em);
+  height: calc(var(--ht-pd) * 1em);
+  margin: calc(var(--ht-pd) * -0.5em) 0 0 calc(var(--ht-pd) * -0.5em);
+  border-radius: 50%;
+  background: var(--text);
+  transform: translate(var(--ht-px, 0px), var(--ht-py, 0px))
+    scaleY(var(--ht-blink, 1));
+}
+.root[data-calibrated="true"] .eye i {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .line:first-child {
+    transform: translateX(calc(var(--ht-progress) * var(--ht-forward)));
+  }
+  .line:last-child {
+    transform: translateX(calc(var(--ht-progress) * var(--ht-backward) * -1));
+  }
+  .word > span {
+    animation: word-enter 1s cubic-bezier(0.2, 0.8, 0.2, 1)
+      calc(var(--index) * 90ms + 250ms) both;
+  }
+  .eye i {
+    transition: transform 140ms ease-out;
+  }
+}
+@media (max-width: 900px) {
+  .heading {
+    font-size: 8.4vw;
+  }
+}
+@keyframes word-enter {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: none;
+  }
+}
