@@ -11,11 +11,17 @@ import {
 import { GalleryPhoto, type GalleryPhotoData } from "./gallery-photo";
 import styles from "./gallery-collection.module.css";
 
-type Selection = { photos: GalleryPhotoData[]; index: number };
+type Selection = {
+  photos: GalleryPhotoData[];
+  index: number;
+  presentation: boolean;
+  playing: boolean;
+};
 type OpenViewer = (
   photos: GalleryPhotoData[],
   index: number,
   trigger: HTMLButtonElement,
+  presentation?: boolean,
 ) => void;
 
 export type PhotoViewerHandle = { open: OpenViewer };
@@ -28,6 +34,41 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
   const titleId = useId();
   const filmstrip = useRef<HTMLDivElement>(null);
   const photo = selected?.photos[selected.index];
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function cancelAdvance() {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }
+  useEffect(() => {
+    if (!selected?.playing) return;
+    timer.current = setTimeout(() => {
+      setSelected((current) => {
+        if (!current?.playing) return current;
+        if (document.hidden) return { ...current, playing: false };
+        return {
+          ...current,
+          index: (current.index + 1) % current.photos.length,
+        };
+      });
+    }, 5000);
+    return cancelAdvance;
+  }, [selected]);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function pauseWhenRequired() {
+      if (!document.hidden && !motion.matches) return;
+      cancelAdvance();
+      setSelected((current) =>
+        current?.playing ? { ...current, playing: false } : current,
+      );
+    }
+    document.addEventListener("visibilitychange", pauseWhenRequired);
+    motion.addEventListener("change", pauseWhenRequired);
+    return () => {
+      document.removeEventListener("visibilitychange", pauseWhenRequired);
+      motion.removeEventListener("change", pauseWhenRequired);
+    };
+  }, []);
   function restore() {
     if (previousOverflow.current !== null) {
       document.body.style.overflow = previousOverflow.current;
@@ -49,11 +90,14 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
         active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
   }, [selected]);
   function close() {
+    cancelAdvance();
+    setSelected(null);
     dialog.current?.close();
     restore();
     trigger.current?.focus({ preventScroll: true });
   }
   function move(direction: number) {
+    cancelAdvance();
     setSelected((current) =>
       current === null
         ? null
@@ -69,10 +113,21 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
     photos: GalleryPhotoData[],
     index: number,
     button: HTMLButtonElement,
+    presentation = false,
   ) {
     if (!photos[index]) return;
     trigger.current = button;
-    setSelected({ photos, index });
+    cancelAdvance();
+    setSelected({
+      photos: [...photos],
+      index,
+      presentation,
+      playing:
+        presentation &&
+        photos.length > 1 &&
+        !document.hidden &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    });
     if (previousOverflow.current === null)
       previousOverflow.current = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -83,7 +138,7 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
     <>
       <dialog
         ref={dialog}
-        className={styles.viewer}
+        className={`${styles.viewer} ${selected?.presentation ? styles.presentation : ""}`}
         aria-labelledby={titleId}
         onCancel={(event) => {
           event.preventDefault();
@@ -91,6 +146,8 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
         }}
         onClose={() => {
           if (dialog.current?.open) return;
+          cancelAdvance();
+          setSelected(null);
           restore();
           trigger.current?.focus({ preventScroll: true });
         }}
@@ -130,6 +187,25 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
         }}
       >
         <div className={styles.controls}>
+          {selected?.presentation && selected.photos.length > 1 && (
+            <button
+              type="button"
+              aria-label={
+                selected.playing
+                  ? "Pausar presentación"
+                  : "Reanudar presentación"
+              }
+              onClick={() => {
+                cancelAdvance();
+                setSelected(
+                  (current) =>
+                    current && { ...current, playing: !current.playing },
+                );
+              }}
+            >
+              {selected.playing ? "Pausar" : "Reanudar"}
+            </button>
+          )}
           {selected && selected.photos.length > 1 && (
             <>
               <button
@@ -161,7 +237,9 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
           </button>
         </div>
         {photo && (
-          <div className={styles.viewerPanel}>
+          <div
+            className={`${styles.viewerPanel} ${selected?.presentation ? styles.presentationPanel : ""}`}
+          >
             <div
               className={styles.fullImage}
               role="group"
@@ -175,64 +253,76 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
               aria-label="Información de la fotografía"
             >
               <h2 id={titleId}>{photo.title}</h2>
-              <p>
-                Blanco y negro · {photo.width} × {photo.height} px
-              </p>
-              <p>
-                División de muestra: {photo.division} · Autor: crédito pendiente
-              </p>
-              <dl className={styles.settings}>
-                {photo.settings.aperture && (
-                  <div>
-                    <dt>Apertura</dt>
-                    <dd>{photo.settings.aperture}</dd>
-                  </div>
-                )}
-                {photo.settings.shutter && (
-                  <div>
-                    <dt>Velocidad</dt>
-                    <dd>{photo.settings.shutter}</dd>
-                  </div>
-                )}
-                {photo.settings.iso > 0 && (
-                  <div>
-                    <dt>ISO</dt>
-                    <dd>{photo.settings.iso}</dd>
-                  </div>
-                )}
-              </dl>
-              <p className={styles.disclaimer}>
-                Título, división y ajustes simulados; no son los datos EXIF
-                originales.
-              </p>
-              {selected && selected.photos.length > 1 && (
-                <div
-                  ref={filmstrip}
-                  className={styles.filmstrip}
-                  role="group"
-                  aria-label="Miniaturas de la selección"
-                >
-                  {selected.photos.map((item, index) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-label={`Ver ${item.title}`}
-                      aria-current={
-                        selected.index === index ? "true" : undefined
-                      }
-                      onClick={() =>
-                        setSelected(
-                          (current) => current && { ...current, index },
-                        )
-                      }
-                    >
-                      <span aria-hidden="true">
-                        <GalleryPhoto photo={item} />
-                      </span>
-                    </button>
-                  ))}
-                </div>
+              {selected?.presentation ? (
+                <p>
+                  División de muestra: {photo.division} · Autor: crédito
+                  pendiente
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Blanco y negro · {photo.width} × {photo.height} px
+                  </p>
+                  <p>
+                    División de muestra: {photo.division} · Autor: crédito
+                    pendiente
+                  </p>
+                  <dl className={styles.settings}>
+                    {photo.settings.aperture && (
+                      <div>
+                        <dt>Apertura</dt>
+                        <dd>{photo.settings.aperture}</dd>
+                      </div>
+                    )}
+                    {photo.settings.shutter && (
+                      <div>
+                        <dt>Velocidad</dt>
+                        <dd>{photo.settings.shutter}</dd>
+                      </div>
+                    )}
+                    {photo.settings.iso > 0 && (
+                      <div>
+                        <dt>ISO</dt>
+                        <dd>{photo.settings.iso}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  <p className={styles.disclaimer}>
+                    Título, división y ajustes simulados; no son los datos EXIF
+                    originales.
+                  </p>
+                </>
               )}
+              {!selected?.presentation &&
+                selected &&
+                selected.photos.length > 1 && (
+                  <div
+                    ref={filmstrip}
+                    className={styles.filmstrip}
+                    role="group"
+                    aria-label="Miniaturas de la selección"
+                  >
+                    {selected.photos.map((item, index) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-label={`Ver ${item.title}`}
+                        aria-current={
+                          selected.index === index ? "true" : undefined
+                        }
+                        onClick={() =>
+                          setSelected(
+                            (current) => current && { ...current, index },
+                          )
+                        }
+                      >
+                        <span aria-hidden="true">
+                          <GalleryPhoto photo={item} />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
             </div>
           </div>
         )}

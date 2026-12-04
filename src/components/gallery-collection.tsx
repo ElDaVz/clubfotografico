@@ -59,10 +59,24 @@ export function GalleryCollection({
                 </button>
               ))}
             </div>
-            <p className={styles.count} role="status" aria-live="polite">
-              {visible.length}{" "}
-              {visible.length === 1 ? "fotografía" : "fotografías"}
-            </p>
+            <div className={styles.galleryActions}>
+              <p className={styles.count} role="status" aria-live="polite">
+                {visible.length}{" "}
+                {visible.length === 1 ? "fotografía" : "fotografías"}
+              </p>
+              {visible.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.presentButton}
+                  aria-haspopup="dialog"
+                  onClick={(event) =>
+                    viewer.current?.open(visible, 0, event.currentTarget, true)
+                  }
+                >
+                  Ver en presentación
+                </button>
+              )}
+            </div>
           </div>
           <div id={collectionId}>
             {visible.length ? (
