@@ -274,7 +274,14 @@
 }
 @media (max-width: 40rem) {
   .collection {
-    columns: 1;
+    column-gap: 8px;
+  }
+  .collection .photo {
+    margin-bottom: 8px;
+  }
+  .rows {
+    --row-height: clamp(100px, 30vw, 130px);
+    gap: 8px;
   }
 }
 

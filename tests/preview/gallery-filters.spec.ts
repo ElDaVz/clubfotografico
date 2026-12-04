@@ -112,6 +112,16 @@ for (const width of [375, 834, 1280]) {
       expect(geometry.actualRatio).toBeCloseTo(geometry.originalRatio, 2);
       positions.push(geometry);
     }
+    if (width <= 640) {
+      // A collection should remain a mosaic on phones, rather than a full-width feed.
+      expect(
+        positions.some(
+          (position, index) =>
+            index > 0 && Math.abs(position.top - positions[index - 1].top) < 1,
+        ),
+      ).toBe(true);
+      expect(positions[0].height).toBeLessThan(190);
+    }
     for (let index = 1; index < positions.length; index++) {
       const before = positions[index - 1];
       const current = positions[index];

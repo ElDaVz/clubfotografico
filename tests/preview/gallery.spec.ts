@@ -14,6 +14,9 @@ for (const width of [375, 834, 1280]) {
     });
     await expect(cover).toContainText("Colección de demostración");
     await expect(cover.locator("figure")).toHaveCount(7);
+    const mosaic = cover.locator("figure").first().locator("..");
+    await expect(mosaic).toHaveCSS("column-count", width <= 1040 ? "2" : "3");
+    if (width <= 640) await expect(mosaic).toHaveCSS("column-gap", "8px");
     await expect(cover).not.toContainText("Aún no hay un salón publicado");
     await cover.screenshot({
       path: testInfo.outputPath("club-cover.png"),
