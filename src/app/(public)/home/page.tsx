@@ -7,6 +7,7 @@ import { GalleryEmptyState } from "../../../components/gallery-empty-state";
 import galleryStyles from "../../../components/gallery-empty-state.module.css";
 import { DivisionCards } from "./division-cards";
 import { FeaturedPhotograph } from "./featured-photograph";
+import { HeroIntroduction } from "./hero-introduction";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = { title: "Galería del club" };
@@ -16,36 +17,7 @@ export default function HomePage() {
   const photos = collection.slice(0, 7);
   return (
     <>
-      <section
-        id="inicio"
-        className={`container ${styles.introduction}`}
-        aria-labelledby="home-title"
-      >
-        <p className="eyebrow">Club Fotográfico Quetzaltenango</p>
-        <h1 id="home-title">
-          <span className={styles.titleWord}>
-            <span className={styles.titleSharp}>
-              Compartiendo lo que nuestros
-            </span>
-            <span className={styles.titleBlur} aria-hidden="true">
-              Compartiendo lo que nuestros
-            </span>
-          </span>{" "}
-          <em className={styles.titleWord}>
-            <span className={styles.titleSharp}>ojos ven.</span>
-            <span className={styles.titleBlur} aria-hidden="true">
-              ojos ven.
-            </span>
-          </em>
-        </h1>
-        <p className={styles.introductionCopy}>
-          Club fotográfico Quetzaltenango sin fines de lucro que reúne amantes
-          de la fotografía.
-        </p>
-        <a className={styles.introductionLink} href="#foto-del-mes">
-          Ver foto del mes <span aria-hidden="true">↓</span>
-        </a>
-      </section>
+      <HeroIntroduction />
 
       <FeaturedPhotograph />
 

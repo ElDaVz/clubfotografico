@@ -564,3 +564,64 @@ test("winner cards crop a square source only in the preview", async ({
     )
     .toBeCloseTo(1, 2);
 });
+
+for (const width of [834, 1280]) {
+  test(`winner captions reveal without moving the following section at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/home#ganadores-del-mes");
+    const group = page.getByRole("group", { name: "Ganadores por división" });
+    const first = group.getByRole("button").first();
+    const details = first.locator(":scope > div").nth(1);
+    await page.mouse.move(0, 0);
+    await expect(details).toHaveCSS("opacity", width >= 1056 ? "0" : "1");
+    const top = await page
+      .locator("#galeria")
+      .evaluate((element) => element.getBoundingClientRect().top + scrollY);
+    if (width >= 1056) {
+      await group.hover();
+      await expect(details).toHaveCSS("opacity", "1");
+      await expect(details).toHaveCSS("transform", "none");
+      await page.mouse.move(0, 0);
+      await expect(details).toHaveCSS("opacity", "0");
+    }
+    await first.focus();
+    await expect(details).toHaveCSS("opacity", "1");
+    expect(
+      await page
+        .locator("#galeria")
+        .evaluate((element) => element.getBoundingClientRect().top + scrollY),
+    ).toBeCloseTo(top, 0);
+    await page.mouse.move(0, 0);
+    await first.evaluate((element: HTMLElement) => element.blur());
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(details).toHaveCSS("opacity", "1");
+    await expect(details).toHaveCSS("transform", "none");
+  });
+}
+
+test("touch winner captions remain visible without hover", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1280, height: 900 },
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/home#ganadores-del-mes");
+    const group = page.getByRole("group", { name: "Ganadores por división" });
+    for (const button of await group.getByRole("button").all()) {
+      await expect(button.locator(":scope > div").nth(1)).toHaveCSS(
+        "opacity",
+        "1",
+      );
+    }
+  } finally {
+    await context.close();
+  }
+});

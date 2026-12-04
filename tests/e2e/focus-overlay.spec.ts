@@ -206,53 +206,79 @@ for (const width of [375, 834, 1280]) {
   });
 }
 
-test("title crossfades fixed blur without animating a filter and respects reduced motion", async ({
+test("hero words enter without blur and the eyes respect motion and visibility", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/home");
   const title = page.getByRole("heading", {
-    name: "Revelando miradas.",
+    name: "Compartiendo lo que nuestros ojos ven.",
     exact: true,
   });
   await expect(title).toBeVisible();
-  const decorative = title.locator('[aria-hidden="true"]');
-  await expect(decorative).toHaveCount(2);
-  for (const word of await title.locator(":scope > *").all()) {
-    const layers = word.locator(":scope > span");
-    await expect(layers).toHaveCount(2);
-    for (const layer of await layers.all()) {
-      const properties = await layer.evaluate((element) => {
-        // Restart and pause so this check does not depend on page-load timing.
-        const layer = element as HTMLElement;
-        const originalStyle = layer.getAttribute("style");
-        const name = getComputedStyle(layer).animationName;
-        layer.style.animationName = "none";
-        void layer.offsetWidth;
-        layer.style.animationName = name;
-        const animation = layer.getAnimations()[0];
-        animation?.pause();
-        const properties = animation
-          ? (animation.effect as KeyframeEffect)
-              .getKeyframes()
-              .map((frame) => Object.keys(frame))
-          : null;
-        animation?.cancel();
-        if (originalStyle === null) layer.removeAttribute("style");
-        else layer.setAttribute("style", originalStyle);
-        return properties;
-      });
-      expect(properties).not.toBeNull();
-      expect(properties!.flat()).not.toContain("filter");
-    }
+  const root = page.locator("[data-hero-title]");
+  await expect(root).toHaveAttribute("data-calibrated", "true");
+  const words = title.locator(":scope > span > span > span");
+  await expect(words).toHaveCount(6);
+  const frames = await words.evaluateAll((elements) =>
+    elements.map((element) => ({
+      delay: getComputedStyle(element).animationDelay,
+      duration: getComputedStyle(element).animationDuration,
+      properties: element
+        .getAnimations()
+        .flatMap((animation) =>
+          (animation.effect as KeyframeEffect)
+            .getKeyframes()
+            .flatMap((frame) => Object.keys(frame)),
+        ),
+    })),
+  );
+  expect(frames.map((frame) => Number.parseFloat(frame.delay))).toEqual([
+    0.25, 0.34, 0.43, 0.52, 0.61, 0.7,
+  ]);
+  for (const frame of frames) {
+    expect(frame.duration).toBe("1s");
+    expect(frame.properties).toContain("transform");
+    expect(frame.properties).not.toContain("filter");
   }
+  await expect(root).toHaveAttribute("data-running", "true");
+  await page.mouse.move(10, 10);
+  await expect
+    .poll(() =>
+      root
+        .locator("[data-hero-eye]")
+        .first()
+        .evaluate((eye) => eye.style.getPropertyValue("--ht-px")),
+    )
+    .not.toBe("");
+  for (const hidden of [true, false]) {
+    await page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await expect(root).toHaveAttribute("data-running", String(!hidden));
+  }
+  await page.locator("#sobre-nosotros").scrollIntoViewIfNeeded();
+  await expect(root).toHaveAttribute("data-running", "false");
+  await title.scrollIntoViewIfNeeded();
+  await expect(root).toHaveAttribute("data-running", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const copy of await decorative.all()) await expect(copy).toBeHidden();
-  for (const word of await title
-    .locator(":scope > * > span:first-child")
-    .all()) {
-    await expect(word).toBeVisible();
+  await expect(root).toHaveAttribute("data-running", "false");
+  for (const word of await words.all()) {
     await expect(word).toHaveCSS("animation-name", "none");
+    await expect(word).toHaveCSS("transform", "none");
+  }
+  for (const eye of await root.locator("[data-hero-eye]").all()) {
+    expect(
+      await eye.evaluate((element) =>
+        element.style.getPropertyValue("--ht-px"),
+      ),
+    ).toBe("0px");
+    expect(
+      await eye.evaluate((element) =>
+        element.style.getPropertyValue("--ht-py"),
+      ),
+    ).toBe("0px");
   }
 });
 

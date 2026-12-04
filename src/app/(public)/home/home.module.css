@@ -1,51 +1,3 @@
-.introduction {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding-block: clamp(2.5rem, 5vw, 4rem) 2rem;
-}
-.introduction h1 {
-  font-size: clamp(3rem, 11.5vw, 10.625rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  margin: 0.75rem 0 0;
-}
-.titleWord {
-  --title-duration: 2.5s;
-  --title-delay: 0s;
-  position: relative;
-  display: block;
-}
-em.titleWord {
-  --title-delay: 0.2s;
-}
-.titleBlur {
-  display: none;
-  pointer-events: none;
-  user-select: none;
-}
-.introductionCopy {
-  max-width: 60rem;
-  color: var(--muted);
-  font-size: clamp(1rem, 2vw, 1.125rem);
-  margin-block: 1.5rem 1.25rem;
-}
-.introductionLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 0.75rem 1.25rem;
-  background: var(--accent-ink);
-  color: var(--bg);
-  border-radius: 0.5rem;
-  text-decoration: none;
-  font-size: 0.875rem;
-}
-.introductionLink:hover {
-  background: var(--text);
-}
 .feature {
   --reveal: 0;
   padding: 0;
@@ -138,22 +90,6 @@ em.titleWord {
   text-align: right;
   font-weight: 500;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .titleSharp {
-    display: block;
-    animation: title-develop var(--title-duration) ease-out var(--title-delay)
-      backwards;
-  }
-  .titleBlur {
-    display: block;
-    position: absolute;
-    inset: 0;
-    filter: blur(20px);
-    opacity: 0;
-    animation: title-blur-fade var(--title-duration) ease-out var(--title-delay)
-      backwards;
-  }
-}
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .feature:not([data-ready]) .featureContent {
     visibility: hidden;
@@ -228,26 +164,6 @@ em.titleWord {
   }
   .scrollHint span {
     margin-left: 0.5rem;
-  }
-}
-@keyframes title-develop {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes title-blur-fade {
-  from {
-    opacity: 1;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(0);
   }
 }
 @media (max-width: 65rem) {
@@ -329,7 +245,7 @@ em.titleWord {
   font-size: 0.8125rem;
   font-weight: 600;
 }
-.division > p {
+.winnerDetails > p:not([class]) {
   margin: 0 0 0.75rem;
   font-size: 0.85rem;
   color: var(--muted);
@@ -525,6 +441,25 @@ em.titleWord {
   background: transparent;
   color: var(--text);
 }
+.winnerDetails {
+  display: block;
+}
+@media (min-width: 66rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .winnerDetails {
+    opacity: 0;
+    transform: translateY(-12px);
+    pointer-events: none;
+    transition:
+      opacity 300ms ease-out,
+      transform 300ms ease-out;
+  }
+  .divisions:hover .winnerDetails,
+  .divisions:focus-within .winnerDetails {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
 .winnerTitle {
   margin: 0 0 0.375rem;
   font-family: var(--font-public-display), var(--font-heading), sans-serif;
@@ -608,9 +543,6 @@ em.titleWord {
   }
 }
 @media (max-width: 40rem) {
-  .introduction {
-    padding-block: 3rem 2rem;
-  }
   .divisions {
     grid-template-columns: minmax(0, 18rem);
     padding-inline: 0;

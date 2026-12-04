@@ -116,8 +116,8 @@ test("anonymous visitors reach the public home with an archival highlight and no
   });
   await page.goto("/");
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Revelando miradas.",
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    "Compartiendo lo que nuestros ojos ven.",
   );
   const hero = page.locator("#foto-del-mes");
   await expect(hero).toContainText("Agosto 2026");
@@ -436,10 +436,15 @@ test("without JavaScript the introduction, complete photograph and credits remai
       page.getByRole("button", { name: "Menú", exact: true }),
     ).toBeVisible();
     const title = page.getByRole("heading", { level: 1 });
-    await expect(title).toHaveAccessibleName("Revelando miradas.");
-    const sharpText = title.locator(":scope > * > span:first-child");
-    await expect(sharpText).toHaveText(["Revelando", "miradas."]);
-    for (const word of await sharpText.all()) await expect(word).toBeVisible();
+    await expect(title).toHaveAccessibleName(
+      "Compartiendo lo que nuestros ojos ven.",
+    );
+    const lines = title.locator(":scope > span");
+    await expect(lines).toHaveText([
+      "Compartiendo lo que",
+      "nuestros ojos ven.",
+    ]);
+    for (const line of await lines.all()) await expect(line).toBeVisible();
     const feature = page.locator("#foto-del-mes");
     const photo = feature.getByRole("img");
     await expect
@@ -458,7 +463,7 @@ test("without JavaScript the introduction, complete photograph and credits remai
 });
 
 for (const width of [320, 768, 1041, 1280, 1920]) {
-  test(`the introduction has no viewport-height filler and the header fits at ${width}px`, async ({
+  test(`the typographic introduction and header fit at ${width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
@@ -469,13 +474,15 @@ for (const width of [320, 768, 1041, 1280, 1920]) {
         page.getByRole("button", { name: "Menú", exact: true }),
       ).toBeVisible();
     const intro = page.locator("#inicio");
-    const before = (await intro.boundingBox())!;
-    const spacing = await intro.evaluate((element) => ({
-      top: parseFloat(getComputedStyle(element).paddingTop),
-      bottom: parseFloat(getComputedStyle(element).paddingBottom),
-    }));
-    expect(spacing.top).toBeLessThanOrEqual(64);
-    expect(spacing.bottom).toBeLessThanOrEqual(32);
+    const title = intro.getByRole("heading", { level: 1 });
+    await expect(title).toHaveAccessibleName(
+      "Compartiendo lo que nuestros ojos ven.",
+    );
+    await expect(intro.getByRole("img")).toHaveCount(0);
+    await expect(title.locator(":scope > span")).toHaveText([
+      "Compartiendo lo que",
+      "nuestros ojos ven.",
+    ]);
     const header = (await page.locator("header").boundingBox())!;
     expect(header.height).toBeLessThanOrEqual(width <= 1040 ? 110 : 145);
     expect(
@@ -484,10 +491,15 @@ for (const width of [320, 768, 1041, 1280, 1920]) {
       ),
     ).toBe(true);
     await page.setViewportSize({ width, height: 1200 });
-    expect((await intro.boundingBox())!.height).toBeCloseTo(before.height, 0);
+    await expect(title).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     await page.setViewportSize({ width, height: 900 });
     await page.screenshot({
-      path: testInfo.outputPath("compact-home.png"),
+      path: testInfo.outputPath("typographic-home.png"),
       animations: "disabled",
     });
     // The anchor must land on screen; its visual offset is adjustable.

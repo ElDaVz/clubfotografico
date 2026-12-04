@@ -75,19 +75,25 @@ export function DivisionCards({
                   <div className={styles.winnerImage}>
                     <GalleryPhoto photo={first} />
                   </div>
-                  <p className={styles.divisionLabel}>División {division}</p>
-                  <h3 className={styles.winnerTitle}>{first.title}</h3>
-                  <p className={styles.winnerRank}>1.º lugar</p>
-                  <span className={styles.winnerAction}>Ver fotografía</span>
+                  <div className={styles.winnerDetails}>
+                    <p className={styles.divisionLabel}>División {division}</p>
+                    <h3 className={styles.winnerTitle}>{first.title}</h3>
+                    <p className={styles.winnerRank}>1.º lugar</p>
+                    <span className={styles.winnerAction}>Ver fotografía</span>
+                  </div>
                 </button>
               ) : (
                 <>
                   <div className={styles.winnerImage} aria-hidden="true" />
-                  <h3 className={styles.divisionLabel}>División {division}</h3>
-                  <p>Los tres primeros lugares de esta división.</p>
-                  <span className={styles.pending}>
-                    Sin resultados publicados
-                  </span>
+                  <div className={styles.winnerDetails}>
+                    <h3 className={styles.divisionLabel}>
+                      División {division}
+                    </h3>
+                    <p>Los tres primeros lugares de esta división.</p>
+                    <span className={styles.pending}>
+                      Sin resultados publicados
+                    </span>
+                  </div>
                 </>
               )}
             </article>
