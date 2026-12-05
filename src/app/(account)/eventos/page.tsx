@@ -10,8 +10,8 @@ export default async function MemberEvents() {
       <p className="eyebrow">Calendario privado del club</p>
       <h1>Competencias anunciadas</h1>
       <p className="muted">
-        Consulta el encuentro de cada mes y las temáticas de las cuatro
-        divisiones. Todos los horarios corresponden a Guatemala.
+        Consulta las jornadas y encuentros del club y las temáticas de las
+        cuatro divisiones. Todos los horarios corresponden a Guatemala.
       </p>
       <EventList events={await listEvents(actor)} />
     </>

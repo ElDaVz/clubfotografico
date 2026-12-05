@@ -2,7 +2,10 @@ import photos from "../../fixtures/gallery/photos.json";
 import type { GalleryPhotoData } from "../components/gallery-photo";
 
 export function demoGalleryEnabled() {
-  return process.env.NODE_ENV === "development";
+  return (
+    process.env.NODE_ENV === "development" ||
+    process.env.CLUB_DEMO_FIXTURES === "true"
+  );
 }
 
 export function demoGallery(): GalleryPhotoData[] {

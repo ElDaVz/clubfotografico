@@ -3,7 +3,7 @@ import type { EventView } from "../modules/competitions/service";
 import {
   categoryLabels,
   formatStart,
-  periodLabel,
+  eventLabel,
   statusLabels,
 } from "../modules/competitions/rules";
 import styles from "./events.module.css";
@@ -28,8 +28,8 @@ export function EventList({
                 {event.title ?? "Evento sin título"}
               </strong>
               <span>
-                {periodLabel(event.year, event.month)} ·{" "}
-                {event.official ? "Oficial de liga" : "No suma a la liga"}
+                {eventLabel(event)} ·{" "}
+                {event.official ? "Cuenta para la liga" : "No suma a la liga"}
               </span>
               <span>{formatStart(event.startsAt)} · Guatemala</span>
             </span>

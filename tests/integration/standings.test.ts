@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, afterAll, expect, it } from "vitest";
@@ -265,16 +266,17 @@ it("PTS-09 keeps historical divisions/categories and inactive participants acros
     .where(eq(members.id, owner));
   expect((await readTable(admin, { year: 2026 })).rankings[0]).toMatchObject({
     total: 42,
+    divisions: ["B", "C"],
     places: [2, 0, 0, 0, 0],
   });
-  for (const filters of [
-    { division: "C" },
-    { category: "color" },
-    { month: 2 },
-  ])
+  for (const [filters, divisions] of [
+    [{ division: "C" }, ["C"]],
+    [{ category: "color" }, ["B"]],
+    [{ month: 2 }, ["B"]],
+  ] as const)
     expect(
-      (await readTable(admin, { year: 2026, ...filters })).rankings[0].total,
-    ).toBe(21);
+      (await readTable(admin, { year: 2026, ...filters })).rankings[0],
+    ).toMatchObject({ total: 21, divisions });
   expect((await readTable(admin, { year: 2025 })).rankings).toEqual([]);
 });
 it("PTS-11 serializes discounts, enforces the photo floor, and makes retries and compensations idempotent", async () => {
@@ -406,4 +408,59 @@ it("PTS-09/12 rejects member/revoked access and malformed historical sources wit
     incorporateHistory(admin, { eventId: event.eventId, revision: 1 }),
   ).rejects.toMatchObject({ status: 409 });
   expect(await database().select().from(leaguePostings)).toHaveLength(0);
+});
+
+it("migrates the league calendar without rewriting historical events, judging or point ledgers", async () => {
+  const league = await source({
+    photos: [{ memberId: owner, slot: 1, place: 1 }],
+  });
+  await source({ photos: [], official: false });
+  const preview = await reviewHistory(admin, league.eventId);
+  await incorporateHistory(admin, {
+    eventId: league.eventId,
+    revision: preview.revision,
+  });
+  const migration = await readFile("drizzle/0010_league_jornadas.sql", "utf8");
+  await database().transaction(async (tx) => {
+    const snapshot = async () => {
+      const output = [];
+      for (const table of [
+        "events",
+        "event_divisions",
+        "entries",
+        "media_files",
+        "judging_events",
+        "judging_rounds",
+        "judge_votes",
+        "league_postings",
+        "league_photos",
+        "point_movements",
+        "audit",
+      ])
+        output.push(
+          (
+            await tx.execute(
+              sql.raw(
+                `SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb) AS rows FROM ${table} t`,
+              ),
+            )
+          ).rows,
+        );
+      return output;
+    };
+    await tx.execute(
+      sql`ALTER TABLE events DROP CONSTRAINT events_month_check`,
+    );
+    await tx.execute(
+      sql`ALTER TABLE events ADD CONSTRAINT events_month_check CHECK (month BETWEEN 1 AND 11)`,
+    );
+    const before = await snapshot();
+    for (const statement of migration.split("--> statement-breakpoint"))
+      await tx.execute(sql.raw(statement));
+    expect(await snapshot()).toEqual(before);
+  });
+  expect(
+    (await readTable(admin, { seasonYear: 2026, jornada: 1 })).rankings[0]
+      .total,
+  ).toBe(21);
 });

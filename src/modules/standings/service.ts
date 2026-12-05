@@ -5,6 +5,7 @@ import { AppError, text, uuid } from "../../shared/errors";
 import { recordAudit } from "../../shared/audit";
 import { members } from "../membership/schema";
 import { events } from "../competitions/schema";
+import { divisions, type Division } from "../competitions/rules";
 import { finishedJudging } from "../judging/results";
 import { leaguePhotos, leaguePostings, pointMovements } from "./schema";
 import {
@@ -105,6 +106,7 @@ async function tableData(connection: Connection, filters: Filters) {
     else item.adjustments += movement.delta;
   }
   const people = new Map<string, RankingInput>();
+  const memberDivisions = new Map<string, Set<Division>>();
   for (const photo of photos.values()) {
     let person = people.get(photo.memberId);
     if (!person) {
@@ -121,6 +123,10 @@ async function tableData(connection: Connection, filters: Filters) {
       };
       people.set(photo.memberId, person);
     }
+    const historicalDivisions =
+      memberDivisions.get(photo.memberId) ?? new Set<Division>();
+    historicalDivisions.add(photo.division);
+    memberDivisions.set(photo.memberId, historicalDivisions);
     person.participation += photo.participation;
     person.placement += photo.placement;
     person.monthlyBonus += photo.monthlyBonus;
@@ -177,7 +183,12 @@ async function tableData(connection: Connection, filters: Filters) {
   ).size;
   return {
     filters,
-    rankings: rankMembers([...people.values()]),
+    rankings: rankMembers([...people.values()]).map((row) => ({
+      ...row,
+      divisions: divisions.filter((division) =>
+        memberDivisions.get(row.memberId)?.has(division),
+      ),
+    })),
     photos: [...photos.values()],
     history,
     pendingMonthlyEvents,

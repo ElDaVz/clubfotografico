@@ -8,13 +8,11 @@ import {
   eventDivisions,
   events,
   members,
-  judgingEvents,
 } from "../../src/shared/db/schema";
 import { hashPassword } from "../../src/modules/authentication/password";
 import type { Claims } from "../../src/modules/authentication/service";
 import {
   announceEvent,
-  selectOfficialEvent,
   publicEvents,
   renameEvent,
   createEvent,
@@ -113,7 +111,7 @@ describe("EVT transactional event management", () => {
     expect(log[0].actorId).toBe(admin.id);
   });
 
-  it("requires explicit review for duplicate periods even during concurrent creation and rejects December", async () => {
+  it("reserves one league jornada under concurrent creation and rejects jornada 12", async () => {
     const results = await Promise.allSettled([
       createEvent(admin, draft()),
       createEvent(admin, draft()),
@@ -123,7 +121,7 @@ describe("EVT transactional event management", () => {
     ).toHaveLength(1);
     expect(await listEvents(admin, true)).toHaveLength(1);
     await expect(createEvent(admin, { ...draft(), month: 12 })).rejects.toThrow(
-      /noviembre/,
+      /jornada/,
     );
     const first = (await listEvents(admin, true))[0];
     const second = await createEvent(admin, draft(2));
@@ -237,16 +235,16 @@ describe("EVT transactional event management", () => {
       expect(current.divisions[0].theme).toBe("Temática Master");
       await expect(
         updateDraft(admin, { ...draft(), id, revision: 2 }),
-      ).rejects.toThrow(/bloqueados/);
+      ).rejects.toThrow(/bloqueadas/);
     } else expect(current.divisions[0].theme).toBe("Cambio concurrente");
   });
 
-  it("reschedules with a private audited reason and retains the nominal month", async () => {
+  it("reschedules with a private audited reason and retains the league jornada", async () => {
     const { id } = await createEvent(admin, draft());
     await announceEvent(admin, { id, revision: 1 });
     await expect(
       updateDraft(admin, { ...draft(), id, revision: 2 }),
-    ).rejects.toThrow(/bloqueados/);
+    ).rejects.toThrow(/bloqueadas/);
     const change = {
       id,
       revision: 2,
@@ -571,92 +569,81 @@ it("EVT-23 keeps legacy events readable and requires a title before announcement
   });
 });
 
-describe("EVT-26 official monthly selection", () => {
-  it("keeps independent results, rejects unreviewed/stale choices and replaces the official event with audit", async () => {
-    const first = await createEvent(admin, draft());
-    const review = {
-      reviewedOfficialId: first.id,
-      reviewedOfficialRevision: 1,
-    };
-    await expect(
-      createEvent(admin, { ...draft(), periodChoice: "keep" }),
-    ).rejects.toMatchObject({ status: 409 });
-    const second = await createEvent(admin, {
-      ...draft(),
-      ...review,
-      periodChoice: "keep",
-    });
-    expect((await eventDetails(admin, second.id, true)).official).toBe(false);
-    await expect(
-      selectOfficialEvent(member, { id: second.id, revision: 1, ...review }),
-    ).rejects.toMatchObject({ status: 403 });
-    await expect(
-      selectOfficialEvent(admin, {
-        id: second.id,
-        revision: 1,
-        ...review,
-        reviewedOfficialRevision: 2,
-      }),
-    ).rejects.toMatchObject({ status: 409 });
-    await selectOfficialEvent(admin, { id: second.id, revision: 1, ...review });
-    expect(
-      (await listEvents(admin, true))
-        .filter((event) => event.official)
-        .map((event) => event.id),
-    ).toEqual([second.id]);
-    expect((await eventDetails(admin, first.id, true)).revision).toBe(2);
-    const log = await database()
-      .select()
-      .from(audit)
-      .where(eq(audit.action, "event.official_selected"));
-    expect(log[0].metadata.previousId).toBe(first.id);
-  });
-  it("serializes concurrent replacements against the reviewed official revision", async () => {
-    const first = await createEvent(admin, draft());
+describe("League jornadas and independent encounters", () => {
+  it("reserves one encounter per jornada, allowing December and next-year dates without replacements", async () => {
     const input = {
       ...draft(),
-      periodChoice: "replace",
-      reviewedOfficialId: first.id,
-      reviewedOfficialRevision: 1,
+      kind: "league",
+      seasonYear: year,
+      jornada: 1,
+      startsAt: `${year}-12-05T18:00`,
     };
-    const results = await Promise.allSettled([
-      createEvent(admin, input),
-      createEvent(admin, input),
-    ]);
-    expect(
-      results.filter((result) => result.status === "fulfilled"),
-    ).toHaveLength(1);
-    expect(
-      (await listEvents(admin, true)).filter((event) => event.official),
-    ).toHaveLength(1);
+    const first = await createEvent(admin, input);
+    expect(await eventDetails(admin, first.id, true)).toMatchObject({
+      kind: "league",
+      seasonYear: year,
+      jornada: 1,
+    });
+    await expect(createEvent(admin, input)).rejects.toMatchObject({
+      status: 409,
+    });
+    await updateDraft(admin, {
+      ...input,
+      id: first.id,
+      revision: 1,
+      startsAt: `${year + 1}-01-10T18:00`,
+      reason: "Reprogramar encuentro",
+    });
+    expect(await eventDetails(admin, first.id, true)).toMatchObject({
+      seasonYear: year,
+      jornada: 1,
+      revision: 2,
+    });
+    await expect(
+      updateDraft(admin, {
+        ...input,
+        id: first.id,
+        revision: 2,
+        jornada: 2,
+        reason: "Intento de mover jornada",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    await deleteDraft(admin, { id: first.id, revision: 2 });
+    const recreated = await createEvent(admin, input);
+    expect(recreated.id).not.toBe(first.id);
   });
-  it.each(["old", "new"])(
-    "blocks replacement when %s competition judging has started",
-    async (started) => {
-      const first = await createEvent(admin, draft());
-      const second = await createEvent(admin, {
-        ...draft(),
-        periodChoice: "keep",
-        reviewedOfficialId: first.id,
-        reviewedOfficialRevision: 1,
+  it("creates independent December encounters without occupying a league jornada", async () => {
+    const independent = {
+      ...draft(),
+      kind: "independent",
+      startsAt: `${year}-12-06T18:00`,
+    };
+    const first = await createEvent(admin, independent);
+    const second = await createEvent(admin, independent);
+    for (const id of [first.id, second.id]) {
+      expect(await eventDetails(admin, id, true)).toMatchObject({
+        kind: "independent",
+        seasonYear: null,
+        jornada: null,
+        official: false,
       });
-      await database()
-        .insert(judgingEvents)
-        .values({
-          eventId: started === "old" ? first.id : second.id,
-          state: "active",
-        });
+      const before = await eventDetails(admin, id, true);
       await expect(
-        selectOfficialEvent(admin, {
-          id: second.id,
-          revision: 1,
-          reviewedOfficialId: first.id,
-          reviewedOfficialRevision: 1,
-        }),
-      ).rejects.toMatchObject({ status: 409 });
-      expect((await eventDetails(admin, first.id, true)).official).toBe(true);
-    },
-  );
+        updateDraft(admin, { ...draft(), id, revision: 1 }),
+      ).rejects.toMatchObject({
+        status: 409,
+        message:
+          "La temporada y la jornada no cambian al editar. Abre el encuentro correspondiente.",
+      });
+      expect(await eventDetails(admin, id, true)).toEqual(before);
+      await announceEvent(admin, { id, revision: 1 });
+    }
+    await createEvent(admin, { ...draft(), seasonYear: year, jornada: 1 });
+    expect(await listEvents(admin, true)).toHaveLength(3);
+    await expect(
+      updateDraft(admin, { ...draft(), id: first.id, revision: 2 }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
 });
 it("PUB-34 publishes only informational event fields after announcement", async () => {
   const { id } = await createEvent(admin, {
@@ -684,6 +671,9 @@ it("PUB-34 publishes only informational event fields after announcement", async 
       "location",
       "bannerId",
       "official",
+      "kind",
+      "seasonYear",
+      "jornada",
     ].sort(),
   );
 });

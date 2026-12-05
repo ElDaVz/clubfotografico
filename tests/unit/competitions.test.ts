@@ -5,16 +5,22 @@ import {
   lastTuesday,
   localStart,
   nominalPeriod,
+  eventIdentity,
+  eventLabel,
   parseDivisions,
   parseStart,
 } from "../../src/modules/competitions/rules";
 
-describe("EVT monthly calendar and configuration", () => {
+describe("League jornadas, calendar and configuration", () => {
   it("finds the last Tuesday including five-Tuesday and leap-year months", () => {
     expect(lastTuesday(2027, 1)).toBe("2027-01-26");
     expect(lastTuesday(2028, 2)).toBe("2028-02-29");
     expect(lastTuesday(2026, 11)).toBe("2026-11-24");
-    expect(() => nominalPeriod(2027, 12)).toThrow(/noviembre/);
+    expect(() => nominalPeriod(2027, 12)).toThrow(/jornada/);
+    // Jornada numbers are unrelated to calendar months, including December.
+    expect(parseStart("2027-12-04T18:00").toISOString()).toBe(
+      "2027-12-05T00:00:00.000Z",
+    );
     expect(() => nominalPeriod(2027.5, 1)).toThrow();
   });
   it("interprets and formats Guatemala time independently of the machine timezone", () => {
@@ -66,4 +72,32 @@ describe("EVT monthly calendar and configuration", () => {
     );
     expect(eventStatus(null, start, deadline + 1)).toBe("draft");
   });
+});
+
+it("separates league identity from December and following-year encounter dates", () => {
+  const identity = { kind: "league", seasonYear: 2026, jornada: 11 };
+  for (const date of ["2026-12-04T18:00", "2027-01-10T18:00"])
+    expect(eventIdentity(identity, parseStart(date))).toEqual({
+      year: 2026,
+      month: 11,
+      official: true,
+    });
+  expect(
+    eventIdentity({ kind: "independent" }, parseStart("2026-12-04T18:00")),
+  ).toEqual({ year: 2026, month: 12, official: false });
+  expect(() => eventIdentity({ ...identity, jornada: 12 }, new Date())).toThrow(
+    /jornada/,
+  );
+  expect(() =>
+    eventIdentity({ ...identity, kind: "independent" }, new Date()),
+  ).toThrow(/independiente/);
+  expect(() =>
+    eventIdentity({ ...identity, kind: "other" }, new Date()),
+  ).toThrow(/Tipo/);
+  expect(eventLabel({ year: 2026, month: 12, official: false })).toBe(
+    "Encuentro independiente",
+  );
+  expect(eventLabel({ year: 2026, month: 11, official: true })).toBe(
+    "Jornada 11 · Liga 2026",
+  );
 });

@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { localStart } from "../src/modules/competitions/rules";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import sharp from "sharp";
@@ -60,6 +61,15 @@ import {
 
 const divisions = ["Master", "A", "B", "C"] as const;
 const day = 86_400_000;
+
+export function demoSchedule(now = new Date()) {
+  const local = localStart(now);
+  const year = Number(local.slice(0, 4));
+  return {
+    year,
+    startsAt: localStart(new Date(now.getTime() + 2 * 60 * 60 * 1000)),
+  };
+}
 export async function demoImage(index: number) {
   const sizes = [
     [1200, 800],
@@ -110,11 +120,16 @@ async function connectDemo(environment: DemoEnvironment) {
 export async function seedDemo(environment: DemoEnvironment) {
   await connectDemo(environment);
   const password = `Demo-${randomBytes(12).toString("hex")}`;
+  const memberPassword = `Socio-${randomBytes(12).toString("hex")}`;
   try {
     await migrate(database(), { migrationsFolder: "./drizzle" });
     await bootstrapAdmin("demo.admin", password);
     const admin = (await authenticate("demo.admin", password, "demo-setup"))!;
-    const people: { id: string; division: (typeof divisions)[number] }[] = [];
+    const people: {
+      id: string;
+      name: string;
+      division: (typeof divisions)[number];
+    }[] = [];
     for (const [i, name] of [
       "Aurora",
       "Bruno",
@@ -136,16 +151,21 @@ export async function seedDemo(environment: DemoEnvironment) {
         });
       people.push({ ...member, division });
     }
-    const invitation = await issueInvitation(admin, people[6].id, "activation");
-    await redeemInvitation(
-      {
-        token: new URL(invitation.link).hash.slice(1),
-        purpose: "activation",
-        username: "demo.socio",
-        password,
-      },
-      "demo-setup",
-    );
+    const members = [];
+    for (const [index, person] of people.entries()) {
+      const username = index === 6 ? "demo.socio" : `demo.socio.${index + 1}`;
+      const invitation = await issueInvitation(admin, person.id, "activation");
+      await redeemInvitation(
+        {
+          token: new URL(invitation.link).hash.slice(1),
+          purpose: "activation",
+          username,
+          password: memberPassword,
+        },
+        "demo-setup",
+      );
+      members.push({ name: person.name, username, division: person.division });
+    }
     await createMember(admin, "Demo Iris");
     const judges = [];
     for (const firstName of ["Alba", "Benito", "Clara"]) {
@@ -167,17 +187,15 @@ export async function seedDemo(environment: DemoEnvironment) {
       resolve(samples, "jpeg-invalido.jpg"),
       "Synthetic invalid JPEG for upload validation.",
     );
-    const now = new Date();
-    const year =
-      now.getUTCMonth() > 1 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
-    let future = new Date(Date.now() + 30 * day);
-    if (future.getUTCMonth() === 11)
-      future = new Date(Date.UTC(future.getUTCFullYear() + 1, 0, 20, 18));
-    const futureInput = future.toISOString().slice(0, 16);
+    const schedule = demoSchedule();
+    const year = schedule.year;
+    const futureInput = schedule.startsAt;
     const info: NonNullable<DemoEnvironment["info"]> = {
       admin: "demo.admin",
       member: "demo.socio",
+      members,
       password,
+      memberPassword,
       year,
       events: [],
       judges: [],
@@ -284,14 +302,16 @@ export async function seedDemo(environment: DemoEnvironment) {
         ...extra,
       });
     }
-    for (const month of [1, 2, 3]) {
+    for (const stage of ["finished", "deliberation"] as const) {
+      const month = stage === "finished" ? 1 : 2;
       const title =
-        month === 3
-          ? "Demo · Elección de Foto del mes"
-          : `Demo · Salón ${month}`;
+        stage === "finished"
+          ? "Demo · Salón finalizado"
+          : "Demo · Foto del mes lista para deliberar";
       const event = await createEvent(admin, {
-        year,
-        month,
+        kind: "league",
+        seasonYear: year,
+        jornada: month,
         title,
         startsAt: futureInput,
         divisions: divisions.map((division, i) => ({
@@ -307,18 +327,15 @@ export async function seedDemo(environment: DemoEnvironment) {
       const sourceEntries = [];
       for (const [i, person] of people.entries()) {
         sourceEntries.push(await upload(event.id, person, 1, i + month));
-        if (month !== 3)
-          sourceEntries.push(await upload(event.id, person, 2, i + month + 1));
+        sourceEntries.push(await upload(event.id, person, 2, i + month + 1));
       }
       // Historical dates/attendance are fixture-only adjustments. Uploads,
       // decoding, actual rounds, decisions and ledger posting use real services.
       await database()
         .update(events)
         .set({
-          startsAt: new Date(
-            Math.min(Date.UTC(year, month - 1, 20, 18), Date.now() - day),
-          ),
-          announcedAt: new Date(Date.UTC(year, 0, 1)),
+          startsAt: new Date(Date.now() - day),
+          announcedAt: new Date(Date.now() - 2 * day),
         })
         .where(eq(events.id, event.id));
       await prepareJudging(admin, event.id);
@@ -334,15 +351,19 @@ export async function seedDemo(environment: DemoEnvironment) {
           .set({ joinedAt: new Date() })
           .where(eq(judgeAssignments.id, assignment.id));
         panel.push({ id: assignment.id, version: assignment.version });
-        if (month === 3)
-          info.judges.push({
+        if (stage === "deliberation") {
+          info.deliberation ??= {
+            eventId: event.id,
+            judges: [],
+            projectionPath: "",
+          };
+          info.deliberation.judges.push({
             name: `${judge.firstName} ${judge.lastName}`,
             code: code!,
           });
+        }
       }
       await act(event.id, "start");
-      const preference = [...sourceEntries];
-      if (month === 2) preference.reverse();
       for (const division of divisions) {
         await act(event.id, "division", { division });
         while (true) {
@@ -354,7 +375,7 @@ export async function seedDemo(environment: DemoEnvironment) {
           if (view.round?.state === "closed")
             await act(event.id, "next-round", { mode: "median" });
           else {
-            const order = preference.filter((p) => p.division === division);
+            const order = sourceEntries.filter((p) => p.division === division);
             const score = 5 - order.findIndex((p) => p.id === view.photo!.id);
             await Promise.all(
               panel.map((claims) =>
@@ -371,17 +392,20 @@ export async function seedDemo(environment: DemoEnvironment) {
           }
         }
       }
-      if (month !== 3) {
-        await act(event.id, "monthly-start");
+      await act(event.id, "monthly-start");
+      if (stage === "finished") {
         const view = await readJudging(event.id, {
           kind: "admin",
           claims: admin,
         });
         await act(event.id, "monthly-select", {
-          entryId: view.monthly!.candidates[month - 1].id,
+          entryId: view.monthly!.candidates[0].id,
           confirm: true,
         });
         await act(event.id, "finish");
+      } else {
+        const projection = await act(event.id, "projection");
+        info.deliberation!.projectionPath = `/proyeccion/${event.id}#${projection.projectionCode}`;
       }
       info.events.push({
         title,
@@ -389,8 +413,9 @@ export async function seedDemo(environment: DemoEnvironment) {
       });
     }
     const open = await createEvent(admin, {
-      year: future.getUTCFullYear(),
-      month: future.getUTCMonth() + 1,
+      kind: "league",
+      seasonYear: year,
+      jornada: 3,
       title: "Demo · Convocatoria abierta",
       startsAt: futureInput,
       divisions: divisions.map((division) => ({
@@ -403,28 +428,25 @@ export async function seedDemo(environment: DemoEnvironment) {
       id: open.id,
       revision: await addBanner(open.id, 3),
     });
-    await upload(open.id, people[6], 1, 0);
-    await upload(open.id, people[6], 2, 1);
-    info.events.push({
-      title: "Demo · Subir y reemplazar fotografías",
-      path: `/eventos/${open.id}`,
-    });
-    const draft = await createEvent(admin, {
-      year: future.getUTCFullYear() + 1,
-      month: 11,
-      title: "Demo · Borrador",
-      startsAt: `${future.getUTCFullYear() + 1}-11-24T18:00`,
-      divisions: divisions.map((division) => ({
-        division,
-        theme: "",
-        category: null,
-      })),
-    });
-    await addBanner(draft.id, 0);
-    info.events.push({
-      title: "Demo · Borrador",
-      path: `/admin/eventos/${draft.id}`,
-    });
+    await prepareJudging(admin, open.id);
+    for (const judge of judges) {
+      const { code } = await act(open.id, "assign", { judgeId: judge.id });
+      info.judges.push({
+        name: `${judge.firstName} ${judge.lastName}`,
+        code: code!,
+      });
+    }
+    info.events.push(
+      { title: "Demo · Subir fotografías", path: `/eventos/${open.id}` },
+      {
+        title: "Demo · Administrar convocatoria",
+        path: `/admin/eventos/${open.id}`,
+      },
+      {
+        title: "Demo · Juzgamiento",
+        path: `/admin/eventos/${open.id}/juzgamiento`,
+      },
+    );
     return info;
   } finally {
     await closeDatabase();

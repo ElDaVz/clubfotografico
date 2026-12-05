@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, isNotNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql, type SQL } from "drizzle-orm";
 import {
   database,
   identityTransaction,
   type Transaction,
 } from "../../shared/db";
-import { judgingHasStarted } from "../judging/eligibility";
+import { judgingEvents } from "../judging/schema";
 import { retireFiles } from "../media/service";
 import { recordAudit } from "../../shared/audit";
 import { AppError, text, uuid } from "../../shared/errors";
@@ -17,7 +17,7 @@ import {
 import { events, eventDivisions } from "./schema";
 import {
   eventStatus,
-  nominalPeriod,
+  eventIdentity,
   parseDivisions,
   parseStart,
   reason,
@@ -28,10 +28,16 @@ import {
 
 export type EventView = {
   id: string;
+  /** Compatibility aliases for historical storage; use kind/seasonYear/jornada in new callers. */
   year: number;
   month: number;
   title: string | null;
+  /** Compatibility membership flag, not a replaceable official-event selection. */
   official: boolean;
+  kind: "league" | "independent";
+  seasonYear: number | null;
+  jornada: number | null;
+  judgingState: "preparing" | "active" | "finished" | null;
   description: string;
   location: string;
   bannerId: string | null;
@@ -65,10 +71,12 @@ async function readEvents(where?: SQL): Promise<EventView[]> {
       division: eventDivisions.division,
       theme: eventDivisions.theme,
       category: eventDivisions.category,
+      judgingState: judgingEvents.state,
       now: sql<Date>`clock_timestamp()`,
     })
     .from(events)
     .innerJoin(eventDivisions, eq(events.id, eventDivisions.eventId))
+    .leftJoin(judgingEvents, eq(events.id, judgingEvents.eventId))
     .where(where)
     .orderBy(
       desc(events.year),
@@ -87,6 +95,10 @@ async function readEvents(where?: SQL): Promise<EventView[]> {
         month: row.month,
         title: row.title,
         official: row.official,
+        kind: row.official ? "league" : "independent",
+        seasonYear: row.official ? row.year : null,
+        jornada: row.official ? row.month : null,
+        judgingState: row.judgingState,
         description: row.description,
         location: row.location,
         bannerId: row.bannerId,
@@ -167,20 +179,21 @@ export async function lockedEvent(
 }
 type DraftInput = {
   title: unknown;
-  year: unknown;
-  month: unknown;
+  year?: unknown;
+  month?: unknown;
+  kind?: unknown;
+  seasonYear?: unknown;
+  jornada?: unknown;
   startsAt: unknown;
   divisions: unknown;
   reason?: unknown;
   description?: unknown;
   location?: unknown;
-  periodChoice?: unknown;
-  reviewedOfficialId?: unknown;
-  reviewedOfficialRevision?: unknown;
 };
 function parseDraft(input: DraftInput) {
+  const startsAt = parseStart(input.startsAt);
   return {
-    ...nominalPeriod(input.year, input.month),
+    ...eventIdentity(input, startsAt),
     description: optionalText(input.description, 2000),
     location: optionalText(input.location, 300),
     title: text(
@@ -188,7 +201,7 @@ function parseDraft(input: DraftInput) {
       "Título del evento",
       120,
     ),
-    startsAt: parseStart(input.startsAt),
+    startsAt,
     divisions: parseDivisions(input.divisions),
   };
 }
@@ -197,7 +210,8 @@ export async function createEvent(claims: Claims, input: DraftInput) {
   return identityTransaction(async (tx) => {
     const actor = await assertAdmin(claims, tx);
     const id = randomUUID();
-    const official = await choosePeriod(tx, actor.id, draft, input, id);
+    await reserveJornada(tx, draft);
+    const official = draft.official;
     const [created] = await tx
       .insert(events)
       .values({
@@ -223,10 +237,6 @@ export async function createEvent(claims: Claims, input: DraftInput) {
       month: draft.month,
       title: draft.title,
       official: created.official,
-      reviewedOfficialId:
-        typeof input.reviewedOfficialId === "string"
-          ? input.reviewedOfficialId
-          : "",
       startsAt: draft.startsAt.toISOString(),
       revision: 1,
     });
@@ -243,22 +253,26 @@ export async function updateDraft(
     const existing = await lockedEvent(tx, input.id, input.revision);
     if (existing.announcedAt)
       throw new AppError(
-        "Las temáticas, categorías y el mes quedan bloqueados al anunciar.",
+        "Las temáticas, categorías y la jornada quedan bloqueadas al anunciar.",
+        409,
+      );
+    if (
+      existing.official !== draft.official ||
+      (existing.official &&
+        (existing.year !== draft.year || existing.month !== draft.month))
+    )
+      throw new AppError(
+        "La temporada y la jornada no cambian al editar. Abre el encuentro correspondiente.",
         409,
       );
     const scheduleChanged =
       existing.startsAt.getTime() !== draft.startsAt.getTime();
     const changeReason = scheduleChanged ? reason(input.reason) : "";
-    const official =
-      existing.year === draft.year && existing.month === draft.month
-        ? existing.official
-        : await choosePeriod(tx, actor.id, draft, input, existing.id);
+    const official = existing.official;
     const nextRevision = existing.revision + 1;
     await tx
       .update(events)
       .set({
-        year: draft.year,
-        month: draft.month,
         title: draft.title,
         description: draft.description,
         location: draft.location,
@@ -298,14 +312,10 @@ export async function updateDraft(
       title: draft.title,
       previousOfficial: existing.official,
       official,
-      reviewedOfficialId:
-        typeof input.reviewedOfficialId === "string"
-          ? input.reviewedOfficialId
-          : "",
       previousYear: existing.year,
       previousMonth: existing.month,
-      year: draft.year,
-      month: draft.month,
+      year: existing.year,
+      month: existing.month,
       previousStartsAt: existing.startsAt.toISOString(),
       startsAt: draft.startsAt.toISOString(),
       reason: changeReason,
@@ -447,102 +457,27 @@ function optionalText(value: unknown, max: number) {
     throw new AppError("Información del evento inválida.");
   return value.trim();
 }
-async function choosePeriod(
+// identityTransaction serializes competing reservations; the unique index is the final guard.
+async function reserveJornada(
   tx: Transaction,
-  actorId: string,
-  period: { year: number; month: number },
-  input: Pick<
-    DraftInput,
-    "periodChoice" | "reviewedOfficialId" | "reviewedOfficialRevision"
-  >,
-  targetId?: string,
+  draft: { year: number; month: number; official: boolean },
 ) {
+  if (!draft.official) return;
   const [current] = await tx
-    .select()
+    .select({ id: events.id })
     .from(events)
     .where(
       and(
-        eq(events.year, period.year),
-        eq(events.month, period.month),
+        eq(events.year, draft.year),
+        eq(events.month, draft.month),
         eq(events.official, true),
-        targetId ? ne(events.id, targetId) : undefined,
       ),
-    )
-    .for("update");
-  if (!current) {
-    if (input.reviewedOfficialId)
-      throw new AppError(
-        "La competencia oficial cambió. Recarga para revisar la selección.",
-        409,
-      );
-    return true;
-  }
-  if (
-    !["keep", "replace"].includes(String(input.periodChoice)) ||
-    input.reviewedOfficialId !== current.id ||
-    input.reviewedOfficialRevision !== current.revision
-  )
+    );
+  if (current)
     throw new AppError(
-      "Ya existe una competencia oficial para ese mes. Recarga y confirma cuál contará para la liga.",
+      "Esta jornada ya tiene un encuentro. Ábrelo para continuar.",
       409,
     );
-  if (input.periodChoice === "keep") return false;
-  if (
-    await judgingHasStarted(tx, [current.id, ...(targetId ? [targetId] : [])])
-  )
-    throw new AppError(
-      "No se puede sustituir la competencia oficial después de iniciar el juzgamiento.",
-      409,
-    );
-  await tx
-    .update(events)
-    .set({ official: false, revision: current.revision + 1 })
-    .where(eq(events.id, current.id));
-  await recordAudit(tx, actorId, "event.official_replaced", current.id, {
-    year: period.year,
-    month: period.month,
-    revision: current.revision + 1,
-    replacementId: targetId!,
-  });
-  return true;
-}
-export async function selectOfficialEvent(
-  claims: Claims,
-  input: {
-    id: unknown;
-    revision: unknown;
-    reviewedOfficialId?: unknown;
-    reviewedOfficialRevision?: unknown;
-  },
-) {
-  return identityTransaction(async (tx) => {
-    const actor = await assertAdmin(claims, tx);
-    const event = await lockedEvent(tx, input.id, input.revision);
-    if (event.official)
-      throw new AppError("Esta competencia ya es oficial.", 409);
-    if (await judgingHasStarted(tx, [event.id]))
-      throw new AppError("El juzgamiento ya comenzó.", 409);
-    await choosePeriod(
-      tx,
-      actor.id,
-      event,
-      { ...input, periodChoice: "replace" },
-      event.id,
-    );
-    await tx
-      .update(events)
-      .set({ official: true, revision: event.revision + 1 })
-      .where(eq(events.id, event.id));
-    await recordAudit(tx, actor.id, "event.official_selected", event.id, {
-      year: event.year,
-      month: event.month,
-      revision: event.revision + 1,
-      previousId:
-        typeof input.reviewedOfficialId === "string"
-          ? input.reviewedOfficialId
-          : "",
-    });
-  });
 }
 
 // Public information deliberately excludes pending media, revisions and private data.
@@ -564,6 +499,9 @@ export async function publicEvents(id?: string) {
       location,
       bannerId,
       official,
+      kind,
+      seasonYear,
+      jornada,
     }) => ({
       id,
       title,
@@ -574,6 +512,9 @@ export async function publicEvents(id?: string) {
       location,
       bannerId,
       official,
+      kind,
+      seasonYear,
+      jornada,
     }),
   );
 }

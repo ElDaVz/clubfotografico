@@ -344,6 +344,9 @@ for (const width of [375, 1280]) {
     };
     await scrollToProgress(0);
     const frame = feature.getByRole("img").locator("..");
+    const blades = feature.locator("polygon").first().locator("..");
+    const housing = blades.locator("..");
+    await expect(housing).toHaveCSS("display", "block");
     await expect
       .poll(() =>
         frame.evaluate((element) =>
@@ -363,14 +366,12 @@ for (const width of [375, 1280]) {
       path: testInfo.outputPath("aperture-half.png"),
       animations: "disabled",
     });
+    await scrollToProgress(0.8);
+    await expect(housing).toHaveCSS("display", "none");
+    await expect(frame).not.toHaveCSS("clip-path", "none");
     await scrollToProgress(1);
-    await expect
-      .poll(() =>
-        frame.evaluate((element) =>
-          parseFloat(getComputedStyle(element).clipPath.slice(7)),
-        ),
-      )
-      .toBeCloseTo(74, 0);
+    await expect(frame).toHaveCSS("clip-path", "none");
+    await expect(housing).toHaveCSS("display", "none");
     await expect(feature.locator("figcaption")).toHaveCSS("opacity", "1");
     if (width === 375) {
       const dial = await feature
@@ -392,7 +393,10 @@ for (const width of [375, 1280]) {
       path: testInfo.outputPath("aperture-open.png"),
       animations: "disabled",
     });
+    // Re-entering after leaving must restore both clipping and the aperture blades.
+    await page.locator("#ganadores-del-mes").scrollIntoViewIfNeeded();
     await scrollToProgress(0.25);
+    await expect(housing).toHaveCSS("display", "block");
     await expect
       .poll(() =>
         frame.evaluate((element) =>

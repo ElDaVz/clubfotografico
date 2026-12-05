@@ -4,7 +4,7 @@ import { listMembers } from "../../../modules/membership/service";
 import { membershipSummary } from "../../../modules/membership/presentation";
 import { listEvents } from "../../../modules/competitions/service";
 import { upcomingEvent } from "../../../modules/competitions/presentation";
-import { formatStart, periodLabel } from "../../../modules/competitions/rules";
+import { formatStart, eventLabel } from "../../../modules/competitions/rules";
 import { recentActivity } from "../../../shared/audit-read";
 import styles from "../admin.module.css";
 import { ActionIcon } from "../../../components/action-icon";
@@ -48,7 +48,7 @@ export default async function AdminOverview() {
                 <li key={event.id}>
                   <Link href={`/admin/eventos/${event.id}`}>
                     Preparar {event.title ?? "Evento sin título"} ·{" "}
-                    {periodLabel(event.year, event.month)}
+                    {eventLabel(event)}
                   </Link>
                 </li>
               ))}
@@ -66,7 +66,7 @@ export default async function AdminOverview() {
             <>
               <span className={styles.badge}>Anunciada</span>
               <h3>{upcoming.title ?? "Evento sin título"}</h3>
-              <p>{periodLabel(upcoming.year, upcoming.month)}</p>
+              <p>{eventLabel(upcoming)}</p>
               <p>
                 <time dateTime={upcoming.startsAt}>
                   {formatStart(upcoming.startsAt)}

@@ -56,7 +56,10 @@ export const events = pgTable(
       sql`${table.title} IS NULL OR length(trim(${table.title})) BETWEEN 1 AND 120`,
     ),
     check("events_year_check", sql`${table.year} BETWEEN 2000 AND 9999`),
-    check("events_month_check", sql`${table.month} BETWEEN 1 AND 11`),
+    check(
+      "events_month_check",
+      sql`${table.month} BETWEEN 1 AND 12 AND (NOT ${table.official} OR ${table.month} <= 11)`,
+    ),
     check("events_revision_check", sql`${table.revision} > 0`),
     check(
       "events_announcement_check",

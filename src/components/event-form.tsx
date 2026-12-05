@@ -1,47 +1,39 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { EventView } from "../modules/competitions/service";
-import {
-  divisions,
-  lastTuesday,
-  localStart,
-} from "../modules/competitions/rules";
+import { divisions, localStart } from "../modules/competitions/rules";
 import { post } from "./api";
 import styles from "./events.module.css";
 
-const months = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-];
 const endpoint = "/api/admin/eventos";
 
 export function EventForm({
   event,
-  defaultYear,
-  defaultMonth,
+  seasonYear,
+  jornada,
+  kind = "league",
+  defaultDate,
   onBusyChange,
-  knownEvents = [],
 }: {
   event?: EventView;
-  knownEvents?: EventView[];
-  defaultYear: number;
-  defaultMonth: number;
+  seasonYear?: number;
+  jornada?: number;
+  kind?: "league" | "independent";
+  defaultDate?: string;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const identity = event
+    ? {
+        kind: event.kind,
+        seasonYear: event.seasonYear,
+        jornada: event.jornada,
+      }
+    : { kind, seasonYear, jornada };
+  const formId = useId();
   const [banner, setBanner] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const [periodChoice, setPeriodChoice] = useState("");
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview);
@@ -49,12 +41,8 @@ export function EventForm({
   }, [preview]);
   const router = useRouter();
   const [date, setDate] = useState(
-    event
-      ? localStart(event.startsAt).slice(0, 10)
-      : lastTuesday(defaultYear, defaultMonth),
+    event ? localStart(event.startsAt).slice(0, 10) : (defaultDate ?? ""),
   );
-  const [year, setYear] = useState(String(defaultYear));
-  const [month, setMonth] = useState(defaultMonth);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -62,39 +50,13 @@ export function EventForm({
   const [time, setTime] = useState(
     event ? localStart(event.startsAt).slice(11) : "",
   );
-  const currentOfficial = knownEvents.find(
-    (item) =>
-      item.official &&
-      item.id !== event?.id &&
-      item.year === Number(year) &&
-      item.month === month,
-  );
-  const reviewPeriod = Boolean(
-    currentOfficial &&
-      (!event || event.year !== Number(year) || event.month !== month),
-  );
   const scheduleChanged = Boolean(
     event && `${date}T${time}` !== localStart(event.startsAt),
   );
-  const suggestedDate =
-    /^\d{4}$/.test(year) && Number(year) >= 2000 && Number(year) <= 9999
-      ? lastTuesday(Number(year), month)
-      : "";
   const complete = event?.divisions.every(
     (config) => config.theme && config.category,
   );
 
-  function changePeriod(nextYear: string, nextMonth: number) {
-    setPeriodChoice("");
-    setYear(nextYear);
-    setMonth(nextMonth);
-    if (
-      /^\d{4}$/.test(nextYear) &&
-      Number(nextYear) >= 2000 &&
-      Number(nextYear) <= 9999
-    )
-      setDate(lastTuesday(Number(nextYear), nextMonth));
-  }
   async function submit(input: FormEvent<HTMLFormElement>) {
     input.preventDefault();
     if (busy) return;
@@ -111,19 +73,13 @@ export function EventForm({
         title: data.get("title"),
         description: data.get("description"),
         location: data.get("location"),
-        periodChoice: reviewPeriod ? periodChoice : undefined,
-        reviewedOfficialId: reviewPeriod ? currentOfficial?.id : undefined,
-        reviewedOfficialRevision: reviewPeriod
-          ? currentOfficial?.revision
-          : undefined,
-        year: Number(year),
-        month,
+        ...identity,
         startsAt: `${date}T${time}`,
         reason: data.get("reason"),
         divisions: divisions.map((division) => ({
           division,
           theme: data.get(`theme-${division}`),
-          category: data.get(`category-${division}`) || null,
+          category: data.get(`${formId}-category-${division}`) || null,
         })),
       });
       const eventId = event?.id ?? response.result.id;
@@ -203,6 +159,11 @@ export function EventForm({
         aria-label={event ? "Editar borrador" : "Nueva competencia"}
       >
         {event && <h2>Editar borrador</h2>}
+        <p className="eyebrow">
+          {identity.kind === "league"
+            ? `Jornada ${identity.jornada} · Liga ${identity.seasonYear}`
+            : "Encuentro independiente · No suma puntos de liga"}
+        </p>
         <label>
           Título del evento
           <input
@@ -272,33 +233,6 @@ export function EventForm({
         {event?.bannerError && <p role="alert">{event.bannerError}</p>}
         <div className={styles.fields}>
           <label>
-            Año de la competencia
-            <input
-              disabled={busy}
-              type="number"
-              min={2000}
-              max={9999}
-              required
-              value={year}
-              onChange={(e) => changePeriod(e.target.value, month)}
-            />
-          </label>
-          <div>
-            <label htmlFor="event-month">Mes de la competencia</label>
-            <select
-              id="event-month"
-              disabled={busy}
-              value={month}
-              onChange={(e) => changePeriod(year, Number(e.target.value))}
-            >
-              {months.map((name, index) => (
-                <option key={name} value={index + 1}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <label>
             Fecha del encuentro
             <input
               disabled={busy}
@@ -323,42 +257,11 @@ export function EventForm({
           </label>
         </div>
         <p className="muted">
-          Último martes sugerido: {suggestedDate || "selecciona un año"}. El
-          inicio es el límite de la convocatoria. Diciembre se reserva para la
-          gala anual.
+          La fecha y hora del encuentro son el límite de recepción de
+          fotografías.
+          {identity.kind === "league" &&
+            " Reprogramar conserva la jornada y la temporada."}
         </p>
-        {reviewPeriod && currentOfficial && (
-          <fieldset className="panel stack">
-            <legend>Ya hay una competencia oficial este mes</legend>
-            <p>
-              {currentOfficial.title} cuenta para la liga y los premios
-              oficiales.
-            </p>
-            <label>
-              Resultados de este evento
-              <select
-                required
-                value={periodChoice}
-                disabled={busy}
-                onChange={(e) => setPeriodChoice(e.target.value)}
-              >
-                <option value="">Selecciona una opción</option>
-                <option value="keep">
-                  Conservar la oficial; este evento no suma a la liga
-                </option>
-                <option value="replace">
-                  Este evento será el oficial del mes
-                </option>
-              </select>
-            </label>
-            {periodChoice === "replace" && (
-              <label>
-                <input type="checkbox" required disabled={busy} /> Confirmo
-                sustituir la competencia oficial del mes.
-              </label>
-            )}
-          </fieldset>
-        )}
         {scheduleChanged && (
           <div>
             <label>
@@ -394,13 +297,13 @@ export function EventForm({
                 />
               </label>
               <div>
-                <label htmlFor={`category-${division}`}>
+                <label htmlFor={`${formId}-category-${division}`}>
                   Categoría de {division}
                 </label>
                 <select
-                  id={`category-${division}`}
+                  id={`${formId}-category-${division}`}
                   disabled={busy}
-                  name={`category-${division}`}
+                  name={`${formId}-category-${division}`}
                   defaultValue={config?.category ?? ""}
                 >
                   <option value="">Por definir</option>
@@ -424,7 +327,7 @@ export function EventForm({
           <h2>Anunciar a los socios</h2>
           <p>
             Se anunciará la configuración guardada que aparece en el resumen.
-            Las temáticas, categorías y el mes quedarán bloqueados.
+            Las temáticas, categorías y la jornada quedarán bloqueadas.
           </p>
           {dirty && <p>Guarda tus cambios antes de anunciar.</p>}
           {!complete && (
@@ -435,6 +338,12 @@ export function EventForm({
           )}
           <details key={event.revision}>
             <summary>Revisar anuncio</summary>
+            <p>
+              {identity.kind === "league"
+                ? `Jornada ${identity.jornada} de la Liga ${identity.seasonYear}.`
+                : "Encuentro independiente, sin puntos ni clasificación anual."}{" "}
+              Recepción hasta {date} a las {time}, hora de Guatemala.
+            </p>
             <p>
               Se publicarán el título, descripción, lugar, fecha y banner en la
               agenda pública y el calendario de socios. Las fotografías y

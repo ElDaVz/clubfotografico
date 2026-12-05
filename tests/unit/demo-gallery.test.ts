@@ -7,6 +7,7 @@ import { GET } from "../../src/app/api/demo/gallery/[id]/route";
 afterEach(() => vi.unstubAllEnvs());
 
 it("serves the supplied collection only in development and rejects unknown asset paths", async () => {
+  vi.stubEnv("CLUB_DEMO_FIXTURES", "false");
   vi.stubEnv("NODE_ENV", "development");
   expect(demoGallery()).toHaveLength(13);
   expect(new Set(demoGallery().map((photo) => photo.id)).size).toBe(13);
@@ -45,4 +46,22 @@ it("keeps real dimensions for all club photographs and has both portrait and lan
     orientations.add(photo.width > photo.height ? "landscape" : "portrait");
   }
   expect([...orientations].sort()).toEqual(["landscape", "portrait"]);
+});
+
+it("serves the same mocks in the stable demo build only when explicitly enabled on the server", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("CLUB_DEMO_FIXTURES", "true");
+  expect(demoGallery()).toHaveLength(13);
+  expect(
+    (
+      await GET(
+        new Request("https://demo.example.com/api/demo/gallery/club-01"),
+        { params: Promise.resolve({ id: "club-01" }) },
+      )
+    ).status,
+  ).toBe(200);
+  expect(demoPhotoFile("../../.env")).toBeNull();
+  vi.stubEnv("CLUB_DEMO_FIXTURES", "false");
+  expect(demoGallery()).toEqual([]);
+  expect(demoPhotoFile("club-01")).toBeNull();
 });

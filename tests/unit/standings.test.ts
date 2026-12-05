@@ -86,7 +86,7 @@ describe("PTS point rules", () => {
     const view = {
       filters: { year: 2026 },
       photos: [],
-      rankings: ranked,
+      rankings: ranked.map((row) => ({ ...row, divisions: ["C" as const] })),
       history: [],
       pendingMonthlyEvents: 1,
     } satisfies TableView;
@@ -99,4 +99,28 @@ describe("PTS point rules", () => {
     expect(parsed[0].total).toBe("20");
     expect(parsed[0].eventos_bonus_pendiente).toBe("1");
   });
+});
+
+it("accepts season/jornada filters and preserves old year/month links", () => {
+  expect(parseFilters({ seasonYear: 2026, jornada: 11 })).toEqual(
+    parseFilters({ year: 2026, month: 11 }),
+  );
+  expect(
+    parseFilters({ seasonYear: 2026, year: 2025, jornada: 2, month: 1 }),
+  ).toMatchObject({ year: 2026, month: 2 });
+  for (const jornada of [0, -1, 12, "invalid"])
+    expect(() => parseFilters({ seasonYear: 2026, jornada })).toThrow();
+});
+
+it("keeps General explicit without changing the API default or accepting unknown divisions", () => {
+  expect(parseFilters({ seasonYear: 2026, division: "all" })).toEqual(
+    parseFilters({ year: 2026 }),
+  );
+  for (const division of ["Master", "A", "B", "C"])
+    expect(parseFilters({ seasonYear: 2026, division }).division).toBe(
+      division,
+    );
+  expect(() =>
+    parseFilters({ seasonYear: 2026, division: "General" }),
+  ).toThrow();
 });

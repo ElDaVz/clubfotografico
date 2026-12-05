@@ -10,7 +10,11 @@ export default async function Standings({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requireAdmin();
-  const view = await readTable(actor, await searchParams).catch((error) => {
+  const query = await searchParams;
+  const view = await readTable(actor, {
+    ...query,
+    division: query.division ?? "Master",
+  }).catch((error) => {
     if (error instanceof AppError && error.status === 400) return null;
     throw error;
   });

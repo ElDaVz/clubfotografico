@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { currentActor } from "../../../../modules/authentication/session";
 import {
   announceEvent,
-  selectOfficialEvent,
   renameEvent,
   createEvent,
   deleteDraft,
@@ -28,14 +27,6 @@ export async function POST(request: Request) {
           revision: body.revision,
         });
         break;
-      case "official":
-        result = await selectOfficialEvent(actor, {
-          id: body.id,
-          revision: body.revision,
-          reviewedOfficialId: body.reviewedOfficialId,
-          reviewedOfficialRevision: body.reviewedOfficialRevision,
-        });
-        break;
       case "rename":
         result = await renameEvent(actor, {
           id: body.id,
@@ -48,9 +39,9 @@ export async function POST(request: Request) {
           title: body.title,
           description: body.description,
           location: body.location,
-          periodChoice: body.periodChoice,
-          reviewedOfficialId: body.reviewedOfficialId,
-          reviewedOfficialRevision: body.reviewedOfficialRevision,
+          kind: body.kind,
+          seasonYear: body.seasonYear,
+          jornada: body.jornada,
           year: body.year,
           month: body.month,
           startsAt: body.startsAt,
@@ -70,9 +61,9 @@ export async function POST(request: Request) {
           title: body.title,
           description: body.description,
           location: body.location,
-          periodChoice: body.periodChoice,
-          reviewedOfficialId: body.reviewedOfficialId,
-          reviewedOfficialRevision: body.reviewedOfficialRevision,
+          kind: body.kind,
+          seasonYear: body.seasonYear,
+          jornada: body.jornada,
           year: body.year,
           month: body.month,
           startsAt: body.startsAt,

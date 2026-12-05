@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./events.module.css";
 
 export function EventDialog({
@@ -22,8 +22,9 @@ export function EventDialog({
   wide?: boolean;
   destructive?: boolean;
   openFromHash?: boolean;
-  children: React.ReactNode;
+  children: React.ReactNode | (() => React.ReactNode);
 }) {
+  const [opened, setOpened] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const previousOverflow = useRef<string | null>(null);
@@ -35,6 +36,7 @@ export function EventDialog({
   }, []);
   const show = useCallback(() => {
     if (!dialog.current) return;
+    setOpened(true);
     if (!dialog.current.open) dialog.current.showModal();
     if (previousOverflow.current === null) {
       previousOverflow.current = document.body.style.overflow;
@@ -150,7 +152,13 @@ export function EventDialog({
             Cerrar <span aria-hidden="true">×</span>
           </button>
         </header>
-        <div className={styles.dialogBody}>{children}</div>
+        <div className={styles.dialogBody}>
+          {typeof children === "function"
+            ? opened
+              ? children()
+              : null
+            : children}
+        </div>
       </dialog>
     </>
   );

@@ -344,7 +344,7 @@ export async function adminAction(
         panel.some((p) => !p.joinedAt)
       )
         throw new AppError(
-          "Foto del mes requiere un evento oficial activo y sus tres jueces.",
+          "Foto del mes requiere una jornada de liga activa y sus tres jueces.",
           409,
         );
       await startMonthlyAward(tx, id, event, actor.id);

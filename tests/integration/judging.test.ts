@@ -664,7 +664,7 @@ it("Foto del mes requires four recorded division winners of the official active 
     (await readJudging(eventId, { kind: "admin", claims: admin })).admin!
       .monthlyEligible,
   ).toBe(false);
-  await expect(act("monthly-start")).rejects.toThrow(/oficial/);
+  await expect(act("monthly-start")).rejects.toThrow(/jornada de liga/);
   await act("finish");
   await expect(act("monthly-start")).rejects.toThrow(/terminó/);
   expect(await database().select().from(monthlyAwards)).toHaveLength(0);

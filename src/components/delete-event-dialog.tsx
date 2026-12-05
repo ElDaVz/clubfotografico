@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { EventView } from "../modules/competitions/service";
-import { periodLabel } from "../modules/competitions/rules";
+import { eventLabel } from "../modules/competitions/rules";
 import { EventDialog } from "./event-dialog";
 import { post } from "./api";
 import styles from "./events.module.css";
@@ -54,8 +54,7 @@ export function DeleteEventDialog({ event }: { event: EventView }) {
         <p>
           Vas a eliminar el borrador de{" "}
           <strong>{event.title ?? "Evento sin título"}</strong> (
-          {periodLabel(event.year, event.month)}) y su configuración de las
-          cuatro divisiones.
+          {eventLabel(event)}) y su configuración de las cuatro divisiones.
         </p>
         <p>
           La eliminación es permanente. El historial de auditoría se conservará.

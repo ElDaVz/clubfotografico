@@ -22,7 +22,7 @@ export function nominalPeriod(year: unknown, month: unknown) {
     month > 11
   ) {
     throw new AppError(
-      "Selecciona un año válido y un mes entre enero y noviembre.",
+      "Selecciona una temporada válida y una jornada entre 1 y 11.",
     );
   }
   return { year, month };
@@ -128,10 +128,50 @@ export function formatStart(value: string) {
     timeStyle: "short",
   }).format(new Date(value));
 }
+/** Historical year/month storage represents season/jornada for league events. */
 export function periodLabel(year: number, month: number) {
-  return new Intl.DateTimeFormat("es-GT", {
-    timeZone: "UTC",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
+  return `Jornada ${month} · Liga ${year}`;
+}
+export function eventLabel(event: {
+  year: number;
+  month: number;
+  official: boolean;
+}) {
+  return event.official
+    ? periodLabel(event.year, event.month)
+    : "Encuentro independiente";
+}
+export function eventIdentity(
+  input: {
+    kind?: unknown;
+    seasonYear?: unknown;
+    jornada?: unknown;
+    year?: unknown;
+    month?: unknown;
+  },
+  startsAt: Date,
+) {
+  if (
+    input.kind !== undefined &&
+    input.kind !== "league" &&
+    input.kind !== "independent"
+  )
+    throw new AppError("Tipo de encuentro inválido.");
+  if (input.kind === "independent") {
+    if (input.seasonYear != null || input.jornada != null)
+      throw new AppError("Un encuentro independiente no ocupa una jornada.");
+    const local = localStart(startsAt);
+    return {
+      year: Number(local.slice(0, 4)),
+      month: Number(local.slice(5, 7)),
+      official: false,
+    };
+  }
+  return {
+    ...nominalPeriod(
+      input.seasonYear ?? input.year,
+      input.jornada ?? input.month,
+    ),
+    official: true,
+  };
 }

@@ -71,6 +71,13 @@
       "when": 1796007000000,
       "tag": "0009_monthly_awards",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796008000000,
+      "tag": "0010_league_jornadas",
+      "breakpoints": true
     }
   ]
 }

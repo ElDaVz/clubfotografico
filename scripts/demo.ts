@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { AppError } from "../src/shared/errors";
-import { DevelopmentError, developmentOrigin, runDevelopment } from "./dev";
+import { DevelopmentError } from "./dev";
+import { runDemoSession } from "./demo-runtime";
 import {
   acquireDemoLock,
   demoDirectory,
@@ -9,8 +10,7 @@ import {
   provisionDemo,
   removeDemo,
   saveDemo,
-  verifyDemoOwnership,
-  demoProcessEnvironment,
+  demoOrigin,
   type DemoEnvironment,
 } from "./demo-environment";
 
@@ -19,18 +19,29 @@ function showInfo(value: DemoEnvironment) {
     throw new DemoError(
       "Demo setup is incomplete. Reset it explicitly before retrying.",
     );
-  console.log(`Demo: ${developmentOrigin}`);
+  const origin = demoOrigin();
+  console.log(`Demo: ${origin}`);
   console.log(
-    `Administrator: ${value.info.admin}\nMember: ${value.info.member}\nPassword: ${value.info.password}`,
+    `Administrador: ${value.info.admin}\nContraseña de administrador: ${value.info.password}\nSocio: ${value.info.member}\nContraseña de socios: ${value.info.memberPassword ?? value.info.password}`,
   );
+  for (const member of value.info.members ?? [])
+    console.log(
+      `Socio ${member.name} (${member.division}): ${member.username}`,
+    );
   console.log(`Samples: ${resolve(demoDirectory, "samples")}`);
-  console.log(
-    `League: ${developmentOrigin}/admin/tablas?year=${value.info.year}`,
-  );
+  console.log(`League: ${origin}/admin/tablas?seasonYear=${value.info.year}`);
   for (const event of value.info.events)
-    console.log(`${event.title}: ${developmentOrigin}${event.path}`);
+    console.log(`${event.title}: ${origin}${event.path}`);
+  if (value.info.deliberation) {
+    console.log(
+      `Foto del mes · Proyección: ${origin}${value.info.deliberation.projectionPath}`,
+    );
+    console.log(`Acceso de jueces: ${origin}/ingresar`);
+    for (const judge of value.info.deliberation.judges)
+      console.log(`Juez de Foto del mes ${judge.name}: ${judge.code}`);
+  }
   for (const judge of value.info.judges)
-    console.log(`Monthly judge ${judge.name}: ${judge.code}`);
+    console.log(`Juez de convocatoria abierta ${judge.name}: ${judge.code}`);
 }
 async function setup() {
   console.log("Creating an isolated local demo...");
@@ -43,15 +54,6 @@ async function setup() {
   value.ready = true;
   await saveDemo(value);
   showInfo(value);
-}
-async function runDemo() {
-  const value = await loadDemo();
-  if (!value.ready)
-    throw new DemoError(
-      "Demo setup is incomplete. Run npm run demo:reset -- --confirm, then demo:setup.",
-    );
-  await verifyDemoOwnership(value);
-  await runDevelopment(demoProcessEnvironment(value), true);
 }
 
 async function refreshImages(value: DemoEnvironment) {
@@ -75,7 +77,7 @@ try {
   else {
     release = await acquireDemoLock("operation");
     if (command === "setup") await setup();
-    else if (command === "dev") await runDemo();
+    else if (command === "dev") await runDemoSession(showInfo);
     else if (command === "images") await refreshImages(await loadDemo());
     else {
       if (!process.argv.includes("--confirm"))

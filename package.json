@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "node --import tsx scripts/dev.ts",
     "demo:setup": "node --env-file-if-exists=.env --import tsx scripts/demo.ts setup",
-    "demo": "node --import tsx scripts/demo.ts dev",
+    "demo": "node --env-file-if-exists=.env --import tsx scripts/demo.ts dev",
     "demo:info": "node --import tsx scripts/demo.ts info",
     "demo:images": "node --import tsx scripts/demo.ts images",
     "demo:reset": "node --env-file-if-exists=.env --import tsx scripts/demo.ts reset",

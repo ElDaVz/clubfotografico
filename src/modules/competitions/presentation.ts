@@ -1,3 +1,4 @@
+import { localStart } from "./rules";
 import type { EventView } from "./service";
 
 export function filterEvents(
@@ -7,7 +8,12 @@ export function filterEvents(
 ) {
   return events.filter(
     (event) =>
-      (!year || String(event.year) === year) &&
+      (!year ||
+        String(
+          event.official
+            ? event.year
+            : Number(localStart(event.startsAt).slice(0, 4)),
+        ) === year) &&
       (!status || event.status === status),
   );
 }

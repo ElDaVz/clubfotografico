@@ -1,34 +1,46 @@
 "use client";
 
-import type { EventView } from "../modules/competitions/service";
 import { useState } from "react";
 import { EventDialog } from "./event-dialog";
 import { EventForm } from "./event-form";
 
 export function CreateEventDialog({
-  defaultYear,
-  defaultMonth,
-  knownEvents,
+  seasonYear,
+  jornada,
+  kind = "league",
+  defaultDate,
+  id,
+  label,
 }: {
-  defaultYear: number;
-  defaultMonth: number;
-  knownEvents: EventView[];
+  seasonYear?: number;
+  jornada?: number;
+  kind?: "league" | "independent";
+  defaultDate: string;
+  id: string;
+  label: string;
 }) {
   const [busy, setBusy] = useState(false);
   return (
     <EventDialog
-      id="crear-evento"
-      title="Crear evento"
-      triggerLabel="Crear evento"
+      id={id}
+      title={
+        kind === "league"
+          ? `Preparar jornada ${jornada} · Liga ${seasonYear}`
+          : "Crear encuentro independiente"
+      }
+      triggerLabel={label}
       busy={busy}
       openFromHash
     >
-      <EventForm
-        knownEvents={knownEvents}
-        defaultYear={defaultYear}
-        defaultMonth={defaultMonth}
-        onBusyChange={setBusy}
-      />
+      {() => (
+        <EventForm
+          seasonYear={seasonYear}
+          jornada={jornada}
+          kind={kind}
+          defaultDate={defaultDate}
+          onBusyChange={setBusy}
+        />
+      )}
     </EventDialog>
   );
 }

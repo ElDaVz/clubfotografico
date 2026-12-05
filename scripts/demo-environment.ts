@@ -30,10 +30,17 @@ export type DemoEnvironment = {
   info?: {
     admin: string;
     member: string;
+    members?: { name: string; username: string; division: string }[];
     password: string;
+    memberPassword?: string;
     year: number;
     events: { title: string; path: string }[];
     judges: { name: string; code: string }[];
+    deliberation?: {
+      eventId: string;
+      judges: { name: string; code: string }[];
+      projectionPath: string;
+    };
   };
 };
 export function fixtureEventIds(value: Pick<DemoEnvironment, "info">) {
@@ -102,6 +109,40 @@ export function assertDemoEnvironment(value: DemoEnvironment) {
       "Refusing a destination that is not this demo's database and bucket.",
     );
 }
+// Public app origin is separate from the loopback-only database/storage destinations.
+export function demoOrigin(
+  value = process.env.NEXTAUTH_URL ?? developmentOrigin,
+  localPort?: string,
+) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new DemoError(
+      "NEXTAUTH_URL debe ser una dirección HTTPS o HTTP de loopback.",
+    );
+  }
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/" ||
+    (url.protocol !== "https:" &&
+      !(
+        url.protocol === "http:" &&
+        loopback.has(url.hostname) &&
+        (localPort === undefined || url.port === localPort)
+      ))
+  )
+    throw new DemoError(
+      localPort
+        ? `NEXTAUTH_URL debe ser una dirección HTTPS o HTTP de loopback en el puerto ${localPort}, sin rutas ni credenciales.`
+        : "NEXTAUTH_URL debe ser una dirección HTTPS o HTTP de loopback, sin rutas ni credenciales.",
+    );
+  return url.origin;
+}
+
 export function demoProcessEnvironment(
   value: DemoEnvironment,
 ): NodeJS.ProcessEnv {
@@ -110,7 +151,7 @@ export function demoProcessEnvironment(
     ...process.env,
     NODE_ENV: "development",
     DATABASE_URL: value.databaseUrl,
-    NEXTAUTH_URL: developmentOrigin,
+    NEXTAUTH_URL: demoOrigin(),
     NEXTAUTH_SECRET: value.sessionSecret,
     S3_ENDPOINT: value.endpoint,
     S3_REGION: value.region,

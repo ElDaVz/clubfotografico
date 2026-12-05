@@ -10,14 +10,22 @@ export type Filters = {
 };
 export function parseFilters(input: Record<string, unknown>): Filters {
   const year = Number(
-    input.year ??
+    input.seasonYear ??
+      input.year ??
       new Date().toLocaleDateString("en-CA", {
         timeZone: "America/Guatemala",
         year: "numeric",
       }),
   );
-  const month = input.month ? Number(input.month) : undefined;
-  const division = input.division || undefined;
+  const selectedJornada = input.jornada ?? input.month;
+  const month =
+    selectedJornada !== undefined &&
+    selectedJornada !== null &&
+    selectedJornada !== ""
+      ? Number(selectedJornada)
+      : undefined;
+  const division =
+    input.division === "all" ? undefined : input.division || undefined;
   const category = input.category || undefined;
   if (
     !Number.isInteger(year) ||

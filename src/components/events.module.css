@@ -189,3 +189,10 @@
   border-radius: 1rem;
   background: var(--surface, #d9d2c3);
 }
+
+.jornadas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem 2.5rem;
+}

@@ -13,6 +13,7 @@ import {
   createEvent,
   announceEvent,
 } from "../../src/modules/competitions/service";
+import { incorporateHistory } from "../../src/modules/standings/service";
 import { database, closeDatabase } from "../../src/shared/db";
 import {
   entries,
@@ -124,7 +125,7 @@ for (const width of [375, 1280])
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
-    await page.goto(`/admin/tablas?year=${year}`);
+    await page.goto(`/admin/tablas?year=${year}&division=all`);
     const rulesButton = page.getByRole("button", {
       name: "Reglas de puntos",
       exact: true,
@@ -148,7 +149,10 @@ for (const width of [375, 1280])
         name: "Exportar clasificación CSV",
         exact: true,
       }),
-    ).toHaveAttribute("href", `/api/admin/tablas?year=${year}&export=summary`);
+    ).toHaveAttribute(
+      "href",
+      `/api/admin/tablas?seasonYear=${year}&export=summary`,
+    );
     await page.keyboard.press("Escape");
     await expect(exports).not.toBeVisible();
     await expect(
@@ -203,7 +207,9 @@ for (const width of [375, 1280])
         exact: true,
       }),
     });
-    await expect(row.getByRole("cell").nth(5)).toHaveText("54");
+    await expect(
+      row.getByRole("cell", { name: "Total: 54 puntos", exact: true }),
+    ).toHaveText("54");
     await expect(
       page.getByText(/Foto del mes pendiente en 1 evento/),
     ).toBeVisible();
@@ -240,7 +246,9 @@ for (const width of [375, 1280])
         exact: true,
       }),
     ).toBeVisible();
-    await expect(row.getByRole("cell").nth(5)).toHaveText("53");
+    await expect(
+      row.getByRole("cell", { name: "Total: 53 puntos", exact: true }),
+    ).toHaveText("53");
     await expect(
       detail.getByText("Foto de tabla 1 · 20 puntos", { exact: true }),
     ).toBeVisible();
@@ -257,7 +265,9 @@ for (const width of [375, 1280])
     await form
       .getByRole("button", { name: "Registrar ajuste", exact: true })
       .click();
-    await expect(row.getByRole("cell").nth(5)).toHaveText("54");
+    await expect(
+      row.getByRole("cell", { name: "Total: 54 puntos", exact: true }),
+    ).toHaveText("54");
     await detail
       .getByRole("button", { name: "Cerrar desglose de puntos", exact: true })
       .click();
@@ -289,10 +299,8 @@ for (const width of [375, 1280])
       false,
     );
     expect(movements.reduce((sum, m) => sum + Number(m.puntos), 0)).toBe(54);
-    await page.getByLabel("Mes", { exact: true }).selectOption("2");
-    await page
-      .getByRole("button", { name: "Aplicar filtros", exact: true })
-      .click();
+    await page.getByLabel("Jornada", { exact: true }).selectOption("2");
+    await expect(page).toHaveURL(/jornada=2/);
     await expect(
       page.getByText(
         "No hay participantes con puntos registrados para estos filtros.",
@@ -355,4 +363,345 @@ test("PTS-09 anonymous visitors, judges and members cannot read private tables, 
       })
     ).status(),
   ).toBe(403);
+});
+
+// Persist historical facts through the same incorporation path as reviewed results.
+async function masterStandings(count: number) {
+  const admin = (await authenticate(
+    "admin.tablas",
+    password,
+    "standings-ui-seed",
+  ))!;
+  await incorporateHistory(admin, { eventId, revision: 1 });
+  const league = await createEvent(admin, {
+    kind: "league",
+    seasonYear: year,
+    jornada: 2,
+    title: "Jornada Master",
+    startsAt: `${year + 2}-02-10T18:00`,
+    divisions: (["Master", "A", "B", "C"] as const).map((division) => ({
+      division,
+      theme: "Tema",
+      category: "bw",
+    })),
+  });
+  await announceEvent(admin, { id: league.id, revision: 1 });
+  const snapshot = [];
+  const placements = [];
+  for (let index = 0; index < count; index++) {
+    const member = await createMember(
+      admin,
+      `Master ${String(index + 1).padStart(2, "0")}`,
+    );
+    const mediaId = randomUUID();
+    await database().insert(mediaFiles).values({
+      id: mediaId,
+      state: "accepted",
+      judgingReady: true,
+      title: "Foto Master",
+      technical: {},
+    });
+    const [entry] = await database()
+      .insert(entries)
+      .values({
+        eventId: league.id,
+        memberId: member.id,
+        slot: 1,
+        division: "Master",
+        mediaId,
+        title: "Foto Master",
+      })
+      .returning();
+    snapshot.push({
+      id: entry.id,
+      mediaId,
+      division: "Master" as const,
+      title: entry.title,
+      label: "Foto",
+      code: entry.id,
+    });
+    if (index < 5)
+      placements.push({ id: entry.id, division: "Master", place: index + 1 });
+  }
+  await database()
+    .insert(judgingEvents)
+    .values({
+      eventId: league.id,
+      state: "finished",
+      completed: ["Master", "A", "B", "C"],
+      snapshot,
+      placements,
+    });
+  await incorporateHistory(admin, { eventId: league.id, revision: 1 });
+}
+
+for (const width of [375, 834, 1280]) {
+  test(`standings open in Master and filter immediately without a document reload at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await masterStandings(2);
+    await page.setViewportSize({ width, height: 900 });
+    await login(page);
+    await page.goto(`/admin/tablas?year=${year}`);
+    await expect(
+      page.getByRole("tab", { name: "Master", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByRole("heading", { name: "División Master", exact: true }),
+    ).toBeVisible();
+    const table = page.getByRole("table", {
+      name: "Clasificación de liga",
+      exact: true,
+    });
+    await expect(table.getByRole("columnheader")).toHaveText([
+      "Puesto",
+      "Socio",
+      "Participación",
+      "Premios",
+      "Foto del mes",
+      "Ajustes",
+      "Total",
+      "Victorias del mes",
+      "1.º",
+      "2.º",
+      "3.º",
+      "4.º",
+      "5.º",
+    ]);
+    await expect(table.getByRole("rowheader")).toHaveText([
+      "Master 01",
+      "Master 02",
+    ]);
+    await expect(
+      page.getByRole("button", { name: "Aplicar filtros" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Siguiente", exact: true }),
+    ).toHaveCount(0);
+    const winner = table.getByRole("row").filter({
+      has: page.getByRole("rowheader", { name: "Master 01", exact: true }),
+    });
+    await expect(winner.getByRole("cell")).toHaveText([
+      "1",
+      "1",
+      "20",
+      "0",
+      "0",
+      "21",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+    ]);
+    const scroll = page.getByRole("region", {
+      name: "Clasificación completa, desplazamiento horizontal",
+      exact: true,
+    });
+    await scroll.scrollIntoViewIfNeeded();
+    // Every scoring column remains present; scrolling preserves member identity.
+    const name = winner.getByRole("rowheader");
+    const initialName = await name.boundingBox();
+    await scroll.evaluate((node) => {
+      node.scrollLeft = node.scrollWidth;
+    });
+    await expect(
+      table.getByRole("columnheader", { name: "5.º", exact: true }),
+    ).toBeInViewport();
+    const scrolledName = await name.boundingBox();
+    expect(scrolledName!.x).toBeCloseTo(initialName!.x, 1);
+    await expect(name).toBeInViewport();
+    await scroll.evaluate((node) => {
+      node.scrollLeft = 0;
+    });
+    await page.screenshot({
+      path: testInfo.outputPath("standings-division.png"),
+      fullPage: true,
+    });
+    await page.evaluate(() => {
+      Object.assign(window, { __standingsSession: "retained" });
+    });
+    let documents = 0;
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+        documents++;
+    });
+    // Keyboard selection and empty divisions do not fall back to General.
+    await page.getByRole("tab", { name: "Master", exact: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      page.getByRole("heading", { name: "División A", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "No hay participantes con puntos registrados para estos filtros.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      page.getByRole("heading", { name: "División B", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: "C", exact: true }).click();
+    await expect(table.getByRole("rowheader")).toHaveText(["Ana de Tablas"]);
+    await page.getByRole("tab", { name: "General", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Clasificación general", exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/division=all/);
+    await expect(table.getByRole("rowheader")).toHaveText([
+      "Ana de Tablas",
+      "Master 01",
+      "Master 02",
+    ]);
+    await expect(
+      table.getByRole("columnheader", { name: "División", exact: true }),
+    ).toHaveCount(1);
+    for (const [memberName, division] of [
+      ["Ana de Tablas", "C"],
+      ["Master 01", "Master"],
+      ["Master 02", "Master"],
+    ]) {
+      const memberRow = table.getByRole("row").filter({
+        has: page.getByRole("rowheader", { name: memberName, exact: true }),
+      });
+      await expect(
+        memberRow.getByRole("cell", { name: division, exact: true }),
+      ).toHaveCount(1);
+    }
+    // These selections overlap; the latest combination must win in URL and results.
+    await page.getByLabel("Jornada", { exact: true }).selectOption("2");
+    await page.getByLabel("Categoría", { exact: true }).selectOption("color");
+    await page.getByLabel("Categoría", { exact: true }).selectOption("bw");
+    await page.getByRole("tab", { name: "Master", exact: true }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`seasonYear=${year}.*jornada=2.*division=Master.*category=bw`),
+    );
+    await expect(page.getByRole("tabpanel")).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+    await expect(table.getByRole("rowheader")).toHaveText([
+      "Master 01",
+      "Master 02",
+    ]);
+    expect(documents).toBe(0);
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { __standingsSession: string })
+            .__standingsSession,
+      ),
+    ).toBe("retained");
+    await page.getByRole("button", { name: "Exportar", exact: true }).click();
+    await expect(
+      page.getByRole("link", {
+        name: "Exportar clasificación CSV",
+        exact: true,
+      }),
+    ).toHaveAttribute(
+      "href",
+      `/api/admin/tablas?seasonYear=${year}&jornada=2&division=Master&category=bw&export=summary`,
+    );
+    await page.keyboard.press("Escape");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.reload();
+    await expect(
+      page.getByRole("tab", { name: "Master", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByLabel("Jornada", { exact: true })).toHaveValue("2");
+    await expect(page.getByLabel("Categoría", { exact: true })).toHaveValue(
+      "bw",
+    );
+    const general = await page.request.get(`/api/admin/tablas?year=${year}`);
+    expect((await general.json()).rankings).toHaveLength(3);
+  });
+}
+
+test("standings pagination and shared ranks survive automatic filter changes", async ({
+  page,
+}) => {
+  await masterStandings(27);
+  await login(page);
+  await page.goto(`/admin/tablas?seasonYear=${year}`);
+  const table = page.getByRole("table", {
+    name: "Clasificación de liga",
+    exact: true,
+  });
+  await expect(table.getByRole("rowheader")).toHaveCount(25);
+  await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await expect(page.getByText("Página 2 de 2", { exact: true })).toBeVisible();
+  await expect(table.getByRole("rowheader")).toHaveText([
+    "Master 26",
+    "Master 27",
+  ]);
+  for (const row of await table.locator("tbody > tr").all())
+    await expect(row.getByRole("cell").first()).toHaveText("6");
+  await page.getByLabel("Jornada", { exact: true }).selectOption("2");
+  await expect(page).toHaveURL(/jornada=2/);
+  await expect(page.getByText("Página 1 de 2", { exact: true })).toBeVisible();
+  await expect(table.getByRole("rowheader").first()).toHaveText("Master 01");
+});
+
+test("season filters debounce valid input and Enter applies immediately", async ({
+  page,
+}) => {
+  await masterStandings(1);
+  await login(page);
+  await page.goto(`/admin/tablas?seasonYear=${year}`);
+  const season = page.getByLabel("Temporada", { exact: true });
+  let filterRequests = 0;
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname === "/admin/tablas" &&
+      url.searchParams.has("seasonYear") &&
+      request.headers().rsc === "1" &&
+      request.headers()["next-router-prefetch"] !== "1"
+    )
+      filterRequests++;
+  });
+  await season.fill("");
+  await page.waitForTimeout(550);
+  await season.fill("20");
+  await page.waitForTimeout(550);
+  expect(filterRequests).toBe(0);
+  await season.fill(String(year + 1));
+  await expect(page).toHaveURL(new RegExp(`seasonYear=${year + 1}`));
+  await expect(
+    page.getByRole("heading", { name: "División Master", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Clasificación de liga", exact: true }),
+  ).toHaveCount(0);
+  expect(filterRequests).toBe(1);
+  await season.fill(String(year));
+  await season.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`seasonYear=${year}`));
+  await expect(
+    page
+      .getByRole("table", { name: "Clasificación de liga", exact: true })
+      .getByRole("rowheader"),
+  ).toHaveText(["Master 01"]);
+  expect(filterRequests).toBe(2);
+});
+
+test("invalid standings links show recovery to the default division", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto(`/admin/tablas?seasonYear=${year}&division=invalid`);
+  await expect(page.getByRole("alert")).toHaveText("Filtros inválidos.");
+  await page.getByRole("link", { name: "Quitar filtros", exact: true }).click();
+  await expect(
+    page.getByRole("tab", { name: "Master", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("heading", { name: "División Master", exact: true }),
+  ).toBeVisible();
 });

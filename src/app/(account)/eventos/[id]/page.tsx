@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActor } from "../../../../modules/authentication/session";
 import { eventDetails } from "../../../../modules/competitions/service";
-import { periodLabel } from "../../../../modules/competitions/rules";
+import { eventLabel } from "../../../../modules/competitions/rules";
 import { EventSummary } from "../../../../components/event-summary";
 import { AppError } from "../../../../shared/errors";
 
@@ -29,7 +29,7 @@ export default async function MemberEvent({
   return (
     <>
       <Link href="/eventos">Volver al calendario</Link>
-      <p className="eyebrow">{periodLabel(event.year, event.month)}</p>
+      <p className="eyebrow">{eventLabel(event)}</p>
       <h1>{event.title ?? "Evento sin título"}</h1>
       <EventSummary event={event} />
       {actor.memberId && (

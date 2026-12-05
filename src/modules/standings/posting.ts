@@ -21,7 +21,7 @@ export async function previewPosting(tx: Transaction, eventId: string) {
     !["Master", "A", "B", "C"].every((d) => result.completed.includes(d))
   )
     throw new AppError(
-      "El evento debe ser oficial y tener sus cuatro divisiones finalizadas.",
+      "El encuentro debe pertenecer a la liga y tener sus cuatro divisiones finalizadas.",
       409,
     );
   const ids = new Set(result.snapshot.map((photo) => photo.id));

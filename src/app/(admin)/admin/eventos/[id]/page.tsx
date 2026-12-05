@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "../../../../../modules/authentication/session";
-import { OfficialEventControl } from "../../../../../components/official-event-control";
-import {
-  eventDetails,
-  listEvents,
-} from "../../../../../modules/competitions/service";
-import { periodLabel } from "../../../../../modules/competitions/rules";
+import { eventDetails } from "../../../../../modules/competitions/service";
+import { eventLabel } from "../../../../../modules/competitions/rules";
 import {
   EventForm,
   EventTitleForm,
@@ -39,13 +35,12 @@ export default async function AdminEvent({
       notFound();
     throw error;
   });
-  const allEvents = await listEvents(actor, true);
   const { carga } = await searchParams;
   return (
     <>
       <Link href="/admin/eventos">Volver a competencias</Link>
       <p className="eyebrow">Administración · Revisión {event.revision}</p>
-      <p className="eyebrow">{periodLabel(event.year, event.month)}</p>
+      <p className="eyebrow">{eventLabel(event)}</p>
       <h1>{event.title ?? "Evento sin título"}</h1>
       {event.announcedAt && (
         <EventTitleForm key={`title-${event.revision}`} event={event} />
@@ -56,15 +51,6 @@ export default async function AdminEvent({
           almacenamiento y selecciona el archivo otra vez.
         </p>
       )}
-      <OfficialEventControl
-        event={event}
-        current={allEvents.find(
-          (item) =>
-            item.official &&
-            item.year === event.year &&
-            item.month === event.month,
-        )}
-      />
       <EventSummary event={event} />
       {event.announcedAt && (
         <p>
@@ -88,15 +74,7 @@ export default async function AdminEvent({
           enabled={storageConfigured()}
         />
       )}
-      {event.status === "draft" && (
-        <EventForm
-          key={event.id}
-          event={event}
-          knownEvents={allEvents}
-          defaultYear={event.year}
-          defaultMonth={event.month}
-        />
-      )}
+      {event.status === "draft" && <EventForm key={event.id} event={event} />}
       {event.status === "draft" && (
         <DeleteEventDialog key={`delete-${event.revision}`} event={event} />
       )}

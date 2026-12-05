@@ -77,15 +77,16 @@ test("admin prepares and announces an event; members see themes and rescheduling
   await page
     .getByRole("link", { name: "Administrar competencias", exact: true })
     .click();
-  await page.getByRole("button", { name: "Crear evento", exact: true }).click();
+  await page.goto(`/admin/eventos?seasonYear=${year}`);
+  await page
+    .getByRole("button", { name: "Preparar siguiente jornada", exact: true })
+    .click();
   await page
     .getByLabel("Título del evento", { exact: true })
     .fill("Miradas del club");
-  await page.getByLabel("Año de la competencia").fill(String(year));
-  await page.getByLabel("Mes de la competencia").selectOption("1");
-  await expect(page.getByLabel("Fecha del encuentro")).toHaveValue(
-    lastTuesday(year, 1),
-  );
+  await expect(page.getByLabel("Año de la competencia")).toHaveCount(0);
+  await expect(page.getByLabel("Mes de la competencia")).toHaveCount(0);
+  await page.getByLabel("Fecha del encuentro").fill(lastTuesday(year, 1));
   await page.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
   await page
     .getByRole("button", { name: "Guardar borrador", exact: true })
@@ -156,7 +157,7 @@ test("admin prepares and announces an event; members see themes and rescheduling
     ).toBe(true);
 
     await member.goto("/eventos");
-    await member.getByRole("link", { name: /enero/i }).click();
+    await member.getByRole("link", { name: /Jornada 1/i }).click();
     await expect(member).toHaveURL(new RegExp(`/eventos/${id}$`));
     for (const division of divisions)
       await expect(
@@ -312,12 +313,11 @@ for (const width of [375, 1280]) {
     await login(page, "admin.eventos");
     await page.goto("/admin/eventos");
     const trigger = page.getByRole("button", {
-      name: "Crear evento",
+      name: "Preparar siguiente jornada",
       exact: true,
     });
     const dialog = page.getByRole("dialog", {
-      name: "Crear evento",
-      exact: true,
+      name: /Preparar jornada 1 · Liga/,
     });
     await expect(
       page.getByRole("form", { name: "Nueva competencia" }),
@@ -340,7 +340,9 @@ for (const width of [375, 1280]) {
         element.contains(document.activeElement),
       ),
     ).toBe(true);
-    await dialog.getByRole("button", { name: "Cerrar crear evento" }).focus();
+    await dialog
+      .getByRole("button", { name: /Cerrar preparar jornada/ })
+      .focus();
     await page.keyboard.press("Shift+Tab");
     expect(
       await dialog.evaluate((element) =>
@@ -372,7 +374,9 @@ for (const width of [375, 1280]) {
     await expect(
       dialog.getByLabel("Temática de Master", { exact: true }),
     ).toHaveValue("Tema retenido");
-    await dialog.getByRole("button", { name: "Cerrar crear evento" }).click();
+    await dialog
+      .getByRole("button", { name: /Cerrar preparar jornada/ })
+      .click();
     await expect(dialog).toBeHidden();
     await trigger.click();
     await expect(dialog.getByLabel("Hora de inicio (Guatemala)")).toHaveValue(
@@ -417,7 +421,9 @@ for (const width of [375, 1280]) {
     );
     await page.reload();
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Cerrar crear evento" }).click();
+    await dialog
+      .getByRole("button", { name: /Cerrar preparar jornada/ })
+      .click();
     await expect(page).toHaveURL(/\/admin\/eventos$/);
   });
 }
@@ -426,17 +432,14 @@ test("EVT-16 and EVT-17 failed creation retains data and blocks dismissal while 
   page,
 }) => {
   await login(page, "admin.eventos");
-  await page.goto("/admin/eventos#crear-evento");
+  await page.goto(`/admin/eventos?seasonYear=${year}#crear-evento`);
   const dialog = page.getByRole("dialog", {
-    name: "Crear evento",
-    exact: true,
+    name: /Preparar jornada 1 · Liga/,
   });
   await expect(dialog).toBeVisible();
   await dialog
     .getByLabel("Título del evento", { exact: true })
     .fill("Miradas del club");
-  await dialog.getByLabel("Año de la competencia").fill(String(year));
-  await dialog.getByLabel("Mes de la competencia").selectOption("1");
   await dialog.getByLabel("Fecha del encuentro").fill(`${year}-02-01`);
   await dialog.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
   await dialog
@@ -466,7 +469,7 @@ test("EVT-16 and EVT-17 failed creation retains data and blocks dismissal while 
       .getByRole("button", { name: "Guardar borrador", exact: true })
       .click();
     await expect(
-      dialog.getByRole("button", { name: "Cerrar crear evento" }),
+      dialog.getByRole("button", { name: /Cerrar preparar jornada/ }),
     ).toBeDisabled();
     await page.keyboard.press("Escape");
     await page.mouse.click(1, 1);
@@ -545,7 +548,7 @@ test("EVT-18 deletion requires confirmation and fresh revision; announced events
     exact: true,
   });
   await trigger.click();
-  await expect(dialog).toContainText("enero");
+  await expect(dialog).toContainText("Jornada 1");
   await expect(dialog).toContainText(String(year));
   await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -585,6 +588,18 @@ test("EVT-18 deletion requires confirmation and fresh revision; announced events
   await expect(eventDetails(admin, id, true)).rejects.toMatchObject({
     status: 404,
   });
+  await page.getByLabel("Temporada", { exact: true }).fill(String(year));
+  await page
+    .getByRole("button", { name: "Ver temporada", exact: true })
+    .click();
+  const released = page.getByRole("article", {
+    name: "Jornada 1",
+    exact: true,
+  });
+  await expect(released).toContainText("Sin preparar");
+  await expect(
+    released.getByRole("button", { name: "Preparar jornada 1", exact: true }),
+  ).toBeVisible();
   const replacement = await seededEvent();
   await announceEvent(admin, { id: replacement.id, revision: 1 });
   await page.goto(`/admin/eventos/${replacement.id}`);
@@ -641,8 +656,24 @@ test("EVT-23 and EVT-24 show a custom event name and safely rename announced eve
     }),
   ).toBeVisible();
   await page.goto("/admin/eventos");
+  await page.getByLabel("Temporada", { exact: true }).fill(String(year));
+  await page
+    .getByRole("button", { name: "Ver temporada", exact: true })
+    .click();
+  const jornada = page.getByRole("article", { name: "Jornada 1", exact: true });
+  const title = jornada.getByRole("link", {
+    name: "Luces de Quetzaltenango",
+    exact: true,
+  });
+  await expect(title).toBeVisible();
+  await expect(title).toHaveAttribute("href", `/admin/eventos/${event.id}`);
+  await title.click();
   await expect(
-    page.getByRole("link", { name: /Luces de Quetzaltenango/ }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Luces de Quetzaltenango",
+      exact: true,
+    }),
   ).toBeVisible();
   const context = await browser.newContext();
   try {
@@ -664,53 +695,93 @@ test("EVT-23 and EVT-24 show a custom event name and safely rename announced eve
   }
 });
 
-test("EVT-26 repeated month requires a reviewed official choice and permits explicit replacement", async ({
-  page,
-}) => {
-  const first = await seededEvent();
-  await login(page, "admin.eventos");
-  await page.goto("/admin/eventos#crear-evento");
-  const dialog = page.getByRole("dialog", {
-    name: "Crear evento",
-    exact: true,
+for (const width of [375, 834, 1280]) {
+  test(`league jornadas reserve their slots and independent December encounters stay separate at ${width}px`, async ({
+    page,
+  }) => {
+    const first = await seededEvent();
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, "admin.eventos");
+    await page.goto(`/admin/eventos?seasonYear=${year}`);
+    const firstSlot = page.getByRole("article", {
+      name: "Jornada 1",
+      exact: true,
+    });
+    await expect(
+      firstSlot.getByRole("link", { name: "Continuar borrador" }),
+    ).toHaveAttribute("href", `/admin/eventos/${first.id}`);
+    await expect(firstSlot.getByRole("button")).toHaveCount(0);
+    await page
+      .getByRole("article", { name: "Jornada 2", exact: true })
+      .getByRole("button", { name: "Preparar jornada 2", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", {
+      name: `Preparar jornada 2 · Liga ${year}`,
+      exact: true,
+    });
+    await dialog
+      .getByLabel("Título del evento", { exact: true })
+      .fill("Jornada de diciembre");
+    await dialog.getByLabel("Fecha del encuentro").fill(`${year}-12-10`);
+    await dialog.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
+    await dialog
+      .getByRole("button", { name: "Guardar borrador", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/eventos\/[a-f0-9-]+$/);
+    const secondId = page.url().split("/").at(-1)!;
+    expect(await eventDetails(admin, secondId, true)).toMatchObject({
+      seasonYear: year,
+      jornada: 2,
+      kind: "league",
+    });
+    await page.getByLabel("Fecha del encuentro").fill(`${year + 1}-01-05`);
+    await page
+      .getByLabel("Motivo del cambio de horario")
+      .fill("Cambió la fecha del encuentro");
+    await page
+      .getByRole("button", { name: "Guardar borrador", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText("Borrador guardado");
+    expect(await eventDetails(admin, secondId, true)).toMatchObject({
+      seasonYear: year,
+      jornada: 2,
+    });
+    await page.goto(`/admin/eventos?seasonYear=${year}`);
+    await page
+      .getByRole("button", {
+        name: "Crear encuentro independiente",
+        exact: true,
+      })
+      .click();
+    const independent = page.getByRole("dialog", {
+      name: "Crear encuentro independiente",
+      exact: true,
+    });
+    await independent
+      .getByLabel("Título del evento", { exact: true })
+      .fill("Encuentro adicional");
+    await independent.getByLabel("Fecha del encuentro").fill(`${year}-12-11`);
+    await independent.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
+    await independent
+      .getByRole("button", { name: "Guardar borrador", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/eventos\/[a-f0-9-]+$/);
+    expect(
+      await eventDetails(admin, page.url().split("/").at(-1)!, true),
+    ).toMatchObject({
+      kind: "independent",
+      seasonYear: null,
+      jornada: null,
+      official: false,
+    });
+    expect((await eventDetails(admin, first.id, true)).revision).toBe(1);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
   });
-  await dialog
-    .getByLabel("Título del evento", { exact: true })
-    .fill("Segunda convocatoria");
-  await dialog.getByLabel("Año de la competencia").fill(String(year));
-  await dialog.getByLabel("Mes de la competencia").selectOption("1");
-  await dialog.getByLabel("Hora de inicio (Guatemala)").fill("18:00");
-  await expect(
-    dialog.getByRole("group", {
-      name: "Ya hay una competencia oficial este mes",
-    }),
-  ).toContainText("Miradas del club");
-  await dialog
-    .getByRole("button", { name: "Guardar borrador", exact: true })
-    .click();
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("Resultados de este evento").selectOption("keep");
-  await dialog
-    .getByRole("button", { name: "Guardar borrador", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/admin\/eventos\/[a-f0-9-]+$/);
-  const secondId = page.url().split("/").at(-1)!;
-  expect((await eventDetails(admin, first.id, true)).official).toBe(true);
-  expect((await eventDetails(admin, secondId, true)).official).toBe(false);
-  await page
-    .getByText("Este evento no suma a la liga", { exact: true })
-    .click();
-  await page
-    .getByLabel("Confirmo que este evento será la competencia oficial del mes.")
-    .check();
-  await page
-    .getByRole("button", { name: "Seleccionar como oficial", exact: true })
-    .click();
-  await expect(
-    page.getByText("Oficial del mes · Cuenta para la liga y premios"),
-  ).toBeVisible();
-  expect((await eventDetails(admin, first.id, true)).official).toBe(false);
-});
+}
 
 test("PUB-34 event banner and information become public on announcement without exposing draft media", async ({
   page,

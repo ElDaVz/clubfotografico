@@ -205,28 +205,30 @@ for (const width of [375, 1280]) {
       .getByRole("navigation", { name: "Administración" })
       .getByRole("link", { name: "Eventos", exact: true })
       .click();
+    await page.getByLabel("Temporada", { exact: true }).fill(String(year));
     await page
-      .getByLabel("Filtrar por año", { exact: true })
-      .selectOption(String(year));
-    await page
-      .getByLabel("Estado de competencia", { exact: true })
-      .selectOption("draft");
-    const calendar = page.getByRole("region", {
-      name: "Calendario de competencias",
+      .getByRole("button", { name: "Ver temporada", exact: true })
+      .click();
+    const firstJornada = page.getByRole("article", {
+      name: "Jornada 1",
+      exact: true,
     });
-    await expect(calendar.getByRole("link")).toHaveCount(1);
-    await expect(calendar.getByRole("link")).toHaveAttribute(
-      "href",
-      `/admin/eventos/${draft.id}`,
-    );
-    await page
-      .getByLabel("Filtrar por año", { exact: true })
-      .selectOption(String(year + 1));
     await expect(
-      page.getByText("No hay competencias que coincidan con los filtros."),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Limpiar filtros" }).click();
-    await expect(calendar.getByRole("link")).toHaveCount(3);
+      firstJornada.getByRole("link", { name: "Continuar borrador" }),
+    ).toHaveAttribute("href", `/admin/eventos/${draft.id}`);
+    await expect(
+      page.getByRole("article", { name: "Jornada 3", exact: true }),
+    ).toContainText("Convocatoria cerrada");
+    await page.getByLabel("Temporada", { exact: true }).fill(String(year + 1));
+    await page
+      .getByRole("button", { name: "Ver temporada", exact: true })
+      .click();
+    await expect(
+      page.getByRole("article", { name: "Jornada 1", exact: true }),
+    ).toContainText("Sin preparar");
+    await expect(
+      page.getByRole("article", { name: "Jornada 2", exact: true }),
+    ).toContainText("Anunciado");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

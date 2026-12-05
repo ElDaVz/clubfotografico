@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { EventView } from "../modules/competitions/service";
-import { statusLabels } from "../modules/competitions/rules";
+import { statusLabels, localStart } from "../modules/competitions/rules";
 import { filterEvents } from "../modules/competitions/presentation";
 import { EventList } from "./event-summary";
 
@@ -9,9 +9,15 @@ export function AdminEventList({ events }: { events: EventView[] }) {
   const [year, setYear] = useState("");
   const [status, setStatus] = useState("");
   const filtered = filterEvents(events, year, status);
-  const years = [...new Set(events.map((event) => event.year))].sort(
-    (a, b) => b - a,
-  );
+  const years = [
+    ...new Set(
+      events.map((event) =>
+        event.official
+          ? event.year
+          : Number(localStart(event.startsAt).slice(0, 4)),
+      ),
+    ),
+  ].sort((a, b) => b - a);
   return (
     <section aria-labelledby="calendar-title">
       <h2 id="calendar-title">Calendario de competencias</h2>

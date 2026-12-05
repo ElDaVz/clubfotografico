@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 export const developmentOrigin = "http://localhost:3000";
 export class DevelopmentError extends Error {}
 
-async function checkPort() {
+export async function checkPort() {
   const server = createServer();
   await new Promise<void>((done, reject) => {
     server.once("error", () =>
@@ -20,10 +20,9 @@ async function checkPort() {
   });
 }
 
-// Both local modes run the same Next.js development server. Only data settings differ.
+// Live development uses its own server; demonstrations use a stable build.
 export async function runDevelopment(
   environment: NodeJS.ProcessEnv = process.env,
-  worker = false,
 ) {
   await checkPort();
   const children: ReturnType<typeof spawn>[] = [];
@@ -72,9 +71,7 @@ export async function runDevelopment(
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   try {
-    console.log(
-      `${developmentOrigin} · ${worker ? "datos demo" : "desarrollo"}`,
-    );
+    console.log(`${developmentOrigin} · desarrollo`);
     const services = [
       launch([
         resolve("node_modules/next/dist/bin/next"),
@@ -86,8 +83,6 @@ export async function runDevelopment(
         "3000",
       ]),
     ];
-    if (worker)
-      services.push(launch(["--import", "tsx", "scripts/media-worker.ts"]));
     if ((await Promise.all(services)).some((expected) => !expected))
       throw new DevelopmentError(
         "Un servicio de desarrollo terminó inesperadamente. Revisa los mensajes anteriores.",

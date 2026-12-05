@@ -21,6 +21,10 @@ Status: incremental delivery workflow accepted; application checks implemented, 
 - **DEV-09:** Documentation-only changes may use documentation checks. Once application gates exist, ensure the required aggregate check always runs and cannot skip affected application validation. Never run tests against production data.
 - **DEV-10:** Keep workflow tokens read-only unless a job specifically needs more; pin external actions to full commit SHAs, set timeouts, and cancel superseded PR checks. Production deployments must be serialized separately and not cancelled mid-promotion by a newer run.
 
+## Disposable human demo
+
+The everyday command is `npm run demo`: prepare isolated mock data, build the application, and run it with its worker on port 3000 without development hot reload. Show three jornadas of the current season: one completed, one active with Foto del mes ready for deliberation and no selected winner, and one empty open salon with a two-hour future deadline. Label the two sets of judge codes separately and provide the deliberation projection link. Demo data, including added people and results, is discarded on shutdown and restored on the next start. A verified prior sandbox may be recovered at startup; never touch ordinary development data. Validate the selected public tunnel origin without weakening authentication or origin checks. See [operation and credentials](../README.md#local-demo).
+
 ## Production contract
 
 - **DEV-11:** Hosting is deferred. Before production, wire deployment to successful checks for the exact `main` commit, build once and promote that tested artifact, verify candidate health before traffic switches, check health afterward, and retain an application rollback path. Failed candidates leave the current release serving; post-switch failures trigger a tested rollback procedure.

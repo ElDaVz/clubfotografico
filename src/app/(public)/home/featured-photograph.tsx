@@ -78,25 +78,43 @@ export function FeaturedPhotograph() {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let disposed = false;
+    let visible = true;
+    let start = 0;
+    let distance = 0;
+    let lastProgress = -1;
+    let focusActive: boolean | undefined;
+    let layout = "";
+    const layoutKey = () =>
+      `${element.clientWidth}:${element.offsetHeight}:${content.offsetHeight}:${figure.offsetHeight}`;
     const update = () => {
       frame = 0;
-      if (element.dataset.reveal !== "true") {
-        setFocusReady(false);
-        return;
+      if (disposed || document.hidden) return;
+      const enabled = element.dataset.reveal === "true";
+      const progress = enabled
+        ? distance > 0
+          ? Math.min(1, Math.max(0, (window.scrollY - start) / distance))
+          : 1
+        : 0;
+      if (progress !== lastProgress) {
+        element.style.setProperty("--reveal", String(progress));
+        lastProgress = progress;
       }
-      const distance = element.offsetHeight - content.offsetHeight;
-      const progress =
-        distance > 0
-          ? Math.min(
-              1,
-              Math.max(0, -element.getBoundingClientRect().top / distance),
-            )
-          : 1;
-      element.style.setProperty("--reveal", String(progress));
-      setFocusReady(progress >= 0.95 && imageSize !== null);
+      // Once invisible, do not keep compositing the enlarged SVG or clipping the photo.
+      const bladesVisible = String(enabled && progress < 8 / 11);
+      const open = String(enabled && progress >= 0.95);
+      if (element.dataset.bladesVisible !== bladesVisible)
+        element.dataset.bladesVisible = bladesVisible;
+      if (element.dataset.apertureOpen !== open)
+        element.dataset.apertureOpen = open;
+      const nextFocus = enabled && progress >= 0.95 && imageSize !== null;
+      if (nextFocus !== focusActive) {
+        focusActive = nextFocus;
+        setFocusReady(nextFocus);
+      }
     };
     const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
+      if (!frame && visible && !document.hidden && !disposed)
+        frame = window.requestAnimationFrame(update);
     };
     const configure = () => {
       if (disposed) return;
@@ -146,21 +164,49 @@ export function FeaturedPhotograph() {
         )
           element.dataset.reveal = "false";
       }
+      // Read geometry only when layout changes, never in the scroll frame.
+      start = element.getBoundingClientRect().top + window.scrollY;
+      distance = element.offsetHeight - content.offsetHeight;
+      layout = layoutKey();
       // Publish the measured state together; never paint a fully open interim frame.
       window.cancelAnimationFrame(frame);
       update();
       element.dataset.ready = "true";
     };
+    const resize = () => {
+      // Safari's browser bars can emit resize without changing our svh layout.
+      if (layoutKey() !== layout) configure();
+    };
+    const syncVisibility = () => {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+      if (!visible || document.hidden || disposed) return;
+      start = element.getBoundingClientRect().top + window.scrollY;
+      schedule();
+    };
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncVisibility();
+    });
+    const observer = new ResizeObserver(resize);
     configure();
+    observer.observe(element);
+    observer.observe(content);
+    observer.observe(figure);
+    intersection.observe(element);
     void document.fonts.ready.then(configure);
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", configure);
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", syncVisibility);
     motion.addEventListener("change", configure);
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      intersection.disconnect();
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", configure);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", syncVisibility);
       motion.removeEventListener("change", configure);
     };
   }, [failed, imageSize, size.width, size.height]);

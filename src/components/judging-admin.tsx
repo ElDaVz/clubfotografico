@@ -656,7 +656,7 @@ export function JudgingAdmin({
                           ? view.monthly?.winnerId
                             ? "Se registrarán los puntos de participación, puestos y los cinco puntos de Foto del mes en la tabla privada."
                             : "Se registrarán los puntos de participación y puestos. Foto del mes seguirá pendiente: faltan ganadoras de división."
-                          : "Este evento no es oficial y no sumará puntos de liga."}
+                          : "Este encuentro es independiente y no sumará puntos de liga."}
                       </p>
                       <button
                         disabled={busy}

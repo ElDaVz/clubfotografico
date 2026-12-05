@@ -4,10 +4,11 @@ import {
   assertDemoEnvironment,
   assertLocalUrl,
   demoProcessEnvironment,
+  demoOrigin,
   fixtureEventIds,
   type DemoEnvironment,
 } from "../../scripts/demo-environment";
-import { demoImage } from "../../scripts/demo-fixtures";
+import { demoImage, demoSchedule } from "../../scripts/demo-fixtures";
 
 const configuration: DemoEnvironment = {
   version: 1,
@@ -67,6 +68,7 @@ it("rejects URL tricks, query parameters and unsupported service protocols", () 
     expect(() => assertLocalUrl(value, ["http:"])).toThrow();
 });
 it("overrides inherited database, storage, auth and proxy settings without mutating the parent environment", () => {
+  vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
   vi.stubEnv("DATABASE_URL", "postgresql://normal-development");
   vi.stubEnv("S3_BUCKET", "normal-development");
   vi.stubEnv("TRUST_PROXY", "true");
@@ -111,4 +113,58 @@ it("extracts only fixture event identifiers from known route shapes", () => {
     ],
   };
   expect(fixtureEventIds({ info })).toEqual([id, id]);
+});
+
+it("accepts an explicit HTTPS tunnel origin without relaxing local storage rules", () => {
+  expect(demoOrigin("https://club-demo.example.com/")).toBe(
+    "https://club-demo.example.com",
+  );
+  for (const url of [
+    "http://public.example.com",
+    "https://user:password@example.com",
+    "https://example.com/path",
+    "https://example.com?x=1",
+    "https://example.com/#secret",
+    "file:///tmp/site",
+    "invalid",
+  ])
+    expect(() => demoOrigin(url)).toThrow();
+  vi.stubEnv("NEXTAUTH_URL", "https://club-demo.example.com");
+  const env = demoProcessEnvironment(configuration);
+  expect(env.NEXTAUTH_URL).toBe("https://club-demo.example.com");
+  expect(env.DATABASE_URL).toBe(configuration.databaseUrl);
+  expect(env.S3_ENDPOINT).toBe(configuration.endpoint);
+});
+
+it("preserves the verifier's loopback origin while the interactive launcher requires port 3000", () => {
+  vi.stubEnv("NEXTAUTH_URL", "http://127.0.0.1:3100");
+  const env = demoProcessEnvironment(configuration);
+  expect(env.NEXTAUTH_URL).toBe("http://127.0.0.1:3100");
+  expect(env.DATABASE_URL).toBe(configuration.databaseUrl);
+  expect(env.S3_ENDPOINT).toBe(configuration.endpoint);
+  expect(() => demoOrigin(undefined, "3000")).toThrow(/3000/);
+  expect(demoOrigin("http://localhost:3000", "3000")).toBe(
+    "http://localhost:3000",
+  );
+  expect(demoOrigin("https://club-demo.example.com", "3000")).toBe(
+    "https://club-demo.example.com",
+  );
+});
+
+it("keeps the open demo two hours ahead in Guatemala, including December and year rollover", () => {
+  for (const input of [
+    "2026-12-04T18:00:00Z",
+    "2026-12-31T23:00:00Z",
+    "2027-01-01T05:30:00Z",
+    "2027-01-01T07:00:00Z",
+  ]) {
+    const now = new Date(input);
+    const schedule = demoSchedule(now);
+    expect(
+      new Date(`${schedule.startsAt}:00-06:00`).getTime() - now.getTime(),
+    ).toBe(2 * 60 * 60 * 1000);
+  }
+  expect(demoSchedule(new Date("2027-01-01T05:30:00Z"))).toMatchObject({
+    year: 2026,
+  });
 });

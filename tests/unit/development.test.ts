@@ -50,18 +50,18 @@ afterEach(() => {
 
 it("refuses a busy port without starting services or choosing another port", async () => {
   port.busy = true;
-  await expect(runDevelopment({ NODE_ENV: "test" }, true)).rejects.toThrow(
+  await expect(runDevelopment({ NODE_ENV: "test" })).rejects.toThrow(
     /puerto 3000/,
   );
   expect(spawn).not.toHaveBeenCalled();
 });
 
-it("runs one live application with the selected data and stops only its own app and worker", async () => {
-  const running = runDevelopment(
-    { NODE_ENV: "test", S3_BUCKET: "synthetic-demo" },
-    true,
-  );
-  await vi.waitFor(() => expect(children).toHaveLength(2));
+it("runs one live development application and stops only its own process", async () => {
+  const running = runDevelopment({
+    NODE_ENV: "test",
+    S3_BUCKET: "synthetic-dev",
+  });
+  await vi.waitFor(() => expect(children).toHaveLength(1));
   expect(vi.mocked(spawn).mock.calls[0][1]).toEqual([
     expect.stringContaining("next/dist/bin/next"),
     "dev",
@@ -71,21 +71,15 @@ it("runs one live application with the selected data and stops only its own app 
     "--port",
     "3000",
   ]);
-  expect(vi.mocked(spawn).mock.calls[1][1]).toEqual([
-    "--import",
-    "tsx",
-    "scripts/media-worker.ts",
-  ]);
   for (const call of vi.mocked(spawn).mock.calls)
     expect(call[2]).toMatchObject({
-      env: { NODE_ENV: "development", S3_BUCKET: "synthetic-demo" },
+      env: { NODE_ENV: "development", S3_BUCKET: "synthetic-dev" },
     });
   const stop = process.listeners("SIGTERM").find((fn) => !previousTerm.has(fn));
   expect(stop).toBeDefined();
   stop!("SIGTERM");
   await running;
   expect(process.kill).toHaveBeenCalledWith(-children[0].pid!, "SIGTERM");
-  expect(process.kill).toHaveBeenCalledWith(-children[1].pid!, "SIGTERM");
   expect(new Set(process.listeners("SIGTERM"))).toEqual(previousTerm);
 });
 
@@ -96,14 +90,4 @@ it("normal development starts only Next.js and reports an unexpected service exi
   children[0].emit("close", 0, null);
   await failed;
   expect(children).toHaveLength(1);
-});
-
-it("a failed worker stops the app and releases signal handlers", async () => {
-  const running = runDevelopment({ NODE_ENV: "test" }, true);
-  const failed = expect(running).rejects.toThrow(/terminó inesperadamente/);
-  await vi.waitFor(() => expect(children).toHaveLength(2));
-  children[1].emit("error", new Error("Cannot start worker"));
-  await failed;
-  expect(process.kill).toHaveBeenCalledWith(-children[0].pid!, "SIGTERM");
-  expect(new Set(process.listeners("SIGTERM"))).toEqual(previousTerm);
 });

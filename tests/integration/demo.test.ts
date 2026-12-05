@@ -30,6 +30,7 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
     DATABASE_URL: process.env.TEST_DATABASE_URL!,
     DEMO_DIRECTORY: directory,
     DEMO_TESTING: "1",
+    NEXTAUTH_URL: "http://127.0.0.1:3100",
   };
   function command(...args: string[]) {
     return new Promise<{ code: number | null; output: string }>(
@@ -95,18 +96,18 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
       expect(
         (await demo.query("SELECT count(*)::int AS count FROM entries")).rows[0]
           .count,
-      ).toBe(42);
+      ).toBe(32);
       expect(
         (
           await demo.query(
             "SELECT count(*)::int AS count FROM media_files WHERE state='accepted' AND judging_ready",
           )
         ).rows[0].count,
-      ).toBe(47);
+      ).toBe(35);
       const banners = (
         await demo.query("SELECT id,banner_id FROM events ORDER BY id")
       ).rows as { id: string; banner_id: string }[];
-      expect(banners).toHaveLength(5);
+      expect(banners).toHaveLength(3);
       expect(banners.every((e) => e.banner_id)).toBe(true);
       const history = (
         await demo.query("SELECT * FROM judging_events ORDER BY event_id")
@@ -134,14 +135,14 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
       expect(
         (await demo.query("SELECT count(*)::int AS count FROM media_files"))
           .rows[0].count,
-      ).toBe(48);
+      ).toBe(36);
       expect(
         (
           await demo.query(
             "SELECT count(*)::int AS count FROM point_movements WHERE kind='monthly'",
           )
         ).rows[0].count,
-      ).toBe(2);
+      ).toBe(1);
       expect(
         (
           await demo.query(
@@ -149,15 +150,142 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
           )
         ).rows[0].count,
       ).toBe(1);
+      const open = (
+        await demo.query(
+          "SELECT e.id,e.starts_at FROM events e JOIN judging_events j ON j.event_id=e.id WHERE j.state='preparing'",
+        )
+      ).rows;
+      expect(open).toHaveLength(1);
+      expect(open[0].starts_at.getTime()).toBeGreaterThan(Date.now());
+      expect(open[0].starts_at.getTime()).toBeLessThanOrEqual(
+        Date.now() + 2 * 60 * 60 * 1000,
+      );
       expect(
         (
           await demo.query(
-            "SELECT completed FROM judging_events WHERE state='active'",
+            "SELECT count(*)::int AS count FROM entries WHERE event_id=$1",
+            [open[0].id],
           )
-        ).rows[0].completed,
-      ).toHaveLength(4);
+        ).rows[0].count,
+      ).toBe(0);
+      const deliberation = configuration.info!.deliberation!;
+      expect(deliberation.judges).toHaveLength(3);
+      expect(deliberation.projectionPath).toMatch(
+        new RegExp(`^/proyeccion/${deliberation.eventId}#.+`),
+      );
+      const [award] = (
+        await demo.query(
+          "SELECT candidates,winner_id FROM monthly_awards WHERE event_id=$1",
+          [deliberation.eventId],
+        )
+      ).rows;
+      expect(award.candidates).toHaveLength(4);
+      expect(award.winner_id).toBeNull();
+      expect(
+        (
+          await demo.query(
+            "SELECT completed FROM judging_events WHERE event_id=$1",
+            [deliberation.eventId],
+          )
+        ).rows[0].completed.sort(),
+      ).toEqual(["A", "B", "C", "Master"]);
+      expect(
+        (
+          await demo.query(
+            "SELECT event_id FROM league_postings WHERE event_id=$1",
+            [deliberation.eventId],
+          )
+        ).rows,
+      ).toEqual([]);
+      expect(configuration.info?.members).toHaveLength(8);
+      expect(configuration.info?.memberPassword).toBeTruthy();
+      expect(configuration.info?.memberPassword).not.toBe(
+        configuration.info?.password,
+      );
+      expect(configuration.info?.judges).toHaveLength(3);
     } finally {
       await demo.end();
+    }
+    const exercise = await new Promise<{ code: number | null; output: string }>(
+      (done, reject) => {
+        const child = spawn(
+          process.execPath,
+          [
+            "--import",
+            "tsx",
+            "--input-type=module",
+            "-e",
+            `
+        import assert from "node:assert/strict";
+        import { readFile } from "node:fs/promises";
+        import { authenticate } from "./src/modules/authentication/service.ts";
+        import { database, closeDatabase } from "./src/shared/db/index.ts";
+        import { judgeLogin } from "./src/modules/judging/access.ts";
+        import { readJudging, adminAction } from "./src/modules/judging/service.ts";
+        const config = JSON.parse(await readFile(process.env.DEMO_DIRECTORY + "/environment.json", "utf8"));
+        Object.assign(process.env, { DATABASE_URL: config.databaseUrl, NEXTAUTH_SECRET: config.sessionSecret });
+        const admin = await authenticate(config.info.admin, config.info.password, "demo-deliberation-test");
+        const fixture = config.info.deliberation;
+        const id = fixture.eventId;
+        const projector = { kind: "projection", code: fixture.projectionPath.split("#")[1] };
+        try {
+          let view = await readJudging(id, { kind: "admin", claims: admin });
+          assert.equal(view.state, "active");
+          assert.equal(view.monthly.candidates.length, 4);
+          assert.equal(view.monthly.winnerId, null);
+          await assert.rejects(adminAction(admin, id, { action: "finish", revision: view.revision }));
+          await adminAction(admin, id, { action: "monthly-present", revision: view.revision,
+            entryId: view.monthly.candidates[1].id, inspecting: true });
+          assert.equal((await readJudging(id, projector)).monthly.focusedId, view.monthly.candidates[1].id);
+          view = await readJudging(id, { kind: "admin", claims: admin });
+          for (const judge of fixture.judges) {
+            const [firstName, lastName] = judge.name.split(" ");
+            const login = await judgeLogin({ firstName, lastName, code: judge.code }, "demo-deliberation-test");
+            assert.ok(login.token);
+            const judgeView = await readJudging(id, { kind: "judge", claims: { id: login.assignmentId, version: 1 } });
+            assert.equal(judgeView.monthly.candidates.length, 4);
+            assert.equal(JSON.stringify(judgeView).includes("Horizonte"), false);
+          }
+          assert.equal((await readJudging(id, projector)).monthly.candidates.length, 4);
+          await adminAction(admin, id, { action: "monthly-select", revision: view.revision, entryId: view.monthly.candidates[0].id, confirm: true });
+          view = await readJudging(id, { kind: "admin", claims: admin });
+          await adminAction(admin, id, { action: "finish", revision: view.revision });
+          view = await readJudging(id, { kind: "admin", claims: admin });
+          assert.equal(view.state, "finished");
+          await assert.rejects(adminAction(admin, id, { action: "finish", revision: view.revision }));
+        } finally { await closeDatabase(); }
+      `,
+          ],
+          { env },
+        );
+        let output = "";
+        child.stdout.on("data", (data) => {
+          output += data.toString();
+        });
+        child.stderr.on("data", (data) => {
+          output += data.toString();
+        });
+        child.once("error", reject);
+        child.once("exit", (code) => done({ code, output }));
+      },
+    );
+    expect(exercise.code, exercise.output).toBe(0);
+    const finishedDemo = new Pool({
+      connectionString: configuration.databaseUrl,
+    });
+    try {
+      expect(
+        (await finishedDemo.query("SELECT event_id FROM league_postings")).rows,
+      ).toHaveLength(2);
+      expect(
+        (
+          await finishedDemo.query(
+            "SELECT id FROM point_movements WHERE kind='monthly'",
+          )
+        ).rows,
+      ).toHaveLength(2);
+    } finally {
+      await finishedDemo.end();
     }
     expect((await command("setup")).code).toBe(1);
     expect((await command("reset")).code).toBe(1);
@@ -194,6 +322,21 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
         ])
       ).rows,
     ).toEqual([]);
+    // The next preparation restores the baseline, with new credentials and resource ownership.
+    expect((await command("setup")).code).toBe(0);
+    const fresh = JSON.parse(
+      await readFile(resolve(directory, "environment.json"), "utf8"),
+    ) as DemoEnvironment;
+    expect(fresh.tag).not.toBe(configuration.tag);
+    expect(fresh.sessionSecret).not.toBe(configuration.sessionSecret);
+    expect(fresh.info?.password).not.toBe(configuration.info?.password);
+    expect(
+      new Set(
+        fresh.info?.events.map((event) =>
+          event.path.split("/").find((part) => /^[a-f0-9-]{36}$/.test(part)),
+        ),
+      ).size,
+    ).toBe(3);
   } finally {
     await cleanup();
   }
