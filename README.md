@@ -177,9 +177,9 @@ Manual adjustments require a photo, reason, reviewed balance and explicit confir
 
 ## Foto del mes
 
-Apply `npm run db:migrate` for `0009_monthly_awards`. In an official event's judging workspace, **Foto del mes** appears alongside Master, A, B and C. It unlocks after all four divisions finish with a first-place photo. Keep the same three judges signed in: they discuss the candidates instead of scoring another round.
+Apply `npm run db:migrate` through `0011_monthly_partial_fields`. In an official event's judging workspace, **Foto del mes** appears alongside Master, A, B and C. It unlocks after all four divisions finish, using the one to four winners of participating divisions. Empty divisions do not block it; a single candidate requires explicit confirmation. An event without participating photos finishes without Foto del mes. Keep the same three judges signed in: they discuss the candidates instead of scoring another round.
 
-Use **Anterior candidata**, **Siguiente candidata** or a candidate thumbnail label to browse; **Inspeccionar fotografía** presents the full composition and **Ver candidatas** restores the four-photo view. Administration synchronizes the projection; judge phones can browse privately without changing it. Nothing rotates automatically, and reduced motion disables transitions. Titles/codes stay administrator-only; originals and authors remain private.
+Use **Anterior candidata**, **Siguiente candidata** or a candidate thumbnail label to browse; **Inspeccionar fotografía** presents the full composition and **Ver candidatas** restores the candidate overview (navigation arrows appear only with multiple candidates). Administration synchronizes the projection; judge phones can browse privately without changing it. Nothing rotates automatically, and reduced motion disables transitions. Titles/codes stay administrator-only; originals and authors remain private.
 
 After the judges agree, choose **Elegir como Foto del mes**, review the pictured candidate and explicitly confirm. The decision is definitive in this delivery. **Finalizar juzgamiento** then records participation, placement and the winner's five-point bonus atomically, before revoking judge/projection access. A failed posting leaves finalization retryable without duplicate points. Selection never publishes results.
 

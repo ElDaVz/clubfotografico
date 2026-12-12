@@ -449,7 +449,16 @@ export async function adminAction(
       const monthly = await readMonthlyAward(tx, id);
       if (
         sourceEvent.official &&
-        monthlyCandidates(event).length === 4 &&
+        event.snapshot.length &&
+        !monthlyCandidates(event).length
+      )
+        throw new AppError(
+          "Revisa los primeros puestos de las divisiones antes de finalizar.",
+          409,
+        );
+      if (
+        sourceEvent.official &&
+        event.snapshot.length > 0 &&
         !monthly?.winnerId
       )
         throw new AppError(
@@ -726,7 +735,7 @@ export async function readJudging(id: string, viewer: Viewer) {
               completed: event.completed,
               monthlyEligible:
                 event.state === "active" &&
-                monthlyCandidates(event).length === 4 &&
+                monthlyCandidates(event).length > 0 &&
                 Boolean(
                   (
                     await tx

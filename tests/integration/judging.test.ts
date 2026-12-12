@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { and, eq, sql } from "drizzle-orm";
 import { decode } from "next-auth/jwt";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -331,6 +332,11 @@ it("JDG-20 finalizes a two-photo final, single-photo first and empty divisions w
   await act("division", { division: "A", confirmSingle: true });
   await act("division", { division: "Master" });
   await act("division", { division: "B" });
+  await act("monthly-start");
+  await act("monthly-select", {
+    entryId: view.admin!.placements.find((p) => p.place === 1)!.id,
+    confirm: true,
+  });
   await act("finish");
   view = await readJudging(eventId, { kind: "admin", claims: admin });
   expect(view.state).toBe("finished");
@@ -632,14 +638,14 @@ it("JDG-25 migration backfills legacy snapshots without rewriting their order or
   expect(await database().select().from(judgeVotes)).toHaveLength(3);
 });
 
-async function fourWinners(official = true) {
+async function divisionWinners(official = true, count = 4) {
   await setupPanel();
   await database()
     .update(events)
     .set({ official })
     .where(eq(events.id, eventId));
   const photos = [];
-  for (const division of ["Master", "A", "B", "C"] as const) {
+  for (const division of (["Master", "A", "B", "C"] as const).slice(0, count)) {
     const [owner] = await database()
       .insert(members)
       .values({
@@ -657,9 +663,9 @@ async function fourWinners(official = true) {
   return photos;
 }
 
-it("Foto del mes requires four recorded division winners of the official active event, without reopening history", async () => {
+it("Foto del mes requires an official active event without reopening history", async () => {
   await expect(act("monthly-start")).rejects.toMatchObject({ status: 409 });
-  await fourWinners(false);
+  await divisionWinners(false);
   expect(
     (await readJudging(eventId, { kind: "admin", claims: admin })).admin!
       .monthlyEligible,
@@ -671,7 +677,7 @@ it("Foto del mes requires four recorded division winners of the official active 
 });
 
 it("Foto del mes presents only eligible anonymous candidates, synchronizes inspection and records one deliberated winner without votes", async () => {
-  const photos = await fourWinners();
+  const photos = await divisionWinners();
   const before = await readJudging(eventId, { kind: "admin", claims: admin });
   await expect(act("finish")).rejects.toThrow(/Foto del mes/);
   await expect(
@@ -765,7 +771,7 @@ it("Foto del mes presents only eligible anonymous candidates, synchronizes inspe
 });
 
 it("Foto del mes posts its five-point bonus once, atomically with event finalization, preserving filtered rankings and revoking access only at the end", async () => {
-  const photos = await fourWinners();
+  const photos = await divisionWinners();
   const { projectionCode } = await act("projection");
   await act("monthly-start");
   await act("monthly-select", { entryId: photos[0].id, confirm: true });
@@ -833,14 +839,117 @@ it("Foto del mes posts its five-point bonus once, atomically with event finaliza
   ).rejects.toMatchObject({ status: 401 });
 });
 
-it("Foto del mes stays unavailable when a division has no winner and does not invent an entrant or block division finalization", async () => {
+it.each([1, 2, 3])(
+  "Foto del mes confirms one of %i real candidates and posts the bonus once despite empty divisions",
+  async (count) => {
+    const photos = await divisionWinners(true, count);
+    const viewer = { kind: "admin" as const, claims: admin };
+    expect((await readJudging(eventId, viewer)).admin!.monthlyEligible).toBe(
+      true,
+    );
+    await expect(act("finish")).rejects.toThrow(/Foto del mes/);
+    await act("monthly-start");
+    const started = await readJudging(eventId, viewer);
+    expect(started.monthly!.candidates.map((p) => p.id)).toEqual(
+      photos.map((p) => p.id),
+    );
+    expect(started.monthly!.winnerId).toBeNull();
+    const [stored] = await database().select().from(monthlyAwards);
+    expect(stored.ruleVersion).toBe("deliberation-v2");
+    await expect(act("finish")).rejects.toThrow(/Foto del mes/);
+    await expect(
+      act("monthly-select", { entryId: photos[0].id }),
+    ).rejects.toThrow(/Confirma/);
+    const confirmed = await Promise.allSettled(
+      [1, 2].map(() =>
+        adminAction(admin, eventId, {
+          action: "monthly-select",
+          revision: started.revision,
+          entryId: photos[0].id,
+          confirm: true,
+        }),
+      ),
+    );
+    expect(confirmed.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    await act("finish");
+    await expect(act("finish")).rejects.toThrow(/terminó/);
+    const bonuses = await database()
+      .select()
+      .from(pointMovements)
+      .where(eq(pointMovements.kind, "monthly"));
+    expect(bonuses).toHaveLength(1);
+    expect(bonuses[0].delta).toBe(5);
+    expect((await readJudging(eventId, viewer)).state).toBe("finished");
+  },
+);
+
+it("finishes an entirely empty event without monthly award or points", async () => {
+  await divisionWinners(true, 0);
+  await expect(act("monthly-start")).rejects.toThrow(/al menos una candidata/);
+  await act("finish");
+  expect(await database().select().from(monthlyAwards)).toHaveLength(0);
+  expect(await database().select().from(pointMovements)).toHaveLength(0);
+});
+
+it("blocks monthly selection and finalization when a participating division lacks a valid winner", async () => {
+  await divisionWinners(true, 2);
+  const reviewed = await readJudging(eventId, { kind: "admin", claims: admin });
+  await database()
+    .update(judgingEvents)
+    .set({ placements: reviewed.admin!.placements.slice(1) })
+    .where(eq(judgingEvents.eventId, eventId));
+  expect(
+    (await readJudging(eventId, { kind: "admin", claims: admin })).admin!
+      .monthlyEligible,
+  ).toBe(false);
+  await expect(act("monthly-start")).rejects.toThrow(/primeros puestos/);
+  await expect(act("finish")).rejects.toThrow(/primeros puestos/);
+  expect(await database().select().from(leaguePostings)).toHaveLength(0);
+});
+
+it("Foto del mes waits for all divisions even when the empty ones remain", async () => {
   await setupPanel();
   await photo(1);
   await act("start");
-  await expect(act("monthly-start")).rejects.toThrow(/cuatro/);
-  for (const division of ["Master", "A", "B", "C"])
-    await act("division", { division, confirmSingle: true });
-  await expect(act("monthly-start")).rejects.toThrow(/cuatro/);
-  await act("finish");
-  expect(await database().select().from(monthlyAwards)).toHaveLength(0);
+  await act("division", { division: "C", confirmSingle: true });
+  await expect(act("monthly-start")).rejects.toThrow(/Finaliza todas/);
+  await expect(act("finish")).rejects.toThrow(/Termina todas/);
+});
+
+it("monthly migration preserves a v1 award and enables partial v2 awards", async () => {
+  const photos = await divisionWinners();
+  await act("monthly-start");
+  await act("monthly-select", { entryId: photos[0].id, confirm: true });
+  await database()
+    .update(monthlyAwards)
+    .set({ ruleVersion: "deliberation-v1" });
+  const legacy = (
+    await readFile("drizzle/0009_monthly_awards.sql", "utf8")
+  ).split("--> statement-breakpoint")[0];
+  const migration = await readFile(
+    "drizzle/0011_monthly_partial_fields.sql",
+    "utf8",
+  );
+  // Apply the actual old/new DDL in an isolated schema, retaining real foreign keys.
+  await database().transaction(async (tx) => {
+    await tx.execute(sql`CREATE SCHEMA monthly_upgrade`);
+    await tx.execute(sql`SET LOCAL search_path TO monthly_upgrade, public`);
+    await tx.execute(sql.raw(legacy));
+    await tx.execute(
+      sql`INSERT INTO monthly_awards SELECT * FROM public.monthly_awards`,
+    );
+    const before = await tx.execute(sql`SELECT * FROM monthly_awards`);
+    await tx.execute(sql.raw(migration));
+    const after = await tx.execute(sql`SELECT * FROM monthly_awards`);
+    expect(after.rows).toEqual(before.rows);
+    await tx.execute(sql`DELETE FROM monthly_awards`);
+    await tx.execute(
+      sql`INSERT INTO monthly_awards (event_id, candidates, focused_id) VALUES (${eventId}, ${JSON.stringify([photos[0].id])}::jsonb, ${photos[0].id})`,
+    );
+    const added = await tx.execute<{ rule_version: string }>(
+      sql`SELECT rule_version FROM monthly_awards WHERE winner_id IS NULL`,
+    );
+    expect(added.rows).toEqual([{ rule_version: "deliberation-v2" }]);
+    await tx.execute(sql`DROP SCHEMA monthly_upgrade CASCADE`);
+  });
 });

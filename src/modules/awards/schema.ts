@@ -10,6 +10,7 @@ import {
 import { sql } from "drizzle-orm";
 import { events } from "../competitions/schema";
 import { accounts } from "../authentication/schema";
+import { MONTHLY_RULE_VERSION } from "./rules";
 
 export const monthlyAwards = pgTable(
   "monthly_awards",
@@ -20,7 +21,7 @@ export const monthlyAwards = pgTable(
     candidates: jsonb("candidates").$type<string[]>().notNull(),
     focusedId: uuid("focused_id").notNull(),
     inspecting: boolean("inspecting").notNull().default(false),
-    ruleVersion: text("rule_version").notNull().default("deliberation-v1"),
+    ruleVersion: text("rule_version").notNull().default(MONTHLY_RULE_VERSION),
     winnerId: uuid("winner_id"),
     selectedBy: uuid("selected_by").references(() => accounts.id),
     selectedAt: timestamp("selected_at", { withTimezone: true }),
@@ -28,7 +29,7 @@ export const monthlyAwards = pgTable(
   (t) => [
     check(
       "monthly_candidates_check",
-      sql`jsonb_array_length(${t.candidates}) = 4 AND ${t.candidates} ? ${t.focusedId}::text`,
+      sql`jsonb_array_length(${t.candidates}) BETWEEN 1 AND 4 AND ${t.candidates} ? ${t.focusedId}::text`,
     ),
     check(
       "monthly_winner_check",

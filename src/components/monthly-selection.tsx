@@ -38,6 +38,7 @@ export function MonthlySelection({
     monthly.candidates.findIndex((p) => p.id === focusedId),
   );
   const photo = monthly.candidates[index];
+  const count = monthly.candidates.length;
   const inspecting =
     Boolean(monthly.winnerId) ||
     (assignmentId ? localInspect : monthly.inspecting);
@@ -55,10 +56,14 @@ export function MonthlySelection({
       aria-label="Elección de Foto del mes"
     >
       <header className={styles.monthlyHeader}>
-        <p className={styles.kicker}>Cuatro miradas · Un reconocimiento</p>
+        <p className={styles.kicker}>Un reconocimiento a la fotografía</p>
         <h2>Foto del mes</h2>
         <p role="status">
-          {monthly.winnerId ? "La fotografía elegida" : "Las candidatas"}
+          {monthly.winnerId
+            ? "La fotografía elegida"
+            : count === 1
+              ? "La candidata"
+              : "Las candidatas"}
         </p>
       </header>
       <div className={styles.monthlySpotlight} key={photo.id}>
@@ -85,21 +90,31 @@ export function MonthlySelection({
           role="group"
           aria-label="Carrusel de candidatas"
         >
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() => present(monthly.candidates[(index + 3) % 4].id)}
-          >
-            <ActionIcon name="previous" /> Anterior candidata
-          </button>
-          <span>{index + 1} / 4</span>
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() => present(monthly.candidates[(index + 1) % 4].id)}
-          >
-            Siguiente candidata <ActionIcon name="next" />
-          </button>
+          {count > 1 && (
+            <>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  present(monthly.candidates[(index + count - 1) % count].id)
+                }
+              >
+                <ActionIcon name="previous" /> Anterior candidata
+              </button>
+              <span>
+                {index + 1} / {count}
+              </span>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  present(monthly.candidates[(index + 1) % count].id)
+                }
+              >
+                Siguiente candidata <ActionIcon name="next" />
+              </button>
+            </>
+          )}
           <button
             disabled={busy}
             onClick={() => present(photo.id, !inspecting)}
