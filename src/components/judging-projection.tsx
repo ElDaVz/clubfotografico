@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { JudgingPhoto, ScoreReveal, useJudging } from "./judging-shared";
+import { JudgingPhoto, useJudging } from "./judging-shared";
 import styles from "./judging.module.css";
 import { MonthlySelection } from "./monthly-selection";
 function Screen({ eventId, code }: { eventId: string; code: string }) {
@@ -101,17 +101,19 @@ function Screen({ eventId, code }: { eventId: string; code: string }) {
           <p>{view?.round ? `Ronda ${view.round.number}` : "Preparación"}</p>
         </div>
         <div className={styles.railScore}>
-          {view?.photo ? (
+          {view?.photo && !error ? (
             <>
               <p>
                 Fotografía {view.round?.index}{" "}
                 <span>de {view.round?.count}</span>
               </p>
-              {view.bubbles.length ? (
+              {view.revealedTotal !== null ? (
                 <div key={`reveal-${view.round?.id}-${view.photo.id}`}>
-                  <ScoreReveal scores={view.bubbles} />
-                  <p className={styles.scoreTotal}>
-                    {view.bubbles.reduce((a, b) => a + b, 0)}
+                  <p
+                    className={styles.scoreTotal}
+                    aria-label="Total de la fotografía"
+                  >
+                    {view.revealedTotal}
                     <small> / 15</small>
                   </p>
                   <p>Punteo revelado</p>

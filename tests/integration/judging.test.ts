@@ -249,6 +249,69 @@ it("JDG-17/19 keeps confirmed votes immutable, blocks early advance, reveals tog
   ).rejects.toMatchObject({ status: 409 });
   expect(await database().select().from(judgeVotes)).toHaveLength(3);
 });
+it("projection receives only revealed totals and resets them between photos and rounds", async () => {
+  await setupPanel();
+  await photo(1);
+  await photo(2);
+  await act("start");
+  await act("division", { division: "C" });
+  const { projectionCode } = await act("projection");
+  const viewer = { kind: "projection" as const, code: projectionCode! };
+  const initial = await readJudging(eventId, viewer);
+  for (let index = 0; index < 2; index++) {
+    expect(await readJudging(eventId, viewer)).toMatchObject({
+      bubbles: [],
+      revealedTotal: null,
+      admin: null,
+      myVote: null,
+    });
+    await voteAll([5, 4, 3]);
+    expect(await readJudging(eventId, viewer)).toMatchObject({
+      bubbles: [],
+      revealedTotal: null,
+      confirmed: 3,
+    });
+    const administrator = await readJudging(eventId, {
+      kind: "admin",
+      claims: admin,
+    });
+    expect(administrator.admin!.currentTotal).toBe(12);
+    expect(
+      panel.map(
+        (p) =>
+          administrator.admin!.panel.find((j) => j.id === p.claims.id)!.score,
+      ),
+    ).toEqual([5, 4, 3]);
+    await act("advance");
+    const revealed = await readJudging(eventId, viewer);
+    expect(revealed).toMatchObject({
+      bubbles: [],
+      revealedTotal: 12,
+      admin: null,
+      myVote: null,
+    });
+    expect(JSON.stringify(revealed)).not.toMatch(
+      /"score"|Comentario privado|Título secreto|Autor secreto|Juez0/,
+    );
+    expect(
+      (await readJudging(eventId, { kind: "judge", claims: panel[0].claims }))
+        .bubbles,
+    ).toEqual([3, 4, 5]);
+    await act("advance");
+  }
+  const closed = await readJudging(eventId, viewer);
+  expect(closed.revealedTotal).toBeNull();
+  expect(closed.bubbles).toEqual([]);
+  expect(closed.results!.photos.map((p) => p.total)).toEqual([12, 12]);
+  await act("next-round", { mode: "median" });
+  const next = await readJudging(eventId, viewer);
+  expect(next.round!.id).not.toBe(initial.round!.id);
+  expect(next).toMatchObject({
+    revealedTotal: null,
+    bubbles: [],
+    confirmed: 0,
+  });
+});
 it("JDG-18 scopes projection, media and code regeneration, preserving used judge history", async () => {
   await setupPanel();
   const p = await photo(1);

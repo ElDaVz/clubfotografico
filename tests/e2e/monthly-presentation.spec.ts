@@ -26,6 +26,7 @@ for (const count of [1, 2, 3, 4]) {
       results: null,
       round: null,
       confirmed: 0,
+      revealedTotal: null,
       bubbles: [],
       judge: null,
       myVote: null,

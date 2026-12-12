@@ -984,6 +984,9 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     });
     await expect(advance).toBeDisabled();
     for (let index = 0; index < 2; index++) {
+      await expect(
+        projector.getByLabel("Total de la fotografía", { exact: true }),
+      ).toHaveCount(0);
       for (let i = 0; i < 3; i++) {
         const p = judgePages[i];
         await expect(
@@ -1089,10 +1092,28 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       await page.locator("h1").click();
       await page.keyboard.press("Enter");
       await expect(
-        projector.getByLabel(index ? "Punteos: 1, 2, 3" : "Punteos: 3, 4, 5", {
-          exact: true,
-        }),
-      ).toBeVisible();
+        projector.getByLabel("Total de la fotografía", { exact: true }),
+      ).toHaveText(index ? "6 / 15" : "12 / 15");
+      await expect(projector.getByLabel(/Punteos:/)).toHaveCount(0);
+      if (index === 1) {
+        const snapshotUrl = `**/api/judging/${eventId}`;
+        await projector.route(snapshotUrl, (route) =>
+          route.fulfill({
+            status: 503,
+            json: { error: "Sin conexión de prueba" },
+          }),
+        );
+        await expect(
+          projector.getByRole("heading", { name: "Proyección en espera" }),
+        ).toBeVisible();
+        await expect(
+          projector.getByLabel("Total de la fotografía", { exact: true }),
+        ).toHaveCount(0);
+        await projector.unroute(snapshotUrl);
+        await expect(
+          projector.getByLabel("Total de la fotografía", { exact: true }),
+        ).toHaveText("6 / 15");
+      }
       await expect(
         projector.getByRole("progressbar", { name: "Progreso de ronda" }),
       ).toHaveAttribute("value", index === 0 ? "50" : "99");

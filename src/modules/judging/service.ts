@@ -703,8 +703,12 @@ export async function readJudging(id: string, viewer: Viewer) {
           }
         : null,
       confirmed: current.length,
-      bubbles:
+      revealedTotal:
         round?.state === "revealed"
+          ? current.reduce((sum, v) => sum + v.score, 0)
+          : null,
+      bubbles:
+        viewer.kind !== "projection" && round?.state === "revealed"
           ? current.map((v) => v.score).sort((a, b) => a - b)
           : [],
       judge: assignment
