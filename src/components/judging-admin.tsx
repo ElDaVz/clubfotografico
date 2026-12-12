@@ -6,8 +6,8 @@ import { EventDialog } from "./event-dialog";
 import {
   JudgingPhoto,
   JudgingIcon,
-  judgingRequest,
   useJudging,
+  useJudgingWrite,
 } from "./judging-shared";
 import styles from "./judging.module.css";
 import { MonthlySelection } from "./monthly-selection";
@@ -32,6 +32,7 @@ export function JudgingAdmin({
   official: boolean;
 }) {
   const { view, error, refresh } = useJudging(eventId, { administrator: true });
+  const write = useJudgingWrite(eventId);
   const [saving, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [failed, setFailed] = useState(false),
@@ -51,7 +52,7 @@ export function JudgingAdmin({
     setFailed(false);
     setSecret(null);
     try {
-      const result = await judgingRequest(`/api/admin/judging/${eventId}`, {
+      const result = await write(`/api/admin/judging/${eventId}`, {
         action,
         revision: view?.revision,
         ...extra,
@@ -83,6 +84,7 @@ export function JudgingAdmin({
       await refresh();
       return true;
     } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return false;
       setFailed(true);
       setMessage(e instanceof Error ? e.message : "No fue posible guardar.");
       await refresh();
@@ -116,7 +118,7 @@ export function JudgingAdmin({
     setBusy(true);
     setMessage("Abriendo proyección…");
     try {
-      const result = await judgingRequest(`/api/admin/judging/${eventId}`, {
+      const result = await write(`/api/admin/judging/${eventId}`, {
         action: "projection",
         revision: view.revision,
       });
@@ -135,6 +137,7 @@ export function JudgingAdmin({
     } catch (e) {
       if (!popup.closed) popup.close();
       projectionWindow.current = null;
+      if (e instanceof DOMException && e.name === "AbortError") return;
       setFailed(true);
       setMessage(
         e instanceof Error ? e.message : "No fue posible abrir la proyección.",

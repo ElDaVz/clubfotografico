@@ -103,14 +103,18 @@
   color: #625c55;
 }
 .rank[data-podium="1"] {
-  color: #913916;
-  background: #f1dcc5;
+  color: #4a3500;
+  background: #f7d774;
   font-weight: 700;
 }
-.rank[data-podium="2"],
+.rank[data-podium="2"] {
+  background: #dcdcdc;
+  color: #2f2f2f;
+  font-weight: 600;
+}
 .rank[data-podium="3"] {
-  background: #eee8dc;
-  color: #302c28;
+  background: #e3b78c;
+  color: #4a2b0c;
   font-weight: 600;
 }
 .tabs {
@@ -189,10 +193,6 @@
     min-width: 0;
   }
 }
-.photo {
-  padding-block: 1rem;
-  border-bottom: 1px solid #d9d2c3;
-}
 .photo summary {
   cursor: pointer;
   font-weight: 600;
@@ -202,4 +202,224 @@
   background: #eee8dc;
   color: #913916;
   border-color: #d9d2c3;
+}
+
+.memberButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: none;
+}
+.memberButton:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: #923b12;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.memberButton:focus-visible {
+  outline: 2px solid #e86f2a;
+  outline-offset: 4px;
+}
+.totalBar {
+  display: block;
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: #dfd6c6;
+  margin-top: 0.35rem;
+  min-width: 4rem;
+  overflow: hidden;
+}
+.totalBar > span {
+  display: block;
+  height: 100%;
+  background: #e86f2a;
+  border-radius: inherit;
+}
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  width: min(46rem, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  border: 0;
+  border-left: 1px solid #e0d8c8;
+  background: #fdfbf7;
+  color: #1a1a1a;
+  box-shadow: -8px 0 32px #1a1a1a20;
+  overflow-y: auto;
+}
+.drawer::backdrop {
+  background: #1a1a1a70;
+}
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  position: sticky;
+  top: 0;
+  background: #fdfbf7;
+  border-bottom: 1px solid #e0d8c8;
+  z-index: 3;
+}
+.drawerHeader h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.drawerBody {
+  padding: 1.5rem;
+}
+.memberNavigation {
+  display: flex;
+  align-items: end;
+  gap: 0.6rem;
+}
+.memberNavigation label {
+  flex: 1;
+  min-width: 0;
+}
+.memberNavigation select {
+  width: 100%;
+  min-width: 0;
+}
+.drawerHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.drawerHeading h3 {
+  margin: 0;
+}
+.composition {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid #e0d8c8;
+}
+.composition > div {
+  display: grid;
+  gap: 0.2rem;
+}
+.composition strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.composition span {
+  font-size: 0.75rem;
+  color: #615e58;
+  overflow-wrap: anywhere;
+}
+.composition > div:last-child strong {
+  color: #923b12;
+}
+.jornada {
+  margin-top: 1.5rem;
+}
+.jornada h3 {
+  margin: 0.3rem 0;
+  font-size: 1.05rem;
+}
+.photo {
+  background: white;
+  border: 1px solid #e0d8c8;
+  border-radius: 0.8rem;
+  padding: 0.9rem;
+  margin-top: 0.7rem;
+}
+.photo > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  list-style: none;
+}
+.photo > details > summary::-webkit-details-marker {
+  display: none;
+}
+.photo > details > summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.photo > details[open] > summary::after {
+  content: "−";
+}
+.photo summary small {
+  display: block;
+  font-size: 0.78rem;
+  color: #615e58;
+  font-weight: 400;
+  margin-top: 0.25rem;
+}
+.preview,
+.previewFallback {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 3.5rem;
+  object-fit: contain;
+  border-radius: 0.4rem;
+  background: #f1eadb;
+}
+.previewFallback {
+  display: grid;
+  place-items: center;
+  color: #615e58;
+}
+.movements {
+  padding-block: 1rem;
+}
+.movements ul {
+  list-style: none;
+  padding: 0;
+}
+.movements li {
+  border-bottom: 1px solid #e0d8c8;
+  padding-block: 0.7rem;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+.movements li p {
+  margin: 0.3rem 0;
+}
+.movements li small {
+  display: block;
+  color: #615e58;
+}
+@media (max-width: 600px) {
+  .drawerHeader,
+  .drawerBody {
+    padding: 1rem;
+  }
+  .drawerHeader h2 {
+    font-size: 1.15rem;
+  }
+  .composition {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .composition strong {
+    font-size: 1.1rem;
+  }
+  .composition span {
+    font-size: 0.7rem;
+  }
+}
+.filterField {
+  flex: 1 1 10rem;
+  min-width: 0;
+  max-width: 15rem;
+}
+.filterField select {
+  width: 100%;
+  min-width: 0;
 }

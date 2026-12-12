@@ -24,7 +24,7 @@ import {
 import { processMediaJob } from "../../src/modules/media/processing";
 import { deleteFiles } from "../../src/modules/media/storage";
 import { database, closeDatabase } from "../../src/shared/db";
-import { events, mediaFiles } from "../../src/shared/db/schema";
+import { events, mediaFiles, judgeVotes } from "../../src/shared/db/schema";
 import {
   adminAction,
   manageJudge,
@@ -245,6 +245,7 @@ async function readyJudge(page: Page, baseURL: string) {
   return {
     eventId,
     assignmentId: assignmentIds[0],
+    assignmentIds,
     view: (await response.json()) as JudgingView,
   };
 }
@@ -256,6 +257,219 @@ function gate() {
   });
   return { promise, release };
 }
+
+test("judging recovery bounds a stuck poll and preserves the ballot until fresh state arrives", async ({
+  page,
+  baseURL,
+}) => {
+  const { eventId, assignmentId, view } = await readyJudge(page, baseURL!);
+  await page.goto(`/juez/${assignmentId}`);
+  const score = page.getByRole("button", { name: "4", exact: true });
+  await expect(score).toBeEnabled();
+  await score.click();
+  await page
+    .getByLabel("Comentario", { exact: false })
+    .fill("Borrador conservado");
+  const captured = gate(),
+    late = gate(),
+    fresh = gate();
+  let reads = 0;
+  await page.route(`**/api/judging/${eventId}`, async (route) => {
+    reads++;
+    if (reads === 1) {
+      captured.release();
+      await late.promise;
+      await route.fulfill({ json: { ...view, confirmed: 2 } });
+    } else {
+      await fresh.promise;
+      await route.continue();
+    }
+  });
+  try {
+    await captured.promise;
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      "No fue posible actualizar el estado. Reconectando…",
+      { timeout: 13_000 },
+    );
+    await expect(score).toBeDisabled();
+    await expect(page.getByLabel("Comentario", { exact: false })).toHaveValue(
+      "Borrador conservado",
+    );
+    fresh.release();
+    await expect(score).toBeEnabled();
+    await expect(score).toHaveAttribute("aria-pressed", "true");
+    late.release();
+    // A subsequent successful poll proves the aborted response cannot restore its old state.
+    await expect.poll(() => reads).toBeGreaterThanOrEqual(3);
+    await expect(
+      page.getByText(/Ronda 1 · Foto 1 de 2 · 0\/3 votos/),
+    ).toBeVisible();
+    await expect(page.getByLabel("Comentario", { exact: false })).toHaveValue(
+      "Borrador conservado",
+    );
+  } finally {
+    late.release();
+    fresh.release();
+  }
+});
+
+for (const committed of [false, true]) {
+  test(`judging recovery reconciles a timed out vote ${committed ? "saved with a lost response" : "that never reached the server"}`, async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(60_000);
+    const { eventId, assignmentId } = await readyJudge(page, baseURL!);
+    await page.goto(`/juez/${assignmentId}`);
+    const score = page.getByRole("button", { name: "4", exact: true });
+    await expect(score).toBeEnabled();
+    await score.click();
+    await page
+      .getByLabel("Comentario", { exact: false })
+      .fill("Comentario definitivo");
+    await page
+      .getByRole("button", { name: "Revisar voto", exact: true })
+      .click();
+    const sent = gate(),
+      lost = gate(),
+      reads = gate();
+    let posts = 0;
+    await page.route(`**/api/judging/${eventId}`, async (route) => {
+      await reads.promise;
+      await route.continue();
+    });
+    await page.route(`**/api/judging/${eventId}/vote`, async (route) => {
+      posts++;
+      if (posts > 1) return route.continue();
+      const response = committed ? await route.fetch() : undefined;
+      if (response) expect(response.status()).toBe(200);
+      sent.release();
+      await lost.promise;
+      if (response) await route.fulfill({ response });
+      else await route.abort("failed");
+    });
+    try {
+      await page
+        .getByRole("button", { name: "Confirmar voto", exact: true })
+        .click();
+      await sent.promise;
+      await expect(
+        page.getByText(
+          "No se recibió confirmación. Revisa el estado antes de repetir la acción.",
+          { exact: true },
+        ),
+      ).toBeVisible({ timeout: 18_000 });
+      await expect(score).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Guardando…", exact: true }),
+      ).toBeDisabled();
+      expect(posts).toBe(1);
+      reads.release();
+      if (!committed) {
+        const confirm = page.getByRole("button", {
+          name: "Confirmar voto",
+          exact: true,
+        });
+        await expect(confirm).toBeEnabled();
+        await expect(score).toHaveAttribute("aria-pressed", "true");
+        await expect(
+          page.getByLabel("Comentario", { exact: false }),
+        ).toHaveValue("Comentario definitivo");
+        expect(posts).toBe(1);
+        await confirm.click();
+      }
+      await expect(
+        page.getByRole("region", { name: "Voto confirmado" }),
+      ).toBeVisible();
+      expect(posts).toBe(committed ? 1 : 2);
+      const votes = await database().select().from(judgeVotes);
+      expect(votes).toHaveLength(1);
+      expect(votes[0]).toMatchObject({
+        assignmentId,
+        score: 4,
+        comment: "Comentario definitivo",
+      });
+    } finally {
+      reads.release();
+      lost.release();
+    }
+  });
+}
+
+test("judging recovery reconciles a committed advance without repeating it", async ({
+  page,
+  baseURL,
+}) => {
+  const { eventId, assignmentIds, view } = await readyJudge(page, baseURL!);
+  for (const assignmentId of assignmentIds) {
+    const response = await page.request.post(`/api/judging/${eventId}/vote`, {
+      headers: {
+        "x-judge-assignment": assignmentId,
+        Origin: new URL(baseURL!).origin,
+      },
+      data: {
+        roundId: view.round!.id,
+        entryId: view.photo!.id,
+        score: 4,
+        comment: "",
+      },
+    });
+    expect(response.status()).toBe(200);
+  }
+  await adminLogin(page);
+  await page.goto(`/admin/eventos/${eventId}/juzgamiento`);
+  const advance = page.getByRole("button", {
+    name: "Avanzar · Mostrar punteos",
+    exact: true,
+  });
+  await expect(advance).toBeEnabled();
+  const sent = gate(),
+    lost = gate(),
+    reads = gate();
+  let posts = 0;
+  await page.route(`**/api/judging/${eventId}`, async (route) => {
+    await reads.promise;
+    await route.continue();
+  });
+  await page.route(`**/api/admin/judging/${eventId}`, async (route) => {
+    posts++;
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    sent.release();
+    await lost.promise;
+    await route.fulfill({ response });
+  });
+  try {
+    await advance.click();
+    await sent.promise;
+    await expect(
+      page.getByText(
+        "No se recibió confirmación. Revisa el estado antes de repetir la acción.",
+        {
+          exact: true,
+        },
+      ),
+    ).toBeVisible({ timeout: 18_000 });
+    await expect(
+      page.getByRole("button", { name: "Actualizando…", exact: true }),
+    ).toBeDisabled();
+    expect(posts).toBe(1);
+    reads.release();
+    await expect(
+      page.getByRole("button", { name: "Siguiente foto", exact: true }),
+    ).toBeEnabled();
+    const current = await readJudging(eventId, {
+      kind: "admin",
+      claims: admin,
+    });
+    expect(current.photo!.id).toBe(view.photo!.id);
+    expect(current.round!.state).toBe("revealed");
+    expect(posts).toBe(1);
+  } finally {
+    reads.release();
+    lost.release();
+  }
+});
 
 test("judge image readiness blocks voting while the current image is downloading", async ({
   page,

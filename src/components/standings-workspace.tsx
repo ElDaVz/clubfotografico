@@ -18,7 +18,7 @@ import styles from "./standings.module.css";
 import { ActionIcon } from "./action-icon";
 
 type Summary = Omit<TableView, "photos">;
-type Photo = TableView["photos"][number];
+type Photo = TableView["photos"][number] & { previewUrl: string | null };
 type Preview = Awaited<ReturnType<typeof previewPosting>>;
 function parameters(view: Pick<Summary, "filters">) {
   return new URLSearchParams(
@@ -173,9 +173,10 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
           year={view.filters.year}
           onSelect={(year) => select({ year })}
         />
-        <label>
-          Jornada
+        <div className={styles.filterField}>
+          <label htmlFor={`${filterId}-jornada`}>Jornada</label>
           <select
+            id={`${filterId}-jornada`}
             name="jornada"
             value={selection.month ?? ""}
             onChange={(event) =>
@@ -193,10 +194,11 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Categoría
+        </div>
+        <div className={styles.filterField}>
+          <label htmlFor={`${filterId}-category`}>Categoría</label>
           <select
+            id={`${filterId}-category`}
             name="category"
             value={selection.category ?? ""}
             onChange={(event) =>
@@ -210,7 +212,7 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
             <option value="bw">Blanco y negro</option>
             <option value="color">Color</option>
           </select>
-        </label>
+        </div>
       </form>
       <p role="status" className={styles.filterStatus}>
         {pending ? "Actualizando clasificación…" : ""}
@@ -230,6 +232,9 @@ export function StandingsWorkspace({ view }: { view: Summary }) {
 
 function StandingsResults({ view, query }: { view: Summary; query: string }) {
   const [page, setPage] = useState(0);
+  const [memberId, setMemberId] = useState("");
+  const [opener, setOpener] = useState<HTMLButtonElement | null>(null);
+  const largestTotal = Math.max(1, ...view.rankings.map((row) => row.total));
   const pageCount = Math.max(1, Math.ceil(view.rankings.length / 25));
   const currentPage = Math.min(page, pageCount - 1);
   return (
@@ -271,7 +276,6 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
         </p>
       )}
       <div className={styles.tools}>
-        <MemberLedger view={view} query={query} />
         <HistoryReview history={view.history} />
         <EventDialog
           id="exportar-tablas"
@@ -304,6 +308,16 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
           </p>
         </EventDialog>
       </div>
+      {memberId && (
+        <MemberLedger
+          view={view}
+          query={query}
+          memberId={memberId}
+          onMember={setMemberId}
+          onClose={() => setMemberId("")}
+          opener={opener}
+        />
+      )}
       {view.rankings.length ? (
         <>
           <div
@@ -357,7 +371,17 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
                         </span>
                       </td>
                       <th scope="row" className={styles.member}>
-                        {row.name}
+                        <button
+                          type="button"
+                          className={styles.memberButton}
+                          aria-haspopup="dialog"
+                          onClick={(event) => {
+                            setOpener(event.currentTarget);
+                            setMemberId(row.memberId);
+                          }}
+                        >
+                          {row.name}
+                        </button>
                       </th>
                       {!view.filters.division && (
                         <td className={styles.division}>
@@ -373,6 +397,13 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
                         aria-label={`Total: ${row.total} puntos`}
                       >
                         <strong>{row.total}</strong>
+                        <span className={styles.totalBar} aria-hidden="true">
+                          <span
+                            style={{
+                              width: `${(row.total / largestTotal) * 100}%`,
+                            }}
+                          />
+                        </span>
                       </td>
                       <td className={styles.tiebreak}>{row.monthlyWins}</td>
                       {row.places.map((count, i) => (
@@ -419,14 +450,78 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
     </>
   );
 }
-function MemberLedger({ view, query }: { view: Summary; query: string }) {
+function PhotoPreview({ photo }: { photo: Photo }) {
+  const [failed, setFailed] = useState(false);
+  return photo.previewUrl && !failed ? (
+    // Authenticated private preview; never send the original through a public optimizer.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={styles.preview}
+      src={photo.previewUrl}
+      alt={`Miniatura de ${photo.title}`}
+      width={56}
+      height={56}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <span
+      className={styles.previewFallback}
+      aria-label={`Miniatura no disponible de ${photo.title}`}
+    >
+      —
+    </span>
+  );
+}
+function PointComposition({
+  value,
+}: {
+  value: Pick<
+    Photo,
+    "participation" | "placement" | "monthlyBonus" | "adjustments" | "total"
+  >;
+}) {
+  return (
+    <div className={styles.composition} aria-label="Composición del total">
+      {[
+        ["Participación", value.participation],
+        ["Premios", value.placement],
+        ["Foto del mes", value.monthlyBonus],
+        ["Ajustes", value.adjustments],
+        ["Total", value.total],
+      ].map(([label, points]) => (
+        <div key={label}>
+          <strong>{points}</strong>
+          <span>{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+function MemberLedger({
+  view,
+  query,
+  memberId,
+  onMember,
+  onClose,
+  opener,
+}: {
+  view: Summary;
+  query: string;
+  memberId: string;
+  onMember: (id: string) => void;
+  onClose: () => void;
+  opener: HTMLButtonElement | null;
+}) {
   const memberSelectId = useId();
-  const [memberId, setMemberId] = useState("");
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
   const [openPhoto, setOpenPhoto] = useState("");
   const [details, setDetails] = useState<{
     key: string;
     photos: Photo[];
+    ranking: Summary["rankings"][number] | null;
     error: string;
   } | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -434,21 +529,45 @@ function MemberLedger({ view, query }: { view: Summary; query: string }) {
   const router = useRouter();
   const key = `${memberId}-${query}-${refresh}`;
   useEffect(() => {
-    if (!memberId) return;
+    const node = dialog.current!;
+    const previousOverflow = document.body.style.overflow;
+    node.showModal();
+    document.body.style.overflow = "hidden";
+    node.querySelector<HTMLButtonElement>("button")?.focus();
+    return () => {
+      node.close();
+      document.body.style.overflow = previousOverflow;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      else
+        document
+          .querySelector<HTMLElement>(
+            '[aria-label="Clasificación completa, desplazamiento horizontal"]',
+          )
+          ?.focus({ preventScroll: true });
+    };
+  }, [opener]);
+  useEffect(() => {
     const controller = new AbortController();
-    void read<TableView>(
+    void read<{ photos: Photo[]; rankings: Summary["rankings"] }>(
       `/api/admin/tablas?${query}&memberId=${memberId}`,
       controller.signal,
     )
       .then((result) => {
         if (!controller.signal.aborted)
-          setDetails({ key, photos: result.photos, error: "" });
+          setDetails({
+            key,
+            photos: result.photos,
+            ranking:
+              result.rankings.find((row) => row.memberId === memberId) ?? null,
+            error: "",
+          });
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
           setDetails({
             key,
             photos: [],
+            ranking: null,
             error:
               error instanceof Error ? error.message : "No fue posible cargar.",
           });
@@ -456,109 +575,228 @@ function MemberLedger({ view, query }: { view: Summary; query: string }) {
     return () => controller.abort();
   }, [memberId, query, refresh, key]);
   const current = details?.key === key ? details : null;
+  const selected = view.rankings.findIndex((row) => row.memberId === memberId);
+  const change = (id: string) => {
+    if (!busy) {
+      onMember(id);
+      setOpenPhoto("");
+      setNotice("");
+    }
+  };
+  const groups = new Map<number, Photo[]>();
+  for (const photo of current?.photos ?? [])
+    groups.set(photo.month, [...(groups.get(photo.month) ?? []), photo]);
   return (
-    <EventDialog
-      id="desglose-puntos"
-      title="Desglose de puntos"
-      triggerLabel="Consultar desglose"
-      wide
-      busy={busy}
+    <dialog
+      ref={dialog}
+      className={styles.drawer}
+      aria-labelledby={titleId}
+      aria-busy={busy}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const controls = [
+          ...event.currentTarget.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, a[href]",
+          ),
+        ].filter((node) => node.getClientRects().length > 0);
+        const first = controls[0],
+          last = controls.at(-1);
+        if (!first) {
+          event.preventDefault();
+          event.currentTarget.focus();
+        } else if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === event.currentTarget)
+        ) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget || busy) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        )
+          onClose();
+      }}
     >
-      <div>
-        <label htmlFor={memberSelectId}>Socio del desglose</label>
-        <select
-          id={memberSelectId}
-          value={memberId}
-          disabled={busy}
-          onChange={(e) => {
-            setMemberId(e.target.value);
-            setOpenPhoto("");
-            setNotice("");
-          }}
-        >
-          <option value="">Selecciona un participante</option>
-          {view.rankings.map((member) => (
-            <option key={member.memberId} value={member.memberId}>
-              {member.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <p role="status">{notice}</p>
-      {memberId && !current && <p role="status">Cargando movimientos…</p>}
-      {current?.error && <p role="alert">{current.error}</p>}
-      {memberId && (
+      <header className={styles.drawerHeader}>
+        <h2 id={titleId}>Desglose de puntos</h2>
         <button
+          type="button"
           className="secondary"
+          aria-label="Cerrar desglose de puntos"
           disabled={busy}
-          onClick={() => setRefresh(refresh + 1)}
+          onClick={onClose}
         >
-          Actualizar desglose
+          Cerrar
         </button>
-      )}
-      {current?.photos.map((photo) => (
-        <article className={styles.photo} key={photo.id}>
-          <details open={openPhoto === photo.id}>
-            <summary
-              onClick={(event) => {
-                event.preventDefault();
-                if (!busy) setOpenPhoto(openPhoto === photo.id ? "" : photo.id);
-              }}
+      </header>
+      <div className={styles.drawerBody}>
+        <div className={styles.memberNavigation}>
+          <button
+            type="button"
+            className="secondary"
+            aria-label="Socio anterior"
+            disabled={busy || selected <= 0}
+            onClick={() => change(view.rankings[selected - 1].memberId)}
+          >
+            ←
+          </button>
+          <label htmlFor={memberSelectId}>
+            Socio del desglose
+            <select
+              id={memberSelectId}
+              value={memberId}
+              disabled={busy}
+              onChange={(event) => change(event.target.value)}
             >
-              {photo.title} · {photo.total} puntos
-            </summary>
-            <p>
-              {photo.eventTitle} · Jornada {photo.month} · Liga {photo.year} ·
-              División {photo.division} ·{" "}
-              {photo.category === "bw" ? "Blanco y negro" : "Color"} ·{" "}
-              {photo.place ? `Puesto ${photo.place}` : "Sin premio"}
-            </p>
-            <p>
-              Participación {photo.participation} + premios {photo.placement} +
-              ajustes {photo.adjustments} = {photo.total}
-            </p>
-            <p>
-              Regla {photo.ruleVersion} · Revisión del resultado{" "}
-              {photo.sourceRevision}
-            </p>
-            <ul>
-              {photo.movements.map((movement) => (
-                <li key={movement.id}>
-                  {movement.delta > 0 ? "+" : ""}
-                  {movement.delta} ·{" "}
-                  {
-                    {
-                      participation: "Participación",
-                      placement: "Premio",
-                      monthly: "Foto del mes",
-                      adjustment: "Ajuste",
-                      reversal: "Compensación",
-                    }[movement.kind]
-                  }{" "}
-                  ·{" "}
-                  {new Date(movement.createdAt).toLocaleString("es-GT", {
-                    timeZone: "America/Guatemala",
-                  })}
-                  {movement.reason && ` · ${movement.reason}`} · Administrador{" "}
-                  {movement.actorId}
-                </li>
+              {view.rankings.map((member) => (
+                <option key={member.memberId} value={member.memberId}>
+                  {member.name}
+                </option>
               ))}
-            </ul>
-            <AdjustmentForm
-              key={photo.revision}
-              photo={photo}
-              busy={busy}
-              onBusy={setBusy}
-              onSaved={() => {
-                setNotice("Ajuste registrado. La clasificación se actualizó.");
-                setRefresh((value) => value + 1);
-                router.refresh();
-              }}
-            />
-          </details>
-        </article>
-      ))}
-    </EventDialog>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="secondary"
+            aria-label="Socio siguiente"
+            disabled={
+              busy || selected < 0 || selected >= view.rankings.length - 1
+            }
+            onClick={() => change(view.rankings[selected + 1].memberId)}
+          >
+            →
+          </button>
+        </div>
+        <p role="status">{notice}</p>
+        <div className={styles.drawerHeading}>
+          <h3>{view.rankings[selected]?.name}</h3>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Actualizar desglose
+          </button>
+        </div>
+        {!current && <p role="status">Cargando movimientos…</p>}
+        {current?.error && <p role="alert">{current.error}</p>}
+        {current?.ranking && (
+          <>
+            <p className="muted">
+              Liga {view.filters.year} · Puesto {current.ranking.rank}
+            </p>
+            <PointComposition value={current.ranking} />
+          </>
+        )}
+        {[...groups].map(([jornada, photos]) => (
+          <section key={jornada} className={styles.jornada}>
+            <header>
+              <p className="eyebrow">Jornada {jornada}</p>
+              <h3>{photos[0].eventTitle}</h3>
+            </header>
+            {[...photos]
+              .sort(
+                (a, b) =>
+                  (a.place ?? 6) - (b.place ?? 6) ||
+                  a.title.localeCompare(b.title, "es"),
+              )
+              .map((photo) => (
+                <article className={styles.photo} key={photo.id}>
+                  <details open={openPhoto === photo.id}>
+                    <summary
+                      onClick={(event) => {
+                        event.preventDefault();
+                        if (!busy)
+                          setOpenPhoto(openPhoto === photo.id ? "" : photo.id);
+                      }}
+                    >
+                      <PhotoPreview photo={photo} />
+                      <span>
+                        <span>
+                          {photo.title} · {photo.total} puntos
+                        </span>
+                        <small>
+                          División {photo.division} ·{" "}
+                          {photo.category === "bw" ? "Blanco y negro" : "Color"}{" "}
+                          ·{" "}
+                          {photo.place
+                            ? `${photo.place}.º puesto`
+                            : "Sin premio"}
+                        </small>
+                      </span>
+                    </summary>
+                    <PointComposition value={photo} />
+                    <details className={styles.movements}>
+                      <summary>Registro de movimientos</summary>
+                      <p className="muted">
+                        Regla {photo.ruleVersion} · Revisión del resultado{" "}
+                        {photo.sourceRevision}
+                      </p>
+                      <ul>
+                        {photo.movements.map((movement) => (
+                          <li key={movement.id}>
+                            <strong>
+                              {movement.delta > 0 ? "+" : ""}
+                              {movement.delta}
+                            </strong>{" "}
+                            ·{" "}
+                            {
+                              {
+                                participation: "Participación",
+                                placement: "Premio",
+                                monthly: "Foto del mes",
+                                adjustment: "Ajuste",
+                                reversal: "Compensación",
+                              }[movement.kind]
+                            }{" "}
+                            ·{" "}
+                            {new Date(movement.createdAt).toLocaleString(
+                              "es-GT",
+                              { timeZone: "America/Guatemala" },
+                            )}
+                            {movement.reason && <p>{movement.reason}</p>}
+                            <small>Administrador {movement.actorId}</small>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                    <AdjustmentForm
+                      key={photo.revision}
+                      photo={photo}
+                      busy={busy}
+                      onBusy={setBusy}
+                      onSaved={() => {
+                        setNotice(
+                          "Ajuste registrado. La clasificación se actualizó.",
+                        );
+                        setRefresh((value) => value + 1);
+                        router.refresh();
+                      }}
+                    />
+                  </details>
+                </article>
+              ))}
+          </section>
+        ))}
+      </div>
+    </dialog>
   );
 }
 function AdjustmentForm({
@@ -747,7 +985,7 @@ function HistoryReview({ history }: { history: Summary["history"] }) {
     <EventDialog
       id="incorporar-historial"
       title="Incorporar resultados anteriores"
-      triggerLabel={`Revisar historial (${history.length})`}
+      triggerLabel={`Incorporar resultados (${history.length})`}
       wide
       busy={busy}
     >

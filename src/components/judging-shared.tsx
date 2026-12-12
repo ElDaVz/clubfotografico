@@ -2,19 +2,95 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { JudgingView } from "../modules/judging/service";
 import styles from "./judging.module.css";
+class JudgingHttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+async function requestJson(url: string, init: RequestInit, timeoutMs?: number) {
+  const deadline = new AbortController();
+  const timer = timeoutMs
+    ? setTimeout(() => deadline.abort(), timeoutMs)
+    : undefined;
+  try {
+    const response = await fetch(url, {
+      ...init,
+      signal: init.signal
+        ? AbortSignal.any([init.signal, deadline.signal])
+        : deadline.signal,
+    });
+    const result = await response.json();
+    if (!response.ok)
+      throw new JudgingHttpError(
+        result.error ?? "No fue posible guardar.",
+        response.status,
+      );
+    return result;
+  } catch (error) {
+    if (init.signal?.aborted)
+      throw new DOMException("Solicitud cancelada.", "AbortError");
+    if (timeoutMs && (deadline.signal.aborted || error instanceof TypeError))
+      throw new Error(
+        init.method === "POST"
+          ? "No se recibió confirmación. Revisa el estado antes de repetir la acción."
+          : "No fue posible actualizar el estado. Reconectando…",
+        { cause: error },
+      );
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export async function judgingRequest(
   url: string,
   body: Record<string, unknown>,
   headers: Record<string, string> = {},
+  options: { timeoutMs?: number; signal?: AbortSignal } = {},
 ) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify(body),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? "No fue posible guardar.");
-  return result;
+  return requestJson(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: options.signal,
+    },
+    options.timeoutMs,
+  );
+}
+export function useJudgingWrite(context: string) {
+  const lifecycle = useRef<{
+    context: string;
+    controller: AbortController;
+  } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    lifecycle.current = { context, controller };
+    return () => {
+      controller.abort();
+      lifecycle.current = null;
+    };
+  }, [context]);
+  return useCallback(
+    (
+      url: string,
+      body: Record<string, unknown>,
+      headers: Record<string, string> = {},
+    ) => {
+      if (!lifecycle.current || lifecycle.current.context !== context)
+        return Promise.reject(
+          new DOMException("Solicitud cancelada.", "AbortError"),
+        );
+      return judgingRequest(url, body, headers, {
+        timeoutMs: 15_000,
+        signal: lifecycle.current.controller.signal,
+      });
+    },
+    [context],
+  );
 }
 type ViewContext = {
   code?: string;
@@ -48,21 +124,26 @@ export function useJudging(
       clearTimeout(timer);
       running = (async () => {
         try {
-          const response = await fetch(`/api/judging/${eventId}`, {
-            cache: "no-store",
-            headers: viewHeaders({ code, administrator, assignmentId }),
-            signal: controller.signal,
-          });
-          const result = await response.json();
-          if (!response.ok) {
-            if (!stopped && [401, 403].includes(response.status)) setView(null);
-            throw new Error(result.error);
-          }
+          const result = await requestJson(
+            `/api/judging/${eventId}`,
+            {
+              cache: "no-store",
+              headers: viewHeaders({ code, administrator, assignmentId }),
+              signal: controller.signal,
+            },
+            10_000,
+          );
           if (stopped) return null;
           setView(result);
           setError("");
           return result as JudgingView;
         } catch (e) {
+          if (
+            !stopped &&
+            e instanceof JudgingHttpError &&
+            [401, 403].includes(e.status)
+          )
+            setView(null);
           if (!stopped)
             setError(
               e instanceof Error ? e.message : "Sin conexión. Reconectando…",

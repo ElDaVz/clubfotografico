@@ -4,6 +4,8 @@ import { readTable } from "../../../../modules/standings/service";
 import { standingsCsv } from "../../../../modules/standings/csv";
 import { AppError, uuid } from "../../../../shared/errors";
 import { failure } from "../../../../shared/http";
+import { database } from "../../../../shared/db";
+import { entryPreviewFiles } from "../../../../modules/competitions/results";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
@@ -25,12 +27,22 @@ export async function GET(request: Request) {
       });
     }
     const memberId = query.memberId ? uuid(query.memberId) : null;
+    const photos = memberId
+      ? view.photos.filter((photo) => photo.memberId === memberId)
+      : [];
+    const previews = await entryPreviewFiles(
+      database(),
+      photos.map((photo) => photo.id),
+    );
     return NextResponse.json(
       {
         ...view,
-        photos: memberId
-          ? view.photos.filter((photo) => photo.memberId === memberId)
-          : [],
+        photos: photos.map((photo) => ({
+          ...photo,
+          previewUrl: previews.get(photo.id)
+            ? `/api/submissions/${previews.get(photo.id)}/file`
+            : null,
+        })),
       },
       { headers: { "Cache-Control": "no-store" } },
     );

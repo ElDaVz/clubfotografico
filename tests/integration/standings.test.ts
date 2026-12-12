@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { parse } from "csv-parse/sync";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, afterAll, expect, it } from "vitest";
@@ -25,6 +26,7 @@ import {
   adjustPoints,
 } from "../../src/modules/standings/service";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
+import { standingsCsv } from "../../src/modules/standings/csv";
 let admin: Claims,
   member: Claims,
   owner: string,
@@ -180,6 +182,85 @@ it("PTS-08/12 previews without mutation, then incorporates four awarded photos a
       .from(audit)
       .where(eq(audit.action, "standings.posted")),
   ).toHaveLength(1);
+});
+it("reconciles monthly points, signed corrections, photo totals and both CSVs under the same filters", async () => {
+  const event = await source({
+    photos: [1, 2, 3, 4].map((place) => ({
+      memberId: owner,
+      slot: place,
+      place,
+    })),
+  });
+  await database()
+    .insert(monthlyAwards)
+    .values({
+      eventId: event.eventId,
+      candidates: [event.ids[0]],
+      focusedId: event.ids[0],
+      winnerId: event.ids[0],
+      selectedBy: admin.id,
+      selectedAt: new Date(),
+    });
+  await incorporateHistory(admin, { eventId: event.eventId, revision: 1 });
+  let view = await readTable(admin, {
+    year: 2026,
+    division: "C",
+    category: "bw",
+    jornada: 1,
+  });
+  expect(view.rankings[0].total).toBe(59);
+  expect(view.photos.find((p) => p.id === event.ids[0])!.total).toBe(26);
+  await adjustPoints(admin, {
+    photoId: event.ids[0],
+    revision: 1,
+    operationId: randomUUID(),
+    delta: -26,
+    reason: "Revisión de conciliación",
+  });
+  view = await readTable(admin, {
+    year: 2026,
+    division: "C",
+    category: "bw",
+    jornada: 1,
+  });
+  const row = view.rankings[0];
+  expect(row).toMatchObject({
+    total: 33,
+    participation: 4,
+    placement: 50,
+    monthlyBonus: 5,
+    adjustments: -26,
+    monthlyWins: 1,
+  });
+  expect(row.total).toBe(
+    row.participation + row.placement + row.monthlyBonus + row.adjustments,
+  );
+  expect(view.photos.reduce((sum, p) => sum + p.total, 0)).toBe(row.total);
+  for (const photo of view.photos) {
+    expect(photo.movements.reduce((sum, m) => sum + m.delta, 0)).toBe(
+      photo.total,
+    );
+    expect(photo.total).toBe(
+      photo.participation +
+        photo.placement +
+        photo.monthlyBonus +
+        photo.adjustments,
+    );
+  }
+  const ranking = parse(standingsCsv(view, false), {
+    bom: true,
+    columns: true,
+  }) as Record<string, string>[];
+  const ledger = parse(standingsCsv(view, true), {
+    bom: true,
+    columns: true,
+  }) as Record<string, string>[];
+  expect(Number(ranking[0].total)).toBe(
+    ledger.reduce((sum, m) => sum + Number(m.puntos), 0),
+  );
+  expect(
+    (await readTable(admin, { year: 2026, category: "color" })).photos,
+  ).toEqual([]);
 });
 it("PTS-01 credits four nonplacing photos and omits withdrawn/failed slots not in the judging snapshot", async () => {
   const event = await source({

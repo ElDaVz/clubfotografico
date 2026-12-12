@@ -7,6 +7,7 @@ import {
   JudgingIcon,
   judgingRequest,
   useJudging,
+  useJudgingWrite,
 } from "./judging-shared";
 import type { JudgingView } from "../modules/judging/service";
 import styles from "./judging.module.css";
@@ -15,10 +16,12 @@ function Ballot({
   view,
   refresh,
   ready,
+  connected,
 }: {
   view: JudgingView;
-  refresh: () => void;
+  refresh: () => Promise<JudgingView | null>;
   ready: boolean;
+  connected: boolean;
 }) {
   const [selected, setSelected] = useState<number | null>(null),
     [comment, setComment] = useState(""),
@@ -26,14 +29,17 @@ function Ballot({
     [error, setError] = useState(""),
     [saved, setSaved] = useState<number | null>(null);
   const pending = useRef(false);
+  const write = useJudgingWrite(
+    `${view.eventId}-${view.judge!.id}-${view.round!.id}-${view.photo!.id}`,
+  );
   async function vote(button: HTMLButtonElement) {
-    if (pending.current || !ready) return;
+    if (pending.current || !ready || !connected) return;
     pending.current = true;
     setBusy(true);
     setError("");
     const dialog = button.closest("dialog");
     try {
-      await judgingRequest(
+      await write(
         `/api/judging/${view.eventId}/vote`,
         {
           roundId: view.round!.id,
@@ -45,10 +51,11 @@ function Ballot({
       );
       setSaved(selected);
       dialog?.close();
-      refresh();
+      await refresh();
     } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
       setError(e instanceof Error ? e.message : "No fue posible guardar.");
-      refresh();
+      await refresh();
     } finally {
       pending.current = false;
       setBusy(false);
@@ -87,7 +94,7 @@ function Ballot({
             key={n}
             aria-pressed={selected === n}
             onClick={() => setSelected(n)}
-            disabled={busy || !ready}
+            disabled={busy || !ready || !connected}
           >
             {n}
           </button>
@@ -100,7 +107,7 @@ function Ballot({
           onChange={(e) => setComment(e.target.value)}
           maxLength={2000}
           rows={3}
-          disabled={busy || !ready}
+          disabled={busy || !ready || !connected}
         />
       </label>
       {selected !== null && ready && (
@@ -120,7 +127,7 @@ function Ballot({
           <p>El punteo y el comentario quedarán definitivos.</p>
           <button
             type="button"
-            disabled={busy || !ready}
+            disabled={busy || !ready || !connected}
             onClick={(e) => void vote(e.currentTarget)}
           >
             {busy ? "Guardando…" : "Confirmar voto"}
@@ -136,10 +143,12 @@ function JudgeWorkspace({
   view,
   assignmentId,
   refresh,
+  connected,
 }: {
   view: JudgingView;
   assignmentId: string;
-  refresh: () => void;
+  refresh: () => Promise<JudgingView | null>;
+  connected: boolean;
 }) {
   const [ready, setReady] = useState(false);
   return (
@@ -151,7 +160,12 @@ function JudgeWorkspace({
         zoomControls={false}
         onReadyChange={setReady}
       />
-      <Ballot view={view} refresh={refresh} ready={ready} />
+      <Ballot
+        view={view}
+        refresh={refresh}
+        ready={ready}
+        connected={connected}
+      />
     </div>
   );
 }
@@ -223,6 +237,7 @@ export function JudgeConsole({
           view={view}
           assignmentId={assignmentId}
           refresh={refresh}
+          connected={!error}
         />
       ) : (
         !error && (

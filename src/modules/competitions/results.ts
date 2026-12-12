@@ -1,7 +1,17 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Connection } from "../../shared/db";
 import { events, eventDivisions } from "./schema";
 import { entries } from "./entries-schema";
+
+// Callers authorize the result detail; the media route independently checks access.
+export async function entryPreviewFiles(connection: Connection, ids: string[]) {
+  if (!ids.length) return new Map<string, string | null>();
+  const rows = await connection
+    .select({ id: entries.id, mediaId: entries.mediaId })
+    .from(entries)
+    .where(inArray(entries.id, ids));
+  return new Map(rows.map((row) => [row.id, row.mediaId]));
+}
 
 export async function leagueEventFacts(
   connection: Connection,

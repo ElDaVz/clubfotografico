@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { expect, test, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { parse } from "csv-parse/sync";
@@ -19,6 +20,7 @@ import {
   entries,
   mediaFiles,
   judgingEvents,
+  monthlyAwards,
   events,
 } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
@@ -162,7 +164,7 @@ for (const width of [375, 1280])
       ),
     ).toBeVisible();
     await page
-      .getByRole("button", { name: "Revisar historial (1)", exact: true })
+      .getByRole("button", { name: "Incorporar resultados (1)", exact: true })
       .click();
     const history = page.getByRole("dialog", {
       name: "Incorporar resultados anteriores",
@@ -214,16 +216,22 @@ for (const width of [375, 1280])
       page.getByText(/Foto del mes pendiente en 1 evento/),
     ).toBeVisible();
     await page
-      .getByRole("button", { name: "Consultar desglose", exact: true })
+      .getByRole("button", { name: "Ana de Tablas", exact: true })
       .click();
     const detail = page.getByRole("dialog", {
       name: "Desglose de puntos",
       exact: true,
     });
-    await detail.getByLabel("Socio del desglose").selectOption(ownerId);
+    await expect(detail.getByLabel("Socio del desglose")).toHaveValue(ownerId);
     await detail
       .getByText("Foto de tabla 1 · 21 puntos", { exact: true })
       .click();
+    expect(
+      await detail.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+    await detail.screenshot({
+      path: testInfo.outputPath("standings-drawer.png"),
+    });
     let form = detail.getByRole("form", {
       name: "Ajustar puntos de Foto de tabla 1",
       exact: true,
@@ -317,6 +325,86 @@ for (const width of [375, 1280])
       fullPage: true,
     });
   });
+test("admin photo detail includes the monthly bonus and keeps missing previews independent of points", async ({
+  page,
+}, testInfo) => {
+  const admin = (await authenticate(
+    "admin.tablas",
+    password,
+    "standings-monthly-ui",
+  ))!;
+  const [event] = await database()
+    .select()
+    .from(judgingEvents)
+    .where(eq(judgingEvents.eventId, eventId));
+  const winner = event.placements.find((p) => p.place === 1)!.id;
+  await database()
+    .insert(monthlyAwards)
+    .values({
+      eventId,
+      candidates: [winner],
+      focusedId: winner,
+      winnerId: winner,
+      selectedBy: admin.id,
+      selectedAt: new Date(),
+    });
+  await incorporateHistory(admin, { eventId, revision: event.revision });
+  const image = await sharp({
+    create: { width: 60, height: 90, channels: 3, background: "#53664e" },
+  })
+    .jpeg()
+    .toBuffer();
+  const previews: string[] = [];
+  await page.route("**/api/submissions/*/file", (route) => {
+    previews.push(route.request().url());
+    return previews.length === 1
+      ? route.fulfill({ status: 404, json: { error: "No disponible" } })
+      : route.fulfill({ contentType: "image/jpeg", body: image });
+  });
+  await login(page);
+  await page.goto(`/admin/tablas?seasonYear=${year}&division=C`);
+  await page
+    .getByRole("button", { name: "Ana de Tablas", exact: true })
+    .click();
+  const detail = page.getByRole("dialog", {
+    name: "Desglose de puntos",
+    exact: true,
+  });
+  await detail
+    .getByText("Foto de tabla 1 · 26 puntos", { exact: true })
+    .click();
+  const photo = detail
+    .getByRole("article")
+    .filter({ hasText: "Foto de tabla 1" });
+  await expect(
+    photo.getByLabel("Composición del total").locator("strong"),
+  ).toHaveText(["1", "20", "5", "0", "26"]);
+  const data = await page.request.get(
+    `/api/admin/tablas?seasonYear=${year}&division=C&memberId=${ownerId}`,
+  );
+  const body = await data.json();
+  expect(
+    body.photos.reduce((sum: number, p: { total: number }) => sum + p.total, 0),
+  ).toBe(59);
+  expect(
+    body.photos.every((p: { previewUrl: string }) =>
+      /^\/api\/submissions\/[a-f0-9-]+\/file$/.test(p.previewUrl),
+    ),
+  ).toBe(true);
+  await expect(detail.getByLabel(/Miniatura no disponible/)).toHaveCount(1);
+  await expect(detail.getByRole("img")).toHaveCount(3);
+  await expect(
+    detail.getByLabel("Composición del total").first(),
+  ).toContainText("59Total");
+  await detail.screenshot({
+    path: testInfo.outputPath("standings-detail.png"),
+  });
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Ana de Tablas", exact: true }),
+  ).toBeFocused();
+});
+
 test("PTS-09 anonymous visitors, judges and members cannot read private tables, history, exports or post points", async ({
   page,
   request,
@@ -434,6 +522,71 @@ async function masterStandings(count: number) {
     });
   await incorporateHistory(admin, { eventId: league.id, revision: 1 });
 }
+
+test("admin drawer ignores a late member response and keeps the selected filters", async ({
+  page,
+}) => {
+  await masterStandings(2);
+  await login(page);
+  await page.goto(`/admin/tablas?seasonYear=${year}&division=all`);
+  let captured!: () => void, release!: () => void;
+  const capturedResponse = new Promise<void>((resolve) => {
+    captured = resolve;
+  });
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    `**/api/admin/tablas?*memberId=${ownerId}`,
+    async (route) => {
+      const response = await route.fetch();
+      captured();
+      await held;
+      await route.fulfill({ response });
+    },
+  );
+  const opener = page.getByRole("button", {
+    name: "Ana de Tablas",
+    exact: true,
+  });
+  await opener.click();
+  const detail = page.getByRole("dialog", {
+    name: "Desglose de puntos",
+    exact: true,
+  });
+  try {
+    await capturedResponse;
+    const loaded = page.waitForResponse(
+      (r) =>
+        r.url().includes("/api/admin/tablas?") && !r.url().endsWith(ownerId),
+    );
+    await detail
+      .getByRole("button", { name: "Socio siguiente", exact: true })
+      .click();
+    const current = await (await loaded).json();
+    await expect(
+      detail.getByRole("heading", { name: "Master 01", exact: true }),
+    ).toBeVisible();
+    await expect(
+      detail.getByText("Foto Master · 21 puntos", { exact: true }),
+    ).toBeVisible();
+    release();
+    await expect(detail.getByLabel("Socio del desglose")).toHaveValue(
+      current.photos[0].memberId,
+    );
+    await expect(detail.getByText(/Foto de tabla/)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    await page.getByLabel("Jornada", { exact: true }).selectOption("2");
+    await expect(page).toHaveURL(/jornada=2/);
+    await page.getByRole("button", { name: "Master 01", exact: true }).click();
+    await expect(detail.getByRole("article")).toHaveCount(1);
+    await expect(detail.getByText("Jornada 2", { exact: true })).toBeVisible();
+    await expect(detail.getByText("Jornada 1", { exact: true })).toHaveCount(0);
+  } finally {
+    release();
+  }
+});
 
 for (const width of [375, 834, 1280]) {
   test(`standings open in Master and filter immediately without a document reload at ${width}px`, async ({
@@ -576,7 +729,12 @@ for (const width of [375, 834, 1280]) {
     await page.getByLabel("Categoría", { exact: true }).selectOption("bw");
     await page.getByRole("tab", { name: "Master", exact: true }).click();
     await expect(page).toHaveURL(
-      new RegExp(`seasonYear=${year}.*jornada=2.*division=Master.*category=bw`),
+      (url) =>
+        url.pathname === "/admin/tablas" &&
+        url.searchParams.get("seasonYear") === String(year) &&
+        url.searchParams.get("jornada") === "2" &&
+        url.searchParams.get("division") === "Master" &&
+        url.searchParams.get("category") === "bw",
     );
     await expect(page.getByRole("tabpanel")).toHaveAttribute(
       "aria-busy",
@@ -696,7 +854,9 @@ test("invalid standings links show recovery to the default division", async ({
 }) => {
   await login(page);
   await page.goto(`/admin/tablas?seasonYear=${year}&division=invalid`);
-  await expect(page.getByRole("alert")).toHaveText("Filtros inválidos.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Filtros inválidos.",
+  );
   await page.getByRole("link", { name: "Quitar filtros", exact: true }).click();
   await expect(
     page.getByRole("tab", { name: "Master", exact: true }),
