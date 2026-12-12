@@ -98,6 +98,7 @@ export function JudgingPhoto({
   assignmentId,
   zoomControls = true,
   thumbnail = false,
+  onReadyChange,
 }: {
   eventId: string;
   photo: { id: string; label?: string; title?: string; code?: string } | null;
@@ -106,12 +107,14 @@ export function JudgingPhoto({
   assignmentId?: string;
   zoomControls?: boolean;
   thumbnail?: boolean;
+  onReadyChange?: (ready: boolean) => void;
 }) {
   const [image, setImage] = useState({ key: "", url: "", error: "" });
   const [zoom, setZoom] = useState(false);
   const entryId = photo?.id;
-  const imageKey = `${entryId}-${thumbnail}-${code ?? assignmentId ?? "admin"}`;
+  const imageKey = `${eventId}-${entryId}-${thumbnail}-${code ?? assignmentId ?? "admin"}`;
   useEffect(() => {
+    onReadyChange?.(false);
     if (!entryId) return;
     const controller = new AbortController();
     let object = "";
@@ -162,7 +165,15 @@ export function JudgingPhoto({
       controller.abort();
       if (object) URL.revokeObjectURL(object);
     };
-  }, [eventId, entryId, code, assignmentId, thumbnail, imageKey]);
+  }, [
+    eventId,
+    entryId,
+    code,
+    assignmentId,
+    thumbnail,
+    imageKey,
+    onReadyChange,
+  ]);
   const current = image.key === imageKey ? image : null;
   return (
     <section className={thumbnail ? styles.thumbnail : styles.photoBlock}>
@@ -170,7 +181,22 @@ export function JudgingPhoto({
         {current?.url ? (
           // Private authenticated blob: bypass public image optimization.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={current.url} alt={photo?.title ?? "Fotografía anónima"} />
+          <img
+            src={current.url}
+            alt={photo?.title ?? "Fotografía anónima"}
+            onLoad={(event) => {
+              if (event.currentTarget.naturalWidth > 0) onReadyChange?.(true);
+            }}
+            onError={() => {
+              onReadyChange?.(false);
+              setImage({
+                key: imageKey,
+                url: "",
+                error:
+                  "No fue posible mostrar esta fotografía. Recarga para intentar de nuevo.",
+              });
+            }}
+          />
         ) : (
           <p role="status">{current?.error || "Cargando fotografía…"}</p>
         )}

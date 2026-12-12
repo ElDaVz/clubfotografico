@@ -30,6 +30,7 @@ import {
   manageJudge,
   prepareJudging,
   readJudging,
+  type JudgingView,
 } from "../../src/modules/judging/service";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 import { readTable } from "../../src/modules/standings/service";
@@ -223,6 +224,275 @@ async function setupEvent(monthly = false, candidateCount = 4) {
   }
   return { eventId: e.id, panel };
 }
+
+async function readyJudge(page: Page, baseURL: string) {
+  const { eventId, panel } = await setupEvent();
+  const assignmentIds: string[] = [];
+  for (const judge of panel) {
+    const response = await page.request.post("/api/judging/login", {
+      data: judge,
+      headers: { Origin: new URL(baseURL).origin },
+    });
+    expect(response.status()).toBe(200);
+    assignmentIds.push((await response.json()).assignmentId);
+  }
+  await action(eventId, "start");
+  await action(eventId, "division", { division: "C" });
+  const response = await page.request.get(`/api/judging/${eventId}`, {
+    headers: { "x-judge-assignment": assignmentIds[0] },
+  });
+  expect(response.status()).toBe(200);
+  return {
+    eventId,
+    assignmentId: assignmentIds[0],
+    view: (await response.json()) as JudgingView,
+  };
+}
+
+function gate() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
+test("judge image readiness blocks voting while the current image is downloading", async ({
+  page,
+  baseURL,
+}) => {
+  const { eventId, assignmentId, view } = await readyJudge(page, baseURL!);
+  let image = gate();
+  const requested = gate();
+  let votes = 0;
+  let reads = 0;
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      new URL(request.url()).pathname === `/api/judging/${eventId}/vote`
+    )
+      votes++;
+  });
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname === `/api/judging/${eventId}`) reads++;
+  });
+  await page.route(
+    `**/api/judging/${eventId}/photo/${view.photo!.id}`,
+    async (route) => {
+      requested.release();
+      await image.promise;
+      await route.continue();
+    },
+  );
+  try {
+    await page.goto(`/juez/${assignmentId}`);
+    await requested.promise;
+    const scores = page.getByRole("group", { name: "Punteo", exact: true });
+    await expect(scores.getByRole("button")).toHaveCount(5);
+    for (const button of await scores.getByRole("button").all())
+      await expect(button).toBeDisabled();
+    await expect(
+      page.getByLabel("Comentario", { exact: false }),
+    ).toBeDisabled();
+    expect(votes).toBe(0);
+    image.release();
+    await expect(
+      scores.getByRole("button", { name: "4", exact: true }),
+    ).toBeEnabled();
+    await scores.getByRole("button", { name: "4", exact: true }).click();
+    const comment = page.getByLabel("Comentario", { exact: false });
+    await comment.fill("Comentario conservado durante la actualización");
+    const previousReads = reads;
+    await expect.poll(() => reads).toBeGreaterThan(previousReads);
+    await expect(
+      scores.getByRole("button", { name: "4", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(comment).toHaveValue(
+      "Comentario conservado durante la actualización",
+    );
+    await page
+      .getByRole("button", { name: "Revisar voto", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Confirmar voto", exact: true })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Voto confirmado", exact: true }),
+    ).toBeVisible();
+    expect(votes).toBe(1);
+    // A recorded vote remains acknowledged even if a reload's image is pending.
+    image = gate();
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "Voto confirmado", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: "Punteo", exact: true }),
+    ).toHaveCount(0);
+    expect(votes).toBe(1);
+    image.release();
+    await expect(
+      page.getByRole("img", { name: "Fotografía anónima", exact: true }),
+    ).toBeVisible();
+  } finally {
+    image.release();
+  }
+});
+
+for (const failure of ["unavailable", "missing", "invalid"] as const) {
+  test(`judge image readiness blocks a ${failure} image and recovers`, async ({
+    page,
+    baseURL,
+  }) => {
+    const { eventId, assignmentId, view } = await readyJudge(page, baseURL!);
+    const retry = gate();
+    let attempts = 0;
+    let votes = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === `/api/judging/${eventId}/vote`
+      )
+        votes++;
+    });
+    await page.route(
+      `**/api/judging/${eventId}/photo/${view.photo!.id}`,
+      async (route) => {
+        attempts++;
+        if (attempts === 1) {
+          await route.fulfill({
+            status:
+              failure === "unavailable"
+                ? 503
+                : failure === "missing"
+                  ? 404
+                  : 200,
+            contentType:
+              failure === "invalid" ? "image/jpeg" : "application/json",
+            body:
+              failure === "invalid"
+                ? "invalid JPEG bytes"
+                : JSON.stringify({ error: "Fallo de imagen de prueba" }),
+          });
+        } else {
+          await retry.promise;
+          await route.continue();
+        }
+      },
+    );
+    try {
+      await page.goto(`/juez/${assignmentId}`);
+      const message =
+        failure === "invalid"
+          ? "No fue posible mostrar esta fotografía. Recarga para intentar de nuevo."
+          : failure === "missing"
+            ? "El archivo de la fotografía no está disponible. Avisa al administrador."
+            : "No fue posible cargar la fotografía. Comprueba el almacenamiento.";
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      const scores = page.getByRole("group", { name: "Punteo", exact: true });
+      await expect(scores.getByRole("button")).toHaveCount(5);
+      for (const button of await scores.getByRole("button").all())
+        await expect(button).toBeDisabled();
+      await expect(
+        page.getByLabel("Comentario", { exact: false }),
+      ).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Revisar voto", exact: true }),
+      ).toHaveCount(0);
+      expect(votes).toBe(0);
+      retry.release();
+      if (failure !== "unavailable") await page.reload();
+      await expect(
+        scores.getByRole("button", { name: "4", exact: true }),
+      ).toBeEnabled();
+      await expect(
+        page.getByRole("img", { name: "Fotografía anónima", exact: true }),
+      ).toBeVisible();
+      expect(attempts).toBe(2);
+      expect(votes).toBe(0);
+    } finally {
+      retry.release();
+    }
+  });
+}
+
+test("judge image readiness resets for another photo and a new round, ignoring the old download", async ({
+  page,
+  baseURL,
+}) => {
+  const { eventId, assignmentId, view } = await readyJudge(page, baseURL!);
+  let current = view;
+  const snapshot = (
+    await readJudging(eventId, { kind: "admin", claims: admin })
+  ).admin!.snapshot;
+  const next = snapshot.find(
+    (p) => p.division === "C" && p.id !== view.photo!.id,
+  )!;
+  const downloads = [gate(), gate(), gate()];
+  const requested = [gate(), gate(), gate()];
+  const completed = [gate(), gate(), gate()];
+  let attempts = 0;
+  const bytes = await sharp({
+    create: { width: 600, height: 400, channels: 3, background: "#405c45" },
+  })
+    .jpeg()
+    .toBuffer();
+  await page.route(`**/api/judging/${eventId}`, (route) =>
+    route.fulfill({ json: current }),
+  );
+  await page.route(`**/api/judging/${eventId}/photo/*`, async (route) => {
+    const index = attempts++;
+    requested[index].release();
+    await downloads[index].promise;
+    await route.fulfill({ contentType: "image/jpeg", body: bytes });
+    completed[index].release();
+  });
+  try {
+    await page.goto(`/juez/${assignmentId}`);
+    await requested[0].promise;
+    current = {
+      ...current,
+      revision: current.revision + 1,
+      photo: { id: next.id },
+      round: { ...current.round!, index: 2 },
+    };
+    await requested[1].promise;
+    const four = page
+      .getByRole("group", { name: "Punteo", exact: true })
+      .getByRole("button", { name: "4", exact: true });
+    await expect(four).toBeDisabled();
+    downloads[0].release();
+    await completed[0].promise;
+    await expect(four).toBeDisabled();
+    downloads[1].release();
+    await expect(four).toBeEnabled();
+    await four.click();
+    await page
+      .getByLabel("Comentario", { exact: false })
+      .fill("Borrador de la ronda anterior");
+    current = {
+      ...current,
+      revision: current.revision + 1,
+      round: {
+        ...current.round!,
+        id: "00000000-0000-4000-8000-000000000999",
+        number: 2,
+        index: 1,
+      },
+    };
+    await requested[2].promise;
+    await expect(four).toBeDisabled();
+    await expect(four).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByLabel("Comentario", { exact: false })).toHaveValue(
+      "",
+    );
+    downloads[2].release();
+    await expect(four).toBeEnabled();
+    expect(attempts).toBe(3);
+  } finally {
+    for (const download of downloads) download.release();
+  }
+});
 
 for (const candidateCount of [1, 2, 3, 4]) {
   test(`Foto del mes opens ${candidateCount} candidates, supports carousel/inspection and confirms the judges' choice without a ballot`, async ({

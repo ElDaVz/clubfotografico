@@ -11,7 +11,15 @@ import {
 import type { JudgingView } from "../modules/judging/service";
 import styles from "./judging.module.css";
 import { MonthlySelection } from "./monthly-selection";
-function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
+function Ballot({
+  view,
+  refresh,
+  ready,
+}: {
+  view: JudgingView;
+  refresh: () => void;
+  ready: boolean;
+}) {
   const [selected, setSelected] = useState<number | null>(null),
     [comment, setComment] = useState(""),
     [busy, setBusy] = useState(false),
@@ -19,7 +27,7 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
     [saved, setSaved] = useState<number | null>(null);
   const pending = useRef(false);
   async function vote(button: HTMLButtonElement) {
-    if (pending.current) return;
+    if (pending.current || !ready) return;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -79,7 +87,7 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
             key={n}
             aria-pressed={selected === n}
             onClick={() => setSelected(n)}
-            disabled={busy}
+            disabled={busy || !ready}
           >
             {n}
           </button>
@@ -92,10 +100,10 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
           onChange={(e) => setComment(e.target.value)}
           maxLength={2000}
           rows={3}
-          disabled={busy}
+          disabled={busy || !ready}
         />
       </label>
-      {selected !== null && (
+      {selected !== null && ready && (
         <EventDialog
           id="confirm-vote"
           title={`¿Confirmar voto de ${selected} ${selected === 1 ? "punto" : "puntos"}?`}
@@ -112,7 +120,7 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
           <p>El punteo y el comentario quedarán definitivos.</p>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !ready}
             onClick={(e) => void vote(e.currentTarget)}
           >
             {busy ? "Guardando…" : "Confirmar voto"}
@@ -123,6 +131,31 @@ function Ballot({ view, refresh }: { view: JudgingView; refresh: () => void }) {
     </section>
   );
 }
+
+function JudgeWorkspace({
+  view,
+  assignmentId,
+  refresh,
+}: {
+  view: JudgingView;
+  assignmentId: string;
+  refresh: () => void;
+}) {
+  const [ready, setReady] = useState(false);
+  return (
+    <div className={styles.judgeWorkspace}>
+      <JudgingPhoto
+        eventId={view.eventId}
+        photo={view.photo}
+        assignmentId={assignmentId}
+        zoomControls={false}
+        onReadyChange={setReady}
+      />
+      <Ballot view={view} refresh={refresh} ready={ready} />
+    </div>
+  );
+}
+
 export function JudgeConsole({
   eventId,
   assignmentId,
@@ -185,20 +218,12 @@ export function JudgeConsole({
           assignmentId={assignmentId}
         />
       ) : view?.photo ? (
-        <div className={styles.judgeWorkspace}>
-          <JudgingPhoto
-            key={`photo-${view.round?.id}-${view.photo.id}`}
-            eventId={eventId}
-            photo={view.photo}
-            assignmentId={assignmentId}
-            zoomControls={false}
-          />
-          <Ballot
-            key={`ballot-${view.round?.id}-${view.photo.id}`}
-            view={view}
-            refresh={refresh}
-          />
-        </div>
+        <JudgeWorkspace
+          key={`${eventId}-${assignmentId}-${view.round?.id}-${view.photo.id}`}
+          view={view}
+          assignmentId={assignmentId}
+          refresh={refresh}
+        />
       ) : (
         !error && (
           <section className={styles.waitScene} role="status">
