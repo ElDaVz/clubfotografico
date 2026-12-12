@@ -66,7 +66,7 @@ Status: guided division judging and the separate Foto del mes deliberation imple
 - Photographer-identifying content embedded in image pixels is not automatically removed.
 - Annual gala judging procedures remain separate. Monthly deliberation is defined in [AWD-06](awards.md), not the division scoring rules.
 
-- **JDG-28:** Finishing all divisions leaves the existing panel/projection available for Foto del mes under [AWD-06](awards.md). Final event completion requires the deliberated winner when all four division winners exist, then atomically records participation/placement points and the monthly bonus under [PTS-08](standings.md) and revokes access. Failure leaves judging unfinalized and retryable; it never publishes results. Unofficial events finalize without league posting or official monthly selection.
+- **JDG-28:** Finishing all divisions leaves the existing panel/projection available for Foto del mes under [AWD-06](awards.md). Final event completion requires the explicitly confirmed monthly winner whenever any photos participated, using the one to four valid division winners; empty divisions do not block monthly deliberation. Events with no participating photos finish without a monthly award. Finalization atomically records participation/placement points and the monthly bonus under [PTS-08](standings.md) and revokes access. Failure leaves judging unfinalized and retryable; it never publishes results. Unofficial events finalize without league posting or official monthly selection.
 
 ## Client synchronization after administrative changes
 

@@ -3,7 +3,11 @@ import type { Connection, Transaction } from "../../shared/db";
 import { AppError, uuid } from "../../shared/errors";
 import { recordAudit } from "../../shared/audit";
 import { monthlyAwards } from "./schema";
-import { monthlyCandidates, type MonthlySource } from "./rules";
+import {
+  MONTHLY_RULE_VERSION,
+  monthlyCandidates,
+  type MonthlySource,
+} from "./rules";
 
 export async function readMonthlyAward(
   connection: Connection,
@@ -24,18 +28,21 @@ export async function startMonthlyAward(
   actorId: string,
 ) {
   const candidates = monthlyCandidates(source);
-  if (candidates.length !== 4)
+  if (!candidates.length)
     throw new AppError(
-      "Se necesitan los cuatro primeros puestos de las divisiones.",
+      "Finaliza todas las divisiones y revisa sus primeros puestos. Se necesita al menos una candidata válida.",
       409,
     );
   if (await readMonthlyAward(tx, eventId))
     throw new AppError("Foto del mes ya comenzó.", 409);
-  await tx
-    .insert(monthlyAwards)
-    .values({ eventId, candidates, focusedId: candidates[0] });
+  await tx.insert(monthlyAwards).values({
+    eventId,
+    candidates,
+    focusedId: candidates[0],
+    ruleVersion: MONTHLY_RULE_VERSION,
+  });
   await recordAudit(tx, actorId, "awards.monthly_started", eventId, {
-    ruleVersion: "deliberation-v1",
+    ruleVersion: MONTHLY_RULE_VERSION,
   });
 }
 

@@ -464,8 +464,11 @@ export function JudgingAdmin({
                       </div>
                       {official && !admin.monthlyEligible && (
                         <p className={styles.compact}>
-                          Foto del mes se habilita cuando las cuatro divisiones
-                          tienen su primer puesto.
+                          {admin.completed.length < 4
+                            ? "Finaliza todas las divisiones para abrir Foto del mes."
+                            : admin.snapshot.length === 0
+                              ? "No hay fotografías participantes. El evento finalizará sin Foto del mes."
+                              : "Revisa los primeros puestos de las divisiones con fotografías para abrir Foto del mes."}
                         </p>
                       )}
                     </section>
@@ -639,7 +642,7 @@ export function JudgingAdmin({
                 {view.state === "active" &&
                   admin.completed.length === 4 &&
                   (!official ||
-                    !admin.monthlyEligible ||
+                    admin.snapshot.length === 0 ||
                     view.monthly?.winnerId) && (
                     <EventDialog
                       id="finish-event"
@@ -655,7 +658,7 @@ export function JudgingAdmin({
                         {official
                           ? view.monthly?.winnerId
                             ? "Se registrarán los puntos de participación, puestos y los cinco puntos de Foto del mes en la tabla privada."
-                            : "Se registrarán los puntos de participación y puestos. Foto del mes seguirá pendiente: faltan ganadoras de división."
+                            : "No hay fotografías participantes. Se finalizará sin Foto del mes ni puntos de liga."
                           : "Este encuentro es independiente y no sumará puntos de liga."}
                       </p>
                       <button

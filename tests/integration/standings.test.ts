@@ -11,6 +11,7 @@ import {
   entries,
   mediaFiles,
   judgingEvents,
+  monthlyAwards,
   leaguePostings,
   pointMovements,
   audit,
@@ -206,6 +207,15 @@ it("PTS-08 makes automatic finalization atomic, retryable and concurrency-safe, 
     photos: [{ memberId: owner, slot: 1, place: 1 }],
     active: true,
   });
+  // This persistence test begins after explicit monthly confirmation.
+  await database().insert(monthlyAwards).values({
+    eventId: event.eventId,
+    candidates: event.ids,
+    focusedId: event.ids[0],
+    winnerId: event.ids[0],
+    selectedBy: admin.id,
+    selectedAt: new Date(),
+  });
   await database().execute(
     sql`ALTER TABLE point_movements ADD CONSTRAINT test_points_failure CHECK(false)`,
   );
@@ -230,7 +240,7 @@ it("PTS-08 makes automatic finalization atomic, retryable and concurrency-safe, 
   expect(
     attempts.filter((result) => result.status === "fulfilled"),
   ).toHaveLength(1);
-  expect((await readTable(admin, { year: 2026 })).rankings[0].total).toBe(21);
+  expect((await readTable(admin, { year: 2026 })).rankings[0].total).toBe(26);
 });
 it("PTS-07 permits unofficial and empty events to finish without phantom participants or league awards", async () => {
   const unofficial = await source({
