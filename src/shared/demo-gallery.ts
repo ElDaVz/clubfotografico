@@ -12,6 +12,7 @@ export function demoGallery(): GalleryPhotoData[] {
   if (!demoGalleryEnabled()) return [];
   return photos.map(({ aperture, shutter, iso, ...photo }) => ({
     ...photo,
+    demonstration: true,
     src: `/api/demo/gallery/${photo.id}`,
     settings: { aperture, shutter, iso },
   }));

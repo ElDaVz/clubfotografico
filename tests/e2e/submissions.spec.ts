@@ -190,6 +190,31 @@ for (const width of [375, 1280])
             image.naturalWidth === 80 && image.naturalHeight === 120,
         ),
     ).toBe(true);
+    await slot
+      .getByRole("button", { name: "Ampliar Mi retrato", exact: true })
+      .click();
+    const inspection = page.getByRole("dialog", {
+      name: "Mi retrato",
+      exact: true,
+    });
+    await expect(inspection).toBeVisible();
+    await expect(
+      inspection
+        .getByRole("group", { name: "Fotografía ampliada" })
+        .getByRole("img"),
+    ).toBeVisible();
+    await expect(
+      inspection.getByText("Blanco y negro", { exact: true }),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(inspection).not.toBeVisible();
+    await expect(gallery).toBeVisible();
+    await expect(
+      slot.getByRole("button", { name: "Ampliar Mi retrato", exact: true }),
+    ).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe(
+      "hidden",
+    );
     const [entry] = await listSubmissions(member, eventId);
     const anonymous = await request.get(
       `/api/submissions/${entry.mediaId}/file`,

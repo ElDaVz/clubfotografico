@@ -1,4 +1,5 @@
 "use client";
+import { PhotoInspection } from "./photo-inspection";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TableView } from "../modules/standings/service";
@@ -493,6 +494,19 @@ function MemberLedger({
                         </small>
                       </span>
                     </summary>
+                    {photo.previewUrl && (
+                      <PhotoInspection
+                        photo={{
+                          id: photo.id,
+                          src: photo.previewUrl,
+                          title: photo.title,
+                          division: photo.division,
+                          category: photo.category,
+                          place: photo.place,
+                          context: photo.eventTitle ?? undefined,
+                        }}
+                      />
+                    )}
                     <PointComposition value={photo} />
                     <details className={styles.movements}>
                       <summary>Registro de movimientos</summary>

@@ -11,6 +11,7 @@ const links = [
   ["Foto del mes", "/home#foto-del-mes"],
   ["Ganadores del mes", "/home#ganadores-del-mes"],
   ["Galería del mes", "/home#galeria"],
+  ["Fotos del año", "/fotos-del-ano"],
   ["Sobre nosotros", "/home#sobre-nosotros"],
   ["Contacto", "/home#contacto"],
   ["Ingresar", "/ingresar"],

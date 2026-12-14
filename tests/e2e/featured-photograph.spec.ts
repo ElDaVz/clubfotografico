@@ -1,5 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { prepareTestDatabase, resetTestDatabase } from "../database";
+import { closeDatabase } from "../../src/shared/db";
+
+test.beforeAll(async () => {
+  await prepareTestDatabase();
+  await resetTestDatabase();
+});
+test.afterAll(closeDatabase);
 
 async function waitForImage(photo: Locator, width: number) {
   await expect
@@ -149,6 +157,7 @@ for (const width of [375, 1280]) {
     { name: "horizontal", width: 900, height: 600 },
     { name: "vertical", width: 600, height: 900 },
     { name: "square", width: 600, height: 600 },
+    { name: "panoramic", width: 1800, height: 150 },
   ]) {
     test(`the complete ${shape.name} photograph stays centered with its decorative focus at ${width}px`, async ({
       page,
@@ -188,6 +197,16 @@ for (const width of [375, 1280]) {
       const bounds = (await photo.boundingBox())!;
       const frameBounds = (await frame.boundingBox())!;
       const focusBounds = (await focus.boundingBox())!;
+      const rootFontSize = await page.evaluate(() =>
+        parseFloat(getComputedStyle(document.documentElement).fontSize),
+      );
+      expect(focusBounds.width).toBeCloseTo(
+        Math.min(
+          Math.min(bounds.width, bounds.height) * 0.14,
+          rootFontSize * 5.5,
+        ),
+        0,
+      );
       expect(bounds.width / bounds.height).toBeCloseTo(
         shape.width / shape.height,
         2,

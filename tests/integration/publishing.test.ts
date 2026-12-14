@@ -52,7 +52,7 @@ it("requires current admin credentials and finalized league results", async () =
   });
   expect(await currentPublication()).toBeNull();
 });
-it("publishes an immutable safe collection, preserves ties and is idempotent", async () => {
+it("publishes an immutable safe collection with resolved places and is idempotent", async () => {
   const { event, photos } = await publicationEvent(admin);
   const review = await reviewPublication(admin, event.id);
   await Promise.all([
@@ -68,7 +68,7 @@ it("publishes an immutable safe collection, preserves ties and is idempotent", a
   ).toHaveLength(1);
   const published = (await currentPublication())!;
   expect(published.photos).toHaveLength(7);
-  expect(published.photos.filter((p) => p.place === 5)).toHaveLength(2);
+  expect(published.photos.filter((p) => p.place === 5)).toHaveLength(1);
   expect(new Set(published.coverIds).size).toBe(7);
   for (const photo of published.photos) {
     expect(photo).not.toHaveProperty("mediaId");

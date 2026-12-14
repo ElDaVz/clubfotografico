@@ -73,15 +73,18 @@ for (const width of [375, 1280])
       .click();
     const dialog = publicPage.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("1.º lugar");
-    await expect(dialog.getByRole("button", { name: /^Ver Obra/ })).toHaveCount(
-      6,
-    );
-    await dialog
-      .getByRole("button", { name: "Ver Obra 1-5", exact: true })
-      .click();
+    await expect(dialog.getByRole("heading")).toHaveText("Obra 1-4");
     await expect(dialog).toContainText("5.º lugar");
-    await expect(dialog).toContainText("Autor 1-5");
+    await expect(
+      dialog.getByRole("button", { name: /^Ver [1-5]\.º lugar$/ }),
+    ).toHaveCount(5);
+    await expect(
+      dialog.getByRole("button", { name: "Reanudar podio" }),
+    ).toBeVisible();
+    await dialog
+      .getByRole("button", { name: "Ver 1.º lugar", exact: true })
+      .click();
+    await expect(dialog).toContainText("Autor 1-0");
     await expect(dialog.getByText(/simulados|pendiente/)).toHaveCount(0);
     await expect(dialog.locator("img").first()).toBeVisible();
     await publicPage.screenshot({ path: testInfo.outputPath("podio.png") });

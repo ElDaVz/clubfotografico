@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useRef, useState } from "react";
 import { GalleryPhoto, type GalleryPhotoData } from "./gallery-photo";
 import { PhotoViewer, type PhotoViewerHandle } from "./photo-viewer";
 import styles from "./gallery-collection.module.css";
@@ -35,8 +35,26 @@ export function GalleryCollection({
       {compact ? (
         <div className={styles.collection}>
           {photos.map((photo) => (
-            <figure key={photo.id} className={styles.photo}>
-              <GalleryPhoto photo={photo} />
+            <figure
+              key={photo.id}
+              className={styles.photo}
+              data-photo-id={photo.id}
+            >
+              <button
+                type="button"
+                className={styles.thumbnail}
+                aria-label={`Abrir ${photo.title}`}
+                aria-haspopup="dialog"
+                onClick={(event) =>
+                  viewer.current?.open(
+                    photos,
+                    photos.indexOf(photo),
+                    event.currentTarget,
+                  )
+                }
+              >
+                <GalleryPhoto photo={photo} />
+              </button>
             </figure>
           ))}
         </div>
@@ -82,17 +100,12 @@ export function GalleryCollection({
           </div>
           <div id={collectionId}>
             {visible.length ? (
-              <div className={styles.rows}>
+              <div className={styles.collection}>
                 {visible.map((photo, index) => (
                   <figure
                     key={photo.id}
                     className={styles.photo}
                     data-photo-id={photo.id}
-                    style={
-                      {
-                        "--photo-ratio": photo.width / photo.height,
-                      } as CSSProperties
-                    }
                   >
                     <button
                       type="button"
@@ -121,9 +134,9 @@ export function GalleryCollection({
               </div>
             )}
           </div>
-          <PhotoViewer ref={viewer} />
         </>
       )}
+      <PhotoViewer ref={viewer} />
     </div>
   );
 }

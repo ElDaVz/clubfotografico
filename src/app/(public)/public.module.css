@@ -186,3 +186,9 @@
 .menu[open] .menuCross {
   display: block;
 }
+
+@media (min-width: 65.001rem) and (max-width: 80rem) {
+  .navigation {
+    gap: 0.25rem 0.65rem;
+  }
+}

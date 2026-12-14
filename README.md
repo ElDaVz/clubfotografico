@@ -196,3 +196,19 @@ Aplica las migraciones con `npm run db:migrate` antes de iniciar esta versión. 
 Para revisar: abre `/home` y `/galeria` en una ventana privada, entra al podio de una división y comprueba fotografías, autores y puestos. Una publicación reemplazada deja de servir sus imágenes públicas, pero conserva el historial privado. Si la revisión cambió o falta una imagen, corrige la causa y vuelve a revisar: la publicación anterior permanece. La descarga ZIP se entrega aparte. Consulta las [reglas de publicación](specs/publishing.md#monthly-results-publication).
 
 Verificación focalizada (solo en una base `_test` y un bucket `-test`): `npm run test:integration -- tests/integration/publishing.test.ts` y `npm run test:e2e -- tests/e2e/publishing.spec.ts`. El navegador requiere un build actualizado y sus variables aisladas; sigue el [procedimiento de entrega](specs/delivery.md). Las pruebas existentes de sitio/galería cubren el estado anterior a la primera publicación.
+
+## Fotos del año
+
+Abre `/fotos-del-ano` desde la navegación pública. Color y Blanco y negro muestran una línea de tiempo por temporada; Master Shot tiene una presentación oscura y un estado vacío propio. El selector mantiene la categoría en la URL y funciona sin JavaScript. Esta entrega es de UI: selección y publicación de ganadoras anuales siguen pendientes. Consulta las [reglas del archivo anual](specs/awards.md#public-annual-archive-presentation).
+
+En `npm run dev` y `npm run demo`, la colección está identificada como demostración. El enlace **Mostrar Master Shot con fotografías de ejemplo** permite revisar la presentación poblada; otra pulsación vuelve al estado vacío. Producción no muestra esas fotografías ni habilita ejemplos por parámetros de URL. Para revisión manual, cambia categoría, abre y cierra una fotografía, navega atrás/adelante y repite en móvil. Las ganadoras reales se conectarán mediante una publicación anual posterior.
+
+Pruebas focalizadas, para ejecutar con la configuración aislada descrita en [verificación](#isolated-verification): `npm run test:e2e -- tests/e2e/annual-gallery.spec.ts` comprueba los estados de producción y `npm run test:preview -- tests/preview/annual-gallery.spec.ts` comprueba los ejemplos y la exhibición. El build de producción debe estar actualizado; las pruebas de preview requieren una base `_test` explícita. La validación visual y automatizada de esta entrega queda a cargo del usuario, según lo acordado.
+
+## Visor de fotografías
+
+Pulsa una fotografía del preview de `/home`, de `/galeria`, de Foto del mes o del archivo anual para inspeccionarla. El visor usa la selección de esa vista. Puedes ampliar/restablecer con el botón o doble toque/clic; arrastrar una imagen ampliada mueve su encuadre. A tamaño normal, deslizar horizontalmente cambia de foto y deslizar hacia abajo cierra. En móvil, **Mostrar detalles** despliega la ficha. Escape y Cerrar devuelven el foco al punto de entrada.
+
+Las fotos aceptadas en cargas y los banners también pueden inspeccionarse; en las tablas, abre el desglose de una foto y usa **Ver fotografía**. El visor privado conserva los permisos y no muestra campos que esa vista no proporciona. Cerrar una inspección dentro de un formulario conserva el formulario abierto. Juzgamiento/proyección mantienen su experiencia propia. Consulta las [reglas del visor](specs/publishing.md#local-gallery-review).
+
+La verificación focalizada usa `tests/preview/photo-viewer.spec.ts` junto con los recorridos afectados de filtros/presentación y las inspecciones privadas de `tests/e2e/submissions.spec.ts` y `tests/e2e/member-standings.spec.ts`. Ejecuta únicamente con la [configuración aislada](#isolated-verification); no reutilices la base de desarrollo para preparar pruebas. Las pruebas de navegador y la revisión visual quedan a cargo del usuario según lo acordado.

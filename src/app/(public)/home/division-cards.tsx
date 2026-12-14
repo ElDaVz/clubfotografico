@@ -55,16 +55,21 @@ export function DivisionCards({
         tabIndex={0}
       >
         {(["Master", "A", "B", "C"] as const).map((division) => {
-          const podium = photos
-            .filter(
-              (photo) =>
-                photo.division === division &&
-                (photo.author ? photo.place != null && photo.place <= 5 : true),
-            )
-            .sort((a, b) => (a.place ?? 1) - (b.place ?? 1));
-          const first = podium.find(
-            (photo) => !photo.author || photo.place === 1,
+          const divisionPhotos = photos.filter(
+            (photo) => photo.division === division,
           );
+          const demo =
+            divisionPhotos.length > 0 &&
+            divisionPhotos.every((photo) => photo.demonstration);
+          const podium = demo
+            ? divisionPhotos
+                .slice(0, 5)
+                .map((photo, index) => ({ ...photo, place: index + 1 }))
+            : divisionPhotos.filter(
+                (photo) =>
+                  photo.place != null && photo.place >= 1 && photo.place <= 5,
+              );
+          const first = podium.find((photo) => photo.place === 1);
           return (
             <article
               className={styles.division}
@@ -75,15 +80,13 @@ export function DivisionCards({
                 <button
                   type="button"
                   className={styles.winnerButton}
-                  aria-label={`${first.author ? "Ver podio" : "Ver fotografía"} de División ${division}`}
+                  aria-label={`${podium.length ? "Ver podio" : "Ver fotografía"} de División ${division}`}
                   aria-haspopup="dialog"
-                  onClick={(event) =>
-                    viewer.current?.open(
-                      first.author ? podium : [first],
-                      0,
-                      event.currentTarget,
-                    )
-                  }
+                  onClick={(event) => {
+                    if (podium.length)
+                      viewer.current?.openPodium(podium, event.currentTarget);
+                    else viewer.current?.open([first], 0, event.currentTarget);
+                  }}
                 >
                   <div className={styles.winnerImage}>
                     <GalleryPhoto photo={first} />
@@ -93,7 +96,7 @@ export function DivisionCards({
                     <h3 className={styles.winnerTitle}>{first.title}</h3>
                     <p className={styles.winnerRank}>1.º lugar</p>
                     <span className={styles.winnerAction}>
-                      {first.author ? "Ver podio" : "Ver fotografía"}
+                      {podium.length ? "Ver podio" : "Ver fotografía"}
                     </span>
                   </div>
                 </button>

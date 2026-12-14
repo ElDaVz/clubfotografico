@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { EventView } from "../modules/competitions/service";
 import { divisions, localStart } from "../modules/competitions/rules";
+import { PhotoInspection } from "./photo-inspection";
 import { post } from "./api";
 import styles from "./events.module.css";
 
@@ -216,14 +217,26 @@ export function EventForm({
           />
         </label>
         {(preview || event?.bannerId) && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            className={styles.banner}
-            src={
-              preview || `/api/events/${event?.id}/banner?r=${event?.revision}`
-            }
-            alt="Vista previa del banner del evento"
-          />
+          <PhotoInspection
+            photo={{
+              id: event?.bannerId ?? "local-banner",
+              src:
+                preview ||
+                `/api/events/${event?.id}/banner?r=${event?.revision}`,
+              title: "Vista previa del banner del evento",
+              context: preview ? "Archivo seleccionado" : "Banner del evento",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className={styles.banner}
+              src={
+                preview ||
+                `/api/events/${event?.id}/banner?r=${event?.revision}`
+              }
+              alt="Vista previa del banner del evento"
+            />
+          </PhotoInspection>
         )}
         {event?.pendingBannerId && (
           <p role="status">

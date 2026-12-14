@@ -7,20 +7,6 @@
   color: var(--muted);
   font-size: 1.1875rem;
 }
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 0.8125rem 1.5rem;
-  border-radius: 0.5rem;
-  background: var(--accent-ink);
-  color: var(--bg);
-  text-decoration: none;
-  font-size: 0.9375rem;
-}
-.link:hover {
-  background: var(--text);
-}
 @media (max-width: 900px) {
   .copy {
     font-size: 1rem;

@@ -9,9 +9,6 @@ export function HeroIntroduction() {
         Club fotográfico Quetzaltenango sin fines de lucro que reúne amantes de
         la fotografía.
       </p>
-      <a className={styles.link} href="#foto-del-mes">
-        Ver foto del mes <span aria-hidden="true">↓</span>
-      </a>
     </section>
   );
 }

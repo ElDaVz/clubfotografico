@@ -15,6 +15,8 @@ export type GalleryPhotoData = {
   author?: string;
   category?: string;
   place?: number | null;
+  award?: { label: string; seasonYear: number };
+  demonstration?: boolean;
   settings: { aperture: string; shutter: string; iso: number };
 };
 

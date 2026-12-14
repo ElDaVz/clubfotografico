@@ -55,6 +55,10 @@ for (const width of [375, 834, 1280]) {
     await thumbnail.click();
     const viewer = page.getByRole("dialog");
     await expect(viewer.getByRole("heading")).toHaveText("Hilos de cristal");
+    if (width <= 860)
+      await viewer
+        .getByRole("button", { name: "Mostrar detalles", exact: true })
+        .click();
     await expect(viewer).toContainText("no son los datos EXIF originales");
     await expect(viewer).toContainText("f/8");
     await viewer.screenshot({ path: testInfo.outputPath("photo-viewer.png") });
@@ -65,7 +69,7 @@ for (const width of [375, 834, 1280]) {
     await strip.getByRole("button").last().focus();
     await page.keyboard.press("Tab");
     await expect(
-      viewer.getByRole("button", { name: "Foto anterior" }),
+      viewer.getByRole("button", { name: "Cerrar fotografía" }),
     ).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(strip.getByRole("button").last()).toBeFocused();
@@ -87,7 +91,11 @@ for (const width of [375, 834, 1280]) {
     await viewer.getByRole("button", { name: "Cerrar fotografía" }).click();
     await thumbnail.click();
     await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
-    await page.mouse.click(1, 1);
+    if (width > 860) await page.mouse.click(1, 1);
+    else
+      await viewer
+        .getByRole("button", { name: "Cerrar fotografía", exact: true })
+        .click();
     await expect(viewer).toBeHidden();
     await expect(thumbnail).toBeFocused();
     expect(
@@ -131,6 +139,7 @@ for (const width of [375, 834, 1280, 1440]) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/home#ganadores-del-mes");
     const winners = page.getByRole("region", {
       name: "Ganadores del mes",
@@ -141,29 +150,37 @@ for (const width of [375, 834, 1280, 1440]) {
     const allIds = new Set<string>();
     for (const division of ["Master", "A", "B", "C"]) {
       const button = winners.getByRole("button", {
-        name: `Ver fotografía de División ${division}`,
+        name: `Ver podio de División ${division}`,
         exact: true,
       });
       await button.focus();
       await button.click();
       const viewer = page.getByRole("dialog");
-      await expect(viewer).toContainText(`División de muestra: ${division}`);
-      await expect(viewer.locator("dl")).toHaveCount(1);
-      await expect(viewer).toContainText("Apertura");
-      await expect(viewer.getByRole("button")).toHaveCount(1);
+      await expect(viewer).toContainText(`División ${division}`);
+      await expect(viewer).toContainText(
+        "Podio de demostración · Puestos simulados.",
+      );
       await expect(
-        viewer.getByRole("button", { name: /Foto anterior|Foto siguiente/ }),
-      ).toHaveCount(0);
+        viewer.getByRole("group", { name: "Puestos del podio" }),
+      ).toBeVisible();
+      await expect(
+        viewer.getByRole("button", { name: "Reanudar podio" }),
+      ).toBeVisible();
       const image = viewer.locator("img");
       await expect(image).toBeVisible();
       await expect(image).toHaveCSS("object-fit", "contain");
       const source = (await image.getAttribute("src"))!;
       allIds.add(source);
       await page.keyboard.press("ArrowRight");
-      await expect(image).toHaveAttribute("src", source);
+      await expect(image).not.toHaveAttribute("src", source);
+      const lastControl = viewer.getByRole("button", {
+        name: "Ver 1.º lugar",
+        exact: true,
+      });
+      await lastControl.focus();
       await page.keyboard.press("Tab");
       await expect(
-        viewer.getByRole("button", { name: "Cerrar fotografía" }),
+        viewer.getByRole("button", { name: "Cerrar fotografía", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(button).toBeFocused();
@@ -282,6 +299,15 @@ test("the same gentle image enlargement works in both galleries and respects red
     await expect(tile).toHaveCSS("transform", "matrix(1.04, 0, 0, 1.04, 0, 0)");
     await expect(tile).toHaveCSS("border-width", "0px");
     await expect(tile.locator("img")).toHaveCSS("object-fit", "contain");
+    const trigger = tile.getByRole("button");
+    await trigger.click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cerrar fotografía", exact: true })
+      .click();
+    await page.mouse.move(0, 0);
+    await expect(trigger).toBeFocused();
+    await expect(tile).toHaveCSS("transform", "none");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(tile).toHaveCSS("transform", "none");
     await expect(tile).toHaveCSS("transition-duration", "0s");
@@ -390,7 +416,7 @@ test("activity labels use the reference hover without pretending to be actions",
   await expect(chip).toHaveCSS("transform", "none");
   await expect(chip).toHaveCSS("transition-duration", "0s");
   await page
-    .getByRole("button", { name: "Ver fotografía de División A", exact: true })
+    .getByRole("button", { name: "Ver podio de División A", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCSS("animation-name", "none");
 });
@@ -429,7 +455,7 @@ for (const width of [375, 834, 1280]) {
         });
         for (const division of ["Master", "A", "B", "C"]) {
           const button = group.getByRole("button", {
-            name: `Ver fotografía de División ${division}`,
+            name: `Ver podio de División ${division}`,
             exact: true,
           });
           // Each card enters independently when IntersectionObserver sees it.
@@ -506,7 +532,7 @@ for (const width of [375, 834, 1280]) {
             button.getByText("1.º lugar", { exact: true }),
           ).toBeVisible();
           await expect(
-            button.getByText("Ver fotografía", { exact: true }),
+            button.getByText("Ver podio", { exact: true }),
           ).toHaveCSS("text-decoration-line", "underline");
           for (const key of ["width", "height", "x", "y"] as const)
             expect(
@@ -555,7 +581,7 @@ test("winner cards crop a square source only in the preview", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/home#ganadores-del-mes");
   const button = page.getByRole("button", {
-    name: "Ver fotografía de División Master",
+    name: "Ver podio de División Master",
     exact: true,
   });
   const preview = button.getByRole("img");
@@ -567,6 +593,10 @@ test("winner cards crop a square source only in the preview", async ({
   await expect(preview).toHaveCSS("object-fit", "cover");
   await expect(preview.locator("..")).toHaveCSS("aspect-ratio", "4 / 5");
   await button.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Ver 1.º lugar", exact: true })
+    .click();
   const fullImage = page.getByRole("dialog").getByRole("img");
   await expect(fullImage).toHaveCSS("object-fit", "contain");
   await expect

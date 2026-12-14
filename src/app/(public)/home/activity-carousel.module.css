@@ -1,0 +1,62 @@
+.carousel {
+  margin-block: 0 clamp(2rem, 5vw, 4rem);
+  padding-block: clamp(2rem, 4vw, 3.2rem) 1.6rem;
+  border-block: 1px solid var(--line);
+  background: var(--bg2, #ede8d8);
+}
+.wall {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  padding-block: 0.5rem;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 6%,
+    #000 94%,
+    transparent
+  );
+}
+.wall::-webkit-scrollbar {
+  display: none;
+}
+.track {
+  display: flex;
+  width: max-content;
+}
+.sequence {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.6rem, 4vw, 3.4rem);
+  padding-right: clamp(1.6rem, 4vw, 3.4rem);
+}
+.print {
+  margin: 0;
+  flex: none;
+}
+.print button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.print img {
+  display: block;
+  height: clamp(10rem, 19vw, 18rem);
+  width: auto;
+  max-width: 80vw;
+  object-fit: contain;
+}
+.print:nth-child(3n + 2) img {
+  height: clamp(14rem, 25vw, 24rem);
+}
+.sequence[aria-hidden="true"] {
+  display: none;
+}
+@media (scripting: enabled) {
+  .sequence[aria-hidden="true"] {
+    display: flex;
+  }
+}

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import photos from "../../fixtures/gallery/photos.json" with { type: "json" };
 
 for (const width of [375, 834, 1280]) {
-  test(`gallery filters, rows and viewer share a stable ordered selection at ${width}px`, async ({
+  test(`gallery filters, columns and viewer share a stable ordered selection at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -35,6 +35,8 @@ for (const width of [375, 834, 1280]) {
             items.map((item) => item.getAttribute("data-photo-id")),
           ),
       ).toEqual(expected.map((photo) => photo.id));
+      const mosaic = gallery.locator("figure").first().locator("..");
+      await expect(mosaic).toHaveCSS("column-count", width <= 1040 ? "2" : "3");
       const trigger = gallery.getByRole("button", {
         name: `Abrir ${expected[0].title}`,
         exact: true,
@@ -89,7 +91,13 @@ for (const width of [375, 834, 1280]) {
     }
     await filters.getByRole("button", { name: "Todas", exact: true }).click();
     const pictures = gallery.locator("figure");
-    const positions: { top: number; bottom: number; height: number }[] = [];
+    const positions: {
+      left: number;
+      right: number;
+      top: number;
+      bottom: number;
+      height: number;
+    }[] = [];
     for (const figure of await pictures.all()) {
       const image = figure.getByRole("img");
       await image.scrollIntoViewIfNeeded();
@@ -104,6 +112,8 @@ for (const width of [375, 834, 1280]) {
         return {
           actualRatio: box.width / box.height,
           originalRatio: element.naturalWidth / element.naturalHeight,
+          left: box.left,
+          right: box.right,
           top: box.top + scrollY,
           bottom: box.bottom + scrollY,
           height: box.height,
@@ -112,23 +122,20 @@ for (const width of [375, 834, 1280]) {
       expect(geometry.actualRatio).toBeCloseTo(geometry.originalRatio, 2);
       positions.push(geometry);
     }
-    if (width <= 640) {
-      // A collection should remain a mosaic on phones, rather than a full-width feed.
-      expect(
-        positions.some(
-          (position, index) =>
-            index > 0 && Math.abs(position.top - positions[index - 1].top) < 1,
-        ),
-      ).toBe(true);
-      expect(positions[0].height).toBeLessThan(190);
-    }
+    // DOM order runs down each column, then starts again at the top of the next.
+    const columnStarts = new Set(
+      positions.map((position) => Math.round(position.left)),
+    );
+    expect(columnStarts.size).toBe(width <= 1040 ? 2 : 3);
     for (let index = 1; index < positions.length; index++) {
       const before = positions[index - 1];
       const current = positions[index];
-      expect(current.top + 1).toBeGreaterThanOrEqual(before.top);
-      if (Math.abs(current.top - before.top) < 1)
-        expect(Math.abs(current.height - before.height)).toBeLessThan(1);
-      else expect(current.top + 1).toBeGreaterThanOrEqual(before.bottom);
+      if (Math.abs(current.left - before.left) < 1) {
+        expect(current.top + 1).toBeGreaterThanOrEqual(before.bottom);
+      } else {
+        expect(current.left + 1).toBeGreaterThanOrEqual(before.right);
+        expect(current.top).toBeCloseTo(positions[0].top, 0);
+      }
     }
     expect(
       await page.evaluate(

@@ -303,6 +303,23 @@ for (const width of [375, 1280])
       page.getByText("Comentario propio ronda 2", { exact: true }),
     ).toBeVisible();
     expect(commentReads).toBe(1);
+    await page
+      .getByRole("button", { name: "Ampliar Luz propia", exact: true })
+      .click();
+    const viewer = page.getByRole("dialog");
+    await expect(
+      viewer.getByRole("heading", { name: "Luz propia", exact: true }),
+    ).toBeVisible();
+    await expect(viewer).not.toContainText("TITULO_PRIVADO_AJENO");
+    await expect(viewer).not.toContainText("COMENTARIO_PRIVADO_AJENO");
+    await expect(viewer).not.toContainText("MOTIVO_PRIVADO_ADMIN");
+    await expect(
+      viewer.getByRole("button", { name: /Foto anterior|Foto siguiente/ }),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Ampliar Luz propia", exact: true }),
+    ).toBeFocused();
     await expect(
       page
         .getByRole("article")

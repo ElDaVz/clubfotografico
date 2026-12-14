@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhotoInspection } from "./photo-inspection";
 import type { EventView } from "../modules/competitions/service";
 import {
   categoryLabels,
@@ -56,12 +57,21 @@ export function EventSummary({ event }: { event: EventView }) {
   return (
     <>
       {event.bannerId && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          className={styles.banner}
-          src={`/api/events/${event.id}/banner?r=${event.revision}`}
-          alt={`Banner de ${event.title ?? "la competencia"}`}
-        />
+        <PhotoInspection
+          photo={{
+            id: event.bannerId,
+            src: `/api/events/${event.id}/banner?r=${event.revision}`,
+            title: `Banner de ${event.title ?? "la competencia"}`,
+            context: "Información del evento",
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className={styles.banner}
+            src={`/api/events/${event.id}/banner?r=${event.revision}`}
+            alt={`Banner de ${event.title ?? "la competencia"}`}
+          />
+        </PhotoInspection>
       )}
       {event.description && <p>{event.description}</p>}
       {event.location && <p>Lugar o enlace: {event.location}</p>}

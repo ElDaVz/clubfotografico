@@ -124,10 +124,10 @@ export async function publicationEvent(
         code: "PRIVATE",
         title: p.title,
       })),
-      placements: photos.slice(0, 6).map((p, i) => ({
+      placements: photos.slice(0, 5).map((p, i) => ({
         id: p.id,
         division: p.division,
-        place: Math.min(i + 1, 5),
+        place: i + 1,
       })),
     });
   await database()

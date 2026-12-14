@@ -1,4 +1,5 @@
 "use client";
+import { PhotoInspection } from "./photo-inspection";
 import { useEffect, useState } from "react";
 import type {
   MemberTableView,
@@ -335,6 +336,19 @@ function MemberPhoto({ photo }: { photo: MemberTableView["photos"][number] }) {
         </summary>
         {expanded && (
           <>
+            {photo.previewUrl && (
+              <PhotoInspection
+                photo={{
+                  id: photo.id,
+                  src: photo.previewUrl,
+                  title: photo.title,
+                  division: photo.division,
+                  category: photo.category,
+                  place: photo.place,
+                  context: photo.eventTitle ?? undefined,
+                }}
+              />
+            )}
             <PointComposition value={photo} />
             <PhotoComments entryId={photo.id} />
           </>

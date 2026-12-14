@@ -41,3 +41,9 @@ The intended flow is prepare gala → review classified photos → confirm the p
 ## Partial monthly fields
 
 Migration `0011_monthly_partial_fields` expands the candidate constraint to one through four without changing existing awards, winners or points. New deliberations record `deliberation-v2`; previous records retain their version. Install the application and migration together: older application code assumes four candidates and cannot present new partial fields correctly. Do not reopen previously finalized events or assign retroactive monthly winners. See [judging finalization](judging.md).
+
+## Public annual archive presentation
+
+`/fotos-del-ano` is the public archive presentation for the three separate awards: Foto del año · Color, Foto del año · Blanco y negro and Master Shot. Each future published winner belongs to a season and award; annual winners are retained across seasons independently of monthly-gallery replacement. This UI does not select winners, qualify entrants or publish annual results. Annual judging and its publication boundary remain pending under the open decisions above.
+
+Ordinary production shows empty states until a real annual publication source exists. Development and explicitly enabled stable demos reuse allowlisted club photographs with visibly simulated seasons, titles and credits; Master Shot starts empty and can display examples through a demonstration-only control. Query parameters never enable fixtures in ordinary production. No historical mockup names, simulated awards or advertised start dates become official records. See the [annual presentation rules](publishing.md#annual-archive-presentation).

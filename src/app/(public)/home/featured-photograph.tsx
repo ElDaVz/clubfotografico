@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { PhotoInspection } from "../../../components/photo-inspection";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./featured-photograph.module.css";
 
@@ -168,36 +169,61 @@ export function FeaturedPhotograph({ published }: { published?: Photograph }) {
         />
       )}
       <div className={styles.stage}>
-        <figure className={styles.figure}>
-          <div
-            className={styles.frame}
-            style={{ "--photo-ratio": ratio } as CSSProperties}
-          >
-            {failed ? (
-              <p role="status" className={styles.unavailable}>
-                Fotografía no disponible
-              </p>
-            ) : (
-              <>
-                <Image
-                  src={photograph.src}
-                  alt={photograph.alt}
-                  width={photograph.width}
-                  height={photograph.height}
-                  unoptimized
-                  fetchPriority="high"
-                  loading="eager"
-                  className={styles.image}
-                  onError={() => setFailed(true)}
-                  onLoad={(event) => {
-                    const { naturalWidth: width, naturalHeight: height } =
-                      event.currentTarget;
-                    if (width > 0 && height > 0) setNatural({ width, height });
-                  }}
-                />
-                <span className={styles.focus} data-focus aria-hidden="true" />
-              </>
-            )}
+        <figure
+          className={styles.figure}
+          style={{ "--photo-ratio": ratio } as CSSProperties}
+        >
+          <div className={styles.mat}>
+            <div
+              className={styles.frame}
+              style={{ "--photo-ratio": ratio } as CSSProperties}
+            >
+              {failed ? (
+                <p role="status" className={styles.unavailable}>
+                  Fotografía no disponible
+                </p>
+              ) : (
+                <>
+                  <PhotoInspection
+                    photo={{
+                      id: photograph.src,
+                      src: photograph.src,
+                      title:
+                        photograph.title ??
+                        `Foto del mes · ${photograph.month}`,
+                      alt: photograph.alt,
+                      author: photograph.author,
+                      width: natural.width,
+                      height: natural.height,
+                      context: `Foto del mes · ${photograph.month}`,
+                    }}
+                  >
+                    <Image
+                      src={photograph.src}
+                      alt={photograph.alt}
+                      width={photograph.width}
+                      height={photograph.height}
+                      unoptimized
+                      fetchPriority="high"
+                      loading="eager"
+                      className={styles.image}
+                      onError={() => setFailed(true)}
+                      onLoad={(event) => {
+                        const { naturalWidth: width, naturalHeight: height } =
+                          event.currentTarget;
+                        if (width > 0 && height > 0)
+                          setNatural({ width, height });
+                      }}
+                    />
+                  </PhotoInspection>
+                  <span
+                    className={styles.focus}
+                    data-focus
+                    aria-hidden="true"
+                  />
+                </>
+              )}
+            </div>
           </div>
           {!failed && (
             <div className={styles.scale} aria-hidden="true">
@@ -221,20 +247,23 @@ export function FeaturedPhotograph({ published }: { published?: Photograph }) {
           <h2 id="photo-title">
             Foto del <em>mes.</em>
           </h2>
-          <p className={styles.author}>{photograph.author}</p>
-          <p className={styles.subtitle}>
-            {published?.title ?? "Fotografía de archivo"}
-          </p>
-          <dl className={styles.details}>
-            <div>
-              <dt>Tema</dt>
-              <dd>{photograph.theme}</dd>
-            </div>
-            <div>
-              <dt>Fecha</dt>
-              <dd>{photograph.month}</dd>
-            </div>
-          </dl>
+          <div className={styles.plaque}>
+            <p className={styles.winner}>Ganadora</p>
+            <p className={styles.author}>{photograph.author}</p>
+            <p className={styles.subtitle}>
+              {published?.title ?? "Fotografía de archivo"}
+            </p>
+            <dl className={styles.details}>
+              <div>
+                <dt>Tema</dt>
+                <dd>{photograph.theme}</dd>
+              </div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>{photograph.month}</dd>
+              </div>
+            </dl>
+          </div>
         </div>
       </div>
     </section>

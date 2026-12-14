@@ -1,0 +1,434 @@
+.viewer {
+  --viewer-ink: #f3ece0;
+  --viewer-muted: #c0b5a6;
+  width: min(96vw, 90rem);
+  max-width: 96vw;
+  height: min(94svh, 58rem);
+  max-height: 94svh;
+  padding: 0;
+  border: 1px solid #ffffff26;
+  border-radius: 1rem;
+  background: #161310;
+  color: var(--viewer-ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.viewer::backdrop {
+  background: #000c;
+  backdrop-filter: blur(8px);
+}
+.ambient {
+  position: absolute;
+  inset: -15%;
+  z-index: -2;
+  background: center / cover;
+  filter: blur(64px) saturate(1.1);
+  opacity: 0.32;
+  pointer-events: none;
+}
+.viewer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #100e0c88;
+  pointer-events: none;
+}
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+}
+.controls button,
+.sheetToggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  background: #171310a8;
+  color: var(--viewer-ink);
+  border: 1px solid #ffffff40;
+  border-radius: 2rem;
+  font: inherit;
+  cursor: pointer;
+}
+.controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font:
+    0.8rem var(--font-mono),
+    monospace;
+}
+.viewer button:focus-visible {
+  outline: 3px solid #f08a52;
+  outline-offset: 2px;
+}
+.viewerPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(17rem, 0.85fr);
+  flex: 1;
+  min-height: 0;
+  gap: clamp(1rem, 3vw, 3rem);
+  padding: 1rem clamp(1rem, 3vw, 2.5rem);
+}
+.fullImage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: zoom-in;
+  user-select: none;
+}
+.fullImage[data-zoom="2.4"] {
+  cursor: grab;
+}
+.fullImage[data-zoom="2.4"]:active {
+  cursor: grabbing;
+}
+.image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center;
+  box-shadow: 0 20px 50px -20px #000b;
+}
+.unavailable {
+  display: grid;
+  place-content: center;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  color: var(--viewer-muted);
+}
+.viewerInfo {
+  min-width: 0;
+  min-height: 0;
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  border-block: 1px solid #ffffff26;
+  padding: 1.5rem 0;
+}
+.eyebrow {
+  font:
+    0.7rem var(--font-mono),
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #f08a52;
+}
+.viewer h2 {
+  margin: 0.7rem 0;
+  font-size: clamp(1.5rem, 3vw, 2.6rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.author {
+  color: var(--viewer-muted);
+  font-size: 0.9rem;
+}
+.author strong {
+  color: var(--viewer-ink);
+}
+.details dl {
+  margin: 1.5rem 0 0;
+}
+.details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid #ffffff26;
+  font-size: 0.85rem;
+}
+.details dt,
+.disclaimer {
+  color: var(--viewer-muted);
+}
+.details dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.disclaimer {
+  font-size: 0.75rem;
+}
+.sheetToggle {
+  display: none;
+}
+.filmstrip {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.75rem 1rem 1rem;
+  overflow-x: auto;
+  border-top: 1px solid #ffffff26;
+}
+.filmstrip button {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #3c342b;
+  opacity: 0.65;
+  cursor: pointer;
+}
+.filmstrip button[aria-current="true"] {
+  opacity: 1;
+  border-color: #f08a52;
+}
+.filmstrip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.presentation {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  background: #0e0e0e;
+}
+.presentation .ambient {
+  display: none;
+}
+.presentation .viewerPanel {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.presentation .viewerInfo {
+  padding: 0.75rem 0;
+  text-align: center;
+  border: 0;
+}
+.presentation .viewerInfo p {
+  margin: 0.4rem 0;
+}
+.presentation h2 {
+  font-size: clamp(1.1rem, 3vw, 1.8rem);
+}
+.presentation .fullImage {
+  touch-action: auto;
+  cursor: auto;
+}
+@media (max-width: 860px) {
+  .viewer {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+  }
+  .controls {
+    gap: 0.25rem;
+    padding: 0.6rem;
+  }
+  .controls > button span {
+    display: none;
+  }
+  .controls button {
+    padding: 0.5rem 0.8rem;
+  }
+  .viewerPanel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    padding: 0.25rem 0.8rem 0.75rem;
+  }
+  .viewerInfo {
+    align-self: end;
+    max-height: 40svh;
+    border: 1px solid #ffffff26;
+    border-radius: 1rem 1rem 0 0;
+    background: #1c1815f2;
+    padding: 0.65rem 1rem 1rem;
+  }
+  .viewerInfo h2 {
+    font-size: 1.5rem;
+    margin: 0.5rem 0;
+  }
+  .viewerInfo p {
+    margin: 0.4rem 0;
+  }
+  .sheetToggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--viewer-muted);
+    font-size: 0.75rem;
+  }
+  .viewerInfo:not([data-expanded="true"]) .details {
+    display: none;
+  }
+  .viewerInfo[data-expanded="true"] .sheetToggle span {
+    transform: rotate(180deg);
+  }
+  .filmstrip {
+    padding: 0.6rem 0.8rem max(0.6rem, env(safe-area-inset-bottom));
+  }
+  .presentation .viewerInfo {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer[open]:not(.presentation) {
+    animation: viewer-enter 220ms ease-out;
+  }
+}
+@keyframes viewer-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.inspection {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: zoom-in;
+  text-align: inherit;
+}
+.inspection:focus-visible {
+  outline: 3px solid #e8641b;
+  outline-offset: 3px;
+}
+
+.podium .viewerPanel {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.65rem;
+}
+.podium .viewerInfo {
+  padding: 0.4rem 1rem;
+  background: transparent;
+  text-align: center;
+  border: 0;
+  max-height: none;
+}
+.podium .viewerInfo p {
+  margin: 0.3rem 0;
+}
+.podium .viewerInfo h2 {
+  margin: 0.35rem 0;
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-style: italic;
+}
+.podium .fullImage {
+  cursor: auto;
+}
+.placeNumeral {
+  position: absolute;
+  z-index: -1;
+  font:
+    600 clamp(10rem, 55vh, 30rem) / 1 var(--font-heading),
+    sans-serif;
+  color: transparent;
+  -webkit-text-stroke: 1px #f08a5238;
+  pointer-events: none;
+}
+.podium .image {
+  box-shadow: 0 0 60px -20px #f08a5244;
+}
+.rankScale {
+  display: flex;
+  justify-content: space-between;
+  flex-shrink: 0;
+  margin: 0.5rem clamp(1.5rem, 8vw, 8rem)
+    max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid #ffffff44;
+  background: repeating-linear-gradient(
+      90deg,
+      #ffffff55 0 1px,
+      transparent 1px 2.5%
+    )
+    left top / 100% 0.4rem no-repeat;
+}
+.rankScale button {
+  position: relative;
+  padding: 1rem 0.65rem 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--viewer-muted);
+  background: transparent;
+  border: 0;
+  font:
+    0.9rem var(--font-mono),
+    monospace;
+  cursor: pointer;
+}
+.rankScale button[aria-current="true"] {
+  color: #f08a52;
+}
+.rankScale button[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -0.15rem;
+  transform: translateX(-50%);
+  border-inline: 0.3rem solid transparent;
+  border-top: 0.5rem solid #f08a52;
+}
+.rankScale button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .podium .image {
+    animation: podium-reveal 0.6s ease-out both;
+  }
+}
+@keyframes podium-reveal {
+  from {
+    opacity: 0.2;
+    clip-path: inset(8%);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}

@@ -11,6 +11,7 @@ import type { EventView } from "../modules/competitions/service";
 import type { listSubmissions } from "../modules/competitions/submissions";
 import { MAX_BYTES, technicalFields } from "../modules/media/rules";
 import { formatStart } from "../modules/competitions/rules";
+import { PhotoInspection } from "./photo-inspection";
 import { EventDialog } from "./event-dialog";
 import { post } from "./api";
 import styles from "./photo-submissions.module.css";
@@ -199,21 +200,27 @@ function PhotoSlot({
       <div className={styles.content}>
         <div className={styles.visual}>
           <div className={styles.preview}>
-            {showLocal || accepted ? (
-              // Authenticated previews retain composition and must bypass public optimization caches.
+            {showLocal ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={
-                  showLocal
-                    ? localPreview.url
-                    : `/api/submissions/${entry!.mediaId}/file`
-                }
-                alt={
-                  showLocal
-                    ? "Vista previa del archivo seleccionado"
-                    : entry!.title
-                }
+                src={localPreview.url}
+                alt="Vista previa del archivo seleccionado"
               />
+            ) : accepted ? (
+              <PhotoInspection
+                photo={{
+                  id: entry!.id,
+                  src: `/api/submissions/${entry!.mediaId}/file`,
+                  title: entry!.title,
+                  context: "Fotografía inscrita",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/submissions/${entry!.mediaId}/file`}
+                  alt={entry!.title}
+                />
+              </PhotoInspection>
             ) : (
               <p>
                 {pending

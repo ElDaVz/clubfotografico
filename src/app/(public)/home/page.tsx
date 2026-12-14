@@ -8,6 +8,7 @@ import { GalleryEmptyState } from "../../../components/gallery-empty-state";
 import galleryStyles from "../../../components/gallery-empty-state.module.css";
 import { DivisionCards } from "./division-cards";
 import { FeaturedPhotograph } from "./featured-photograph";
+import { ActivityCarousel } from "./activity-carousel";
 import { HeroIntroduction } from "./hero-introduction";
 import styles from "./home.module.css";
 
@@ -18,14 +19,15 @@ export default async function HomePage() {
   const publication = await currentPublication();
   const collection = publication?.photos ?? demoGallery();
   const photos = publication
-    ? publication.coverIds.flatMap((id) =>
-        publication.photos.filter((p) => p.id === id),
+    ? publication.photos.filter((photo) =>
+        publication.coverIds.includes(photo.id),
       )
     : collection.slice(0, 7);
   const winner = publication?.photos.find((p) => p.id === publication.winnerId);
   return (
     <>
       <HeroIntroduction />
+      <ActivityCarousel />
 
       {publication ? (
         winner ? (
@@ -165,9 +167,6 @@ export default async function HomePage() {
                 <li key={activity}>{activity}</li>
               ))}
             </ul>
-            <a className={styles.textLink} href="#contacto">
-              Sigamos en contacto <span aria-hidden="true">↗</span>
-            </a>
           </div>
           <section
             id="contacto"
