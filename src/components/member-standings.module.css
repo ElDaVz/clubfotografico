@@ -1,0 +1,208 @@
+.workspace {
+  max-width: 68rem;
+  margin-inline: auto;
+}
+.workspace h1 {
+  margin-top: 0.4rem;
+}
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  border: 1px solid #e0d8c8;
+  border-radius: 1.4rem;
+  padding: clamp(1rem, 3vw, 1.8rem);
+  background: linear-gradient(135deg, #fdeee3, #fdfbf7 65%);
+}
+.rank {
+  display: grid;
+  place-content: center;
+  flex: 0 0 7rem;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: #1a1a1a;
+  color: #fdfbf7;
+  text-align: center;
+}
+.rank strong {
+  font-size: 2.8rem;
+  line-height: 1.2;
+}
+.rank span {
+  font-size: 0.8rem;
+}
+.summary {
+  min-width: 0;
+  flex: 1;
+}
+.summary h2 {
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  margin: 0.4rem 0;
+}
+.myTotal {
+  margin: 0.5rem 0;
+}
+.myTotal strong {
+  color: #923b12;
+  font-size: 1.6rem;
+}
+.bar {
+  height: 0.8rem;
+  display: flex;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #e0d8c8;
+  margin: 1rem 0 0.6rem;
+}
+.bar span {
+  display: block;
+  height: 100%;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.85rem;
+  color: #615e58;
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.legend i {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+}
+.legend strong {
+  color: #1a1a1a;
+}
+.adjustment {
+  margin: 0.7rem 0 0;
+  font-size: 0.85rem;
+}
+.jornada h3 {
+  color: #615e58;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.photos {
+  display: grid;
+  gap: 0.7rem;
+}
+.photo {
+  border: 1px solid #e0d8c8;
+  background: #fff;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.photo summary {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  list-style: none;
+  cursor: pointer;
+}
+.photo summary::-webkit-details-marker {
+  display: none;
+}
+.photo summary > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.photo summary small {
+  display: block;
+  color: #615e58;
+  font-size: 0.8rem;
+  margin-top: 0.3rem;
+}
+.photoTotal {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: #923b12;
+  text-align: right;
+}
+.photoTotal small {
+  font-weight: 400;
+}
+.comments {
+  margin-top: 1rem;
+}
+.comments h4 {
+  margin: 0.5rem 0;
+}
+.comments h5 {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #615e58;
+}
+.comments blockquote {
+  margin: 0.5rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 2px solid #e86f2a;
+  overflow-wrap: anywhere;
+}
+.tableHeading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.tableHeading h2 {
+  margin: 0;
+}
+.tableHeading p {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+}
+.compactTable {
+  min-width: 46rem;
+}
+.mine > td,
+.mine > th {
+  background: #fdeee3 !important;
+}
+.you {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 1rem;
+  background: #e86f2a;
+  color: #1a1a1a;
+  font-size: 0.7rem;
+}
+@media (max-width: 600px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  .rank {
+    flex-basis: auto;
+    width: 5rem;
+    height: 5rem;
+  }
+  .rank strong {
+    font-size: 2rem;
+  }
+  .photo {
+    padding: 0.8rem;
+  }
+  .photo summary {
+    gap: 0.6rem;
+  }
+  .photoTotal {
+    font-size: 1.2rem;
+  }
+}

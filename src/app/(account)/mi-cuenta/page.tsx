@@ -31,6 +31,9 @@ export default async function AccountPage() {
             <Link href="/admin/eventos">Administrar competencias</Link>
           </>
         )}
+        {actor.role === "member" && (
+          <Link href="/tablas">Consultar mi liga</Link>
+        )}
         <Logout />
       </div>
     </section>

@@ -15,6 +15,10 @@ import {
   monthlyAwards,
   leaguePostings,
   pointMovements,
+  judges,
+  judgeAssignments,
+  judgingRounds,
+  judgeVotes,
   audit,
 } from "../../src/shared/db/schema";
 import type { Claims } from "../../src/modules/authentication/service";
@@ -24,6 +28,8 @@ import {
   reviewHistory,
   incorporateHistory,
   adjustPoints,
+  readMemberTable,
+  readMemberComments,
 } from "../../src/modules/standings/service";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 import { standingsCsv } from "../../src/modules/standings/csv";
@@ -554,4 +560,256 @@ it("migrates the league calendar without rewriting historical events, judging or
     (await readTable(admin, { seasonYear: 2026, jornada: 1 })).rankings[0]
       .total,
   ).toBe(21);
+});
+
+it("member standings whitelist own posted photos and match administrator totals without exposing the ledger", async () => {
+  const event = await source({
+    photos: [
+      { memberId: owner, slot: 1, place: 1 },
+      { memberId: secondOwner, slot: 2, place: 2 },
+    ],
+  });
+  await database()
+    .insert(monthlyAwards)
+    .values({
+      eventId: event.eventId,
+      candidates: [event.ids[0]],
+      focusedId: event.ids[0],
+      winnerId: event.ids[0],
+      selectedBy: admin.id,
+      selectedAt: new Date(),
+    });
+  await incorporateHistory(admin, { eventId: event.eventId, revision: 1 });
+  const operationId = randomUUID();
+  await adjustPoints(admin, {
+    photoId: event.ids[0],
+    revision: 1,
+    operationId,
+    delta: -5,
+    reason: "Motivo reservado al administrador",
+  });
+  const view = await readMemberTable(member, {
+    year: 2026,
+    memberId: secondOwner,
+  });
+  expect(view.filters.division).toBe("C");
+  expect(view.personal).toMatchObject({
+    total: 21,
+    participation: 1,
+    placement: 20,
+    monthlyBonus: 5,
+    adjustments: -5,
+    monthlyWins: 1,
+    rank: 1,
+  });
+  expect(view.rankings).toHaveLength(2);
+  expect(view.rankings.find((row) => !row.isMe)?.name).toBe("Beatriz");
+  expect(view.photos.map((p) => p.id)).toEqual([event.ids[0]]);
+  expect(view.photos[0].previewUrl).toMatch(/^\/api\/submissions\/.+\/file$/);
+  const administrative = await readTable(admin, { year: 2026, division: "C" });
+  expect(view.personal!.total).toBe(
+    administrative.rankings.find((r) => r.memberId === owner)!.total,
+  );
+  const serialized = JSON.stringify(view);
+  for (const secret of [
+    "movements",
+    "reason",
+    "actorId",
+    "operationId",
+    "sourceRevision",
+    "history",
+    operationId,
+    admin.id,
+    event.ids[1],
+    "Foto 2",
+    "Motivo reservado al administrador",
+  ])
+    expect(serialized).not.toContain(secret);
+  const [account] = await database()
+    .insert(accounts)
+    .values({
+      username: "points.second",
+      role: "member",
+      memberId: secondOwner,
+      passwordHash: "unused",
+    })
+    .returning();
+  const other = await readMemberTable(
+    { id: account.id, version: 1, issuedAt: Date.now() },
+    { year: 2026 },
+  );
+  expect(other.photos.map((p) => p.id)).toEqual([event.ids[1]]);
+  expect(other.personal!.total).toBe(16);
+  expect(other.distanceToFirst).toBe(5);
+  await database()
+    .update(members)
+    .set({ division: "B" })
+    .where(eq(members.id, owner));
+  expect((await readMemberTable(member, { year: 2026 })).personal).toBeNull();
+  expect(
+    (await readMemberTable(member, { year: 2026, division: "C" })).personal!
+      .total,
+  ).toBe(21);
+  expect(
+    (await readMemberTable(member, { year: 2026, division: "all", jornada: 2 }))
+      .photos,
+  ).toEqual([]);
+  expect(
+    (
+      await readMemberTable(member, {
+        year: 2026,
+        division: "all",
+        category: "color",
+      })
+    ).personal,
+  ).toBeNull();
+});
+
+it("member summaries distinguish equal points, sporting rank, zero balances and no participation", async () => {
+  const event = await source({
+    photos: [
+      { memberId: owner, slot: 1, place: 2 },
+      { memberId: secondOwner, slot: 2, place: 1 },
+    ],
+  });
+  await incorporateHistory(admin, { eventId: event.eventId, revision: 1 });
+  await adjustPoints(admin, {
+    photoId: event.ids[0],
+    revision: 1,
+    operationId: randomUUID(),
+    delta: 5,
+    reason: "Corrección positiva",
+  });
+  let view = await readMemberTable(member, { year: 2026 });
+  expect(view.personal).toMatchObject({ rank: 2, total: 21, adjustments: 5 });
+  expect(view.distanceToFirst).toBe(0);
+  await adjustPoints(admin, {
+    photoId: event.ids[0],
+    revision: 2,
+    operationId: randomUUID(),
+    delta: -21,
+    reason: "Saldo cero",
+  });
+  view = await readMemberTable(member, { year: 2026 });
+  expect(view.personal).toMatchObject({ rank: 2, total: 0 });
+  expect(view.distanceToFirst).toBe(21);
+  expect(view.photos).toHaveLength(1);
+  const empty = await readMemberTable(member, { year: 2025 });
+  expect(empty.personal).toBeNull();
+  expect(empty.distanceToFirst).toBeNull();
+});
+
+it("author comments require active ownership, posting and finalization and omit every judge identity and score", async () => {
+  const event = await source({
+    photos: [
+      { memberId: owner, slot: 1, place: 1 },
+      { memberId: secondOwner, slot: 2, place: 2 },
+    ],
+  });
+  const [judge] = await database()
+    .insert(judges)
+    .values({ firstName: "Identidad privada", lastName: "Juez reservado" })
+    .returning();
+  const assignments = [];
+  for (let i = 0; i < 3; i++) {
+    const [invited] = await database()
+      .insert(judges)
+      .values({ firstName: `Privado ${i}`, lastName: "Reservado" })
+      .returning();
+    const [assignment] = await database()
+      .insert(judgeAssignments)
+      .values({
+        eventId: event.eventId,
+        judgeId: i ? invited.id : judge.id,
+        firstName: "Identidad privada",
+        lastName: String(i),
+        codeHash: randomUUID(),
+      })
+      .returning();
+    assignments.push(assignment);
+  }
+  for (const [index, kind] of (["elimination", "tie"] as const).entries()) {
+    const [round] = await database()
+      .insert(judgingRounds)
+      .values({
+        eventId: event.eventId,
+        division: "C",
+        number: index + 1,
+        ruleVersion: "median-placements-immutable-v1",
+        state: "closed",
+        plan: { kind, entries: event.ids },
+      })
+      .returning();
+    await database()
+      .insert(judgeVotes)
+      .values(
+        assignments.map((assignment, i) => ({
+          roundId: round.id,
+          entryId: event.ids[0],
+          assignmentId: assignment.id,
+          score: i + 1,
+          comment: i === 2 ? "   " : `Buen contraste, ronda ${index + 1}`,
+        })),
+      );
+    await database().insert(judgeVotes).values({
+      roundId: round.id,
+      entryId: event.ids[1],
+      assignmentId: assignments[0].id,
+      score: 5,
+      comment: "Comentario privado ajeno",
+    });
+  }
+  await expect(readMemberComments(member, event.ids[0])).rejects.toMatchObject({
+    status: 404,
+  });
+  await incorporateHistory(admin, { eventId: event.eventId, revision: 1 });
+  const comments = await readMemberComments(member, event.ids[0]);
+  expect(comments.rounds).toEqual([
+    {
+      round: 1,
+      kind: "elimination",
+      comments: ["Buen contraste, ronda 1", "Buen contraste, ronda 1"],
+    },
+    {
+      round: 2,
+      kind: "tie",
+      comments: ["Buen contraste, ronda 2", "Buen contraste, ronda 2"],
+    },
+  ]);
+  const serialized = JSON.stringify(comments);
+  for (const secret of [
+    "score",
+    "assignmentId",
+    "createdAt",
+    "Identidad privada",
+    "Comentario privado ajeno",
+    ...assignments.map((a) => a.id),
+  ])
+    expect(serialized).not.toContain(secret);
+  await expect(readMemberComments(member, event.ids[1])).rejects.toMatchObject({
+    status: 404,
+  });
+  await expect(readMemberTable(admin, { year: 2026 })).rejects.toMatchObject({
+    status: 403,
+  });
+  await expect(readMemberComments(admin, event.ids[0])).rejects.toMatchObject({
+    status: 403,
+  });
+  await database()
+    .update(judgingEvents)
+    .set({ state: "active" })
+    .where(eq(judgingEvents.eventId, event.eventId));
+  await expect(readMemberComments(member, event.ids[0])).rejects.toMatchObject({
+    status: 404,
+  });
+  await database()
+    .update(members)
+    .set({ active: false })
+    .where(eq(members.id, owner));
+  await expect(readMemberTable(member, { year: 2026 })).rejects.toMatchObject({
+    status: 403,
+  });
+  await expect(readMemberComments(member, event.ids[0])).rejects.toMatchObject({
+    status: 403,
+  });
 });

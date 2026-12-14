@@ -1,12 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { identityTransaction, type Connection } from "../../shared/db";
-import { assertAdmin, type Claims } from "../authentication/service";
+import {
+  assertAdmin,
+  resolveActor,
+  type Claims,
+} from "../authentication/service";
 import { AppError, text, uuid } from "../../shared/errors";
 import { recordAudit } from "../../shared/audit";
 import { members } from "../membership/schema";
 import { events } from "../competitions/schema";
 import { divisions, type Division } from "../competitions/rules";
-import { finishedJudging } from "../judging/results";
+import { finishedJudging, authorComments } from "../judging/results";
+import { entryPreviewFiles } from "../competitions/results";
 import { leaguePhotos, leaguePostings, pointMovements } from "./schema";
 import {
   integerDelta,
@@ -27,6 +32,99 @@ export async function readTable(
     return tableData(tx, parseFilters(input));
   });
 }
+
+async function activeMember(claims: Claims, connection: Connection) {
+  const actor = await resolveActor(claims, connection);
+  if (actor?.role !== "member" || !actor.memberId)
+    throw new AppError("Ingresa con una membresía activa.", 403);
+  return { ...actor, memberId: actor.memberId };
+}
+
+export async function readMemberTable(
+  claims: Claims,
+  input: Record<string, unknown>,
+) {
+  return identityTransaction(async (tx) => {
+    const actor = await activeMember(claims, tx);
+    const filters = parseFilters({
+      ...input,
+      division: input.division ?? actor.division,
+    });
+    const data = await tableData(tx, filters);
+    // Whitelist before serialization: administrative movements must never reach a member client.
+    const rankings = data.rankings.map((row) => ({
+      name: row.name,
+      rank: row.rank,
+      divisions: row.divisions,
+      isMe: row.memberId === actor.memberId,
+      participation: row.participation,
+      placement: row.placement,
+      monthlyBonus: row.monthlyBonus,
+      adjustments: row.adjustments,
+      total: row.total,
+      monthlyWins: row.monthlyWins,
+      places: row.places,
+    }));
+    const personal = rankings.find((row) => row.isMe) ?? null;
+    const own = data.photos.filter(
+      (photo) => photo.memberId === actor.memberId,
+    );
+    const previews = await entryPreviewFiles(
+      tx,
+      own.map((photo) => photo.id),
+    );
+    return {
+      filters,
+      member: { name: actor.name, division: actor.division },
+      rankings,
+      personal,
+      distanceToFirst: personal
+        ? (rankings[0]?.total ?? personal.total) - personal.total
+        : null,
+      photos: own.map((photo) => ({
+        id: photo.id,
+        title: photo.title,
+        eventTitle: photo.eventTitle,
+        year: photo.year,
+        month: photo.month,
+        division: photo.division,
+        category: photo.category,
+        place: photo.place,
+        participation: photo.participation,
+        placement: photo.placement,
+        monthlyBonus: photo.monthlyBonus,
+        adjustments: photo.adjustments,
+        total: photo.total,
+        previewUrl: previews.get(photo.id)
+          ? `/api/submissions/${previews.get(photo.id)}/file`
+          : null,
+      })),
+    };
+  });
+}
+export type MemberTableView = Awaited<ReturnType<typeof readMemberTable>>;
+
+export async function readMemberComments(claims: Claims, input: unknown) {
+  return identityTransaction(async (tx) => {
+    const actor = await activeMember(claims, tx);
+    const id = uuid(input);
+    const [photo] = await tx
+      .select({ eventId: leaguePhotos.eventId })
+      .from(leaguePhotos)
+      .innerJoin(
+        leaguePostings,
+        eq(leaguePostings.eventId, leaguePhotos.eventId),
+      )
+      .where(
+        and(eq(leaguePhotos.id, id), eq(leaguePhotos.memberId, actor.memberId)),
+      );
+    if (!photo) throw new AppError("Comentarios no disponibles.", 404);
+    const comments = await authorComments(tx, photo.eventId, id);
+    if (!comments) throw new AppError("Comentarios no disponibles.", 404);
+    return { rounds: comments };
+  });
+}
+export type MemberCommentsView = Awaited<ReturnType<typeof readMemberComments>>;
 async function tableData(connection: Connection, filters: Filters) {
   const rows = await connection
     .select({

@@ -19,6 +19,7 @@ export default function AccountLayout({
           </Link>
           <Link href="/mi-cuenta">Mi cuenta</Link>
           <Link href="/eventos">Eventos</Link>
+          <Link href="/tablas">Liga</Link>
         </nav>
       </header>
       <main id="contenido" className="account-main container" tabIndex={-1}>

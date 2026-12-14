@@ -1,35 +1,18 @@
 "use client";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useOptimistic,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Filters } from "../modules/standings/rules";
 import type { TableView } from "../modules/standings/service";
 import type { previewPosting } from "../modules/standings/posting";
 import { EventDialog } from "./event-dialog";
 import { post } from "./api";
 import styles from "./standings.module.css";
 import { ActionIcon } from "./action-icon";
+import { StandingsFilters, standingsParameters } from "./standings-filters";
+import { PhotoPreview, PointComposition } from "./league-presentation";
 
 type Summary = Omit<TableView, "photos">;
 type Photo = TableView["photos"][number] & { previewUrl: string | null };
 type Preview = Awaited<ReturnType<typeof previewPosting>>;
-function parameters(view: Pick<Summary, "filters">) {
-  return new URLSearchParams(
-    Object.entries(view.filters)
-      .filter(([, value]) => value !== undefined)
-      .map(([key, value]) => [
-        key === "year" ? "seasonYear" : key === "month" ? "jornada" : key,
-        String(value),
-      ]),
-  );
-}
 async function read<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { cache: "no-store", signal });
   const result = await response.json();
@@ -37,196 +20,12 @@ async function read<T>(url: string, signal?: AbortSignal): Promise<T> {
     throw new Error(result.error ?? "No fue posible consultar los puntos.");
   return result;
 }
-/** The year field stays editable while an earlier navigation completes. */
-function SeasonFilter({
-  year,
-  onSelect,
-}: {
-  year: number;
-  onSelect: (year: number) => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const submitted = useRef(year);
-  useEffect(() => {
-    const node = input.current;
-    if (
-      node &&
-      ((document.activeElement !== node && timer.current === undefined) ||
-        node.value === String(submitted.current))
-    )
-      node.value = String(year);
-    submitted.current = year;
-  }, [year]);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  function apply(value: string) {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    if (!/^\d{4}$/.test(value)) return;
-    const selected = Number(value);
-    if (selected < 2000 || selected > 9999 || selected === submitted.current)
-      return;
-    submitted.current = selected;
-    onSelect(selected);
-  }
-  return (
-    <label>
-      Temporada
-      <input
-        ref={input}
-        name="seasonYear"
-        type="number"
-        min={2000}
-        max={9999}
-        required
-        defaultValue={year}
-        onChange={(event) => {
-          const value = event.currentTarget.value;
-          clearTimeout(timer.current);
-          timer.current = setTimeout(() => apply(value), 400);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            apply(event.currentTarget.value);
-          }
-        }}
-      />
-    </label>
-  );
-}
-
 export function StandingsWorkspace({ view }: { view: Summary }) {
-  const router = useRouter();
-  const filterId = useId();
-  const [pending, startTransition] = useTransition();
-  const [selection, setSelection] = useOptimistic(view.filters);
-  const requested = useRef(view.filters);
-  useEffect(() => {
-    if (!pending) requested.current = view.filters;
-  }, [view.filters, pending]);
-  const select = useCallback(
-    (patch: Partial<Filters>) => {
-      const next = { ...requested.current, ...patch };
-      requested.current = next;
-      const query = parameters({ filters: next });
-      // Absence selects Master in the page, so General must have an explicit URL value.
-      if (!next.division) query.set("division", "all");
-      startTransition(() => {
-        setSelection(next);
-        router.replace(`/admin/tablas?${query}`, { scroll: false });
-      });
-    },
-    [router, setSelection, startTransition],
-  );
-  const division = selection.division ?? "all";
-  const divisions = ["Master", "A", "B", "C", "all"] as const;
-  const query = parameters(view).toString();
+  const query = standingsParameters(view.filters).toString();
   return (
-    <>
-      <div
-        className={styles.tabs}
-        role="tablist"
-        aria-label="Divisiones"
-        onKeyDown={(event) => {
-          const tabs = Array.from(
-            event.currentTarget.querySelectorAll<HTMLButtonElement>(
-              '[role="tab"]',
-            ),
-          );
-          const current = tabs.indexOf(event.target as HTMLButtonElement);
-          let next: number;
-          if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
-          else if (event.key === "ArrowLeft")
-            next = (current - 1 + tabs.length) % tabs.length;
-          else if (event.key === "Home") next = 0;
-          else if (event.key === "End") next = tabs.length - 1;
-          else return;
-          event.preventDefault();
-          tabs[next].focus();
-          tabs[next].click();
-        }}
-      >
-        {divisions.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            id={`${filterId}-${value}`}
-            aria-selected={division === value}
-            aria-controls={`${filterId}-results`}
-            tabIndex={division === value ? 0 : -1}
-            onClick={() =>
-              select({ division: value === "all" ? undefined : value })
-            }
-          >
-            {value === "all" ? "General" : value}
-          </button>
-        ))}
-      </div>
-      <form
-        className={styles.tools}
-        aria-label="Filtrar clasificación"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <SeasonFilter
-          year={view.filters.year}
-          onSelect={(year) => select({ year })}
-        />
-        <div className={styles.filterField}>
-          <label htmlFor={`${filterId}-jornada`}>Jornada</label>
-          <select
-            id={`${filterId}-jornada`}
-            name="jornada"
-            value={selection.month ?? ""}
-            onChange={(event) =>
-              select({
-                month: event.target.value
-                  ? Number(event.target.value)
-                  : undefined,
-              })
-            }
-          >
-            <option value="">Todas las jornadas</option>
-            {Array.from({ length: 11 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                Jornada {i + 1}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={styles.filterField}>
-          <label htmlFor={`${filterId}-category`}>Categoría</label>
-          <select
-            id={`${filterId}-category`}
-            name="category"
-            value={selection.category ?? ""}
-            onChange={(event) =>
-              select({
-                category: (event.target.value ||
-                  undefined) as Filters["category"],
-              })
-            }
-          >
-            <option value="">Todas</option>
-            <option value="bw">Blanco y negro</option>
-            <option value="color">Color</option>
-          </select>
-        </div>
-      </form>
-      <p role="status" className={styles.filterStatus}>
-        {pending ? "Actualizando clasificación…" : ""}
-      </p>
-      <section
-        role="tabpanel"
-        id={`${filterId}-results`}
-        aria-labelledby={`${filterId}-${division}`}
-        aria-busy={pending}
-        tabIndex={0}
-      >
-        <StandingsResults key={query} view={view} query={query} />
-      </section>
-    </>
+    <StandingsFilters filters={view.filters} basePath="/admin/tablas">
+      <StandingsResults key={query} view={view} query={query} />
+    </StandingsFilters>
   );
 }
 
@@ -448,54 +247,6 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
         </p>
       )}
     </>
-  );
-}
-function PhotoPreview({ photo }: { photo: Photo }) {
-  const [failed, setFailed] = useState(false);
-  return photo.previewUrl && !failed ? (
-    // Authenticated private preview; never send the original through a public optimizer.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      className={styles.preview}
-      src={photo.previewUrl}
-      alt={`Miniatura de ${photo.title}`}
-      width={56}
-      height={56}
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  ) : (
-    <span
-      className={styles.previewFallback}
-      aria-label={`Miniatura no disponible de ${photo.title}`}
-    >
-      —
-    </span>
-  );
-}
-function PointComposition({
-  value,
-}: {
-  value: Pick<
-    Photo,
-    "participation" | "placement" | "monthlyBonus" | "adjustments" | "total"
-  >;
-}) {
-  return (
-    <div className={styles.composition} aria-label="Composición del total">
-      {[
-        ["Participación", value.participation],
-        ["Premios", value.placement],
-        ["Foto del mes", value.monthlyBonus],
-        ["Ajustes", value.adjustments],
-        ["Total", value.total],
-      ].map(([label, points]) => (
-        <div key={label}>
-          <strong>{points}</strong>
-          <span>{label}</span>
-        </div>
-      ))}
-    </div>
   );
 }
 function MemberLedger({
