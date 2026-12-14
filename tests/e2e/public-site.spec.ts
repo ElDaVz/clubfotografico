@@ -1,4 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { prepareTestDatabase, resetTestDatabase } from "../database";
+import { closeDatabase } from "../../src/shared/db";
+test.beforeAll(async () => {
+  await prepareTestDatabase();
+  await resetTestDatabase();
+});
+test.afterAll(closeDatabase);
 
 for (const width of [320, 768, 1280]) {
   test(`division cards remain readable and honest at ${width}px`, async ({

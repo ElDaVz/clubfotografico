@@ -52,6 +52,13 @@ export default async function AdminEvent({
         </p>
       )}
       <EventSummary event={event} />
+      {event.status === "closed" && (
+        <p>
+          <Link href={`/admin/eventos/${id}/publicacion`}>
+            Revisar publicación de resultados →
+          </Link>
+        </p>
+      )}
       {event.announcedAt && (
         <p>
           <Link href={`/admin/eventos/${id}/juzgamiento`}>

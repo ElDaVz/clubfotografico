@@ -24,3 +24,5 @@ export * from "../../modules/judging/schema";
 
 export * from "../../modules/standings/schema";
 export * from "../../modules/awards/schema";
+
+export * from "../../modules/publishing/schema";

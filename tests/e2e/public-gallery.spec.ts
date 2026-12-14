@@ -1,4 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { prepareTestDatabase, resetTestDatabase } from "../database";
+import { closeDatabase } from "../../src/shared/db";
+test.beforeAll(async () => {
+  await prepareTestDatabase();
+  await resetTestDatabase();
+});
+test.afterAll(closeDatabase);
 
 for (const width of [320, 834, 1280]) {
   test(`gallery cover and full route remain honest and navigable at ${width}px`, async ({

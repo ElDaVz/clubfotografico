@@ -253,19 +253,27 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
               aria-label="Información de la fotografía"
             >
               <h2 id={titleId}>{photo.title}</h2>
+              {photo.place != null && (
+                <p>
+                  {photo.place}.º lugar · División {photo.division}
+                </p>
+              )}
               {selected?.presentation ? (
                 <p>
-                  División de muestra: {photo.division} · Autor: crédito
-                  pendiente
+                  {photo.author
+                    ? `División ${photo.division} · ${photo.author}`
+                    : `División de muestra: ${photo.division} · Autor: crédito pendiente`}
                 </p>
               ) : (
                 <>
                   <p>
-                    Blanco y negro · {photo.width} × {photo.height} px
+                    {photo.category === "color" ? "Color" : "Blanco y negro"} ·{" "}
+                    {photo.width} × {photo.height} px
                   </p>
                   <p>
-                    División de muestra: {photo.division} · Autor: crédito
-                    pendiente
+                    {photo.author
+                      ? `División ${photo.division} · ${photo.author}`
+                      : `División de muestra: ${photo.division} · Autor: crédito pendiente`}
                   </p>
                   <dl className={styles.settings}>
                     {photo.settings.aperture && (
@@ -287,10 +295,12 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
                       </div>
                     )}
                   </dl>
-                  <p className={styles.disclaimer}>
-                    Título, división y ajustes simulados; no son los datos EXIF
-                    originales.
-                  </p>
+                  {!photo.author && (
+                    <p className={styles.disclaimer}>
+                      Título, división y ajustes simulados; no son los datos
+                      EXIF originales.
+                    </p>
+                  )}
                 </>
               )}
               {!selected?.presentation &&

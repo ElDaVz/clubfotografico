@@ -55,7 +55,16 @@ export function DivisionCards({
         tabIndex={0}
       >
         {(["Master", "A", "B", "C"] as const).map((division) => {
-          const first = photos.find((photo) => photo.division === division);
+          const podium = photos
+            .filter(
+              (photo) =>
+                photo.division === division &&
+                (photo.author ? photo.place != null && photo.place <= 5 : true),
+            )
+            .sort((a, b) => (a.place ?? 1) - (b.place ?? 1));
+          const first = podium.find(
+            (photo) => !photo.author || photo.place === 1,
+          );
           return (
             <article
               className={styles.division}
@@ -66,10 +75,14 @@ export function DivisionCards({
                 <button
                   type="button"
                   className={styles.winnerButton}
-                  aria-label={`Ver fotografía de División ${division}`}
+                  aria-label={`${first.author ? "Ver podio" : "Ver fotografía"} de División ${division}`}
                   aria-haspopup="dialog"
                   onClick={(event) =>
-                    viewer.current?.open([first], 0, event.currentTarget)
+                    viewer.current?.open(
+                      first.author ? podium : [first],
+                      0,
+                      event.currentTarget,
+                    )
                   }
                 >
                   <div className={styles.winnerImage}>
@@ -79,7 +92,9 @@ export function DivisionCards({
                     <p className={styles.divisionLabel}>División {division}</p>
                     <h3 className={styles.winnerTitle}>{first.title}</h3>
                     <p className={styles.winnerRank}>1.º lugar</p>
-                    <span className={styles.winnerAction}>Ver fotografía</span>
+                    <span className={styles.winnerAction}>
+                      {first.author ? "Ver podio" : "Ver fotografía"}
+                    </span>
                   </div>
                 </button>
               ) : (
@@ -89,7 +104,7 @@ export function DivisionCards({
                     <h3 className={styles.divisionLabel}>
                       División {division}
                     </h3>
-                    <p>Los tres primeros lugares de esta división.</p>
+                    <p>Los cinco primeros lugares de esta división.</p>
                     <span className={styles.pending}>
                       Sin resultados publicados
                     </span>

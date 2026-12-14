@@ -1,3 +1,4 @@
+import { currentPublication } from "../../../modules/publishing/service";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { demoGallery } from "../../../shared/demo-gallery";
@@ -8,8 +9,10 @@ import styles from "./gallery.module.css";
 
 export const metadata: Metadata = { title: "Galería del mes" };
 
-export default function GalleryPage() {
-  const photos = demoGallery();
+export const dynamic = "force-dynamic";
+export default async function GalleryPage() {
+  const publication = await currentPublication();
+  const photos = publication?.photos ?? demoGallery();
   return (
     <div className={`container ${styles.gallery}`}>
       <Link className={styles.back} href="/home#galeria">
@@ -20,7 +23,11 @@ export default function GalleryPage() {
         <h1>
           Galería <em>del mes</em>
         </h1>
-        <p>Un espacio para todas las imágenes del salón.</p>
+        <p>
+          {publication
+            ? `${publication.title} · Liga ${publication.seasonYear} · Jornada ${publication.jornada}`
+            : "Un espacio para todas las imágenes del salón."}
+        </p>
       </header>
       <section
         className={photos.length ? undefined : styles.empty}

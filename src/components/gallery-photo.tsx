@@ -12,6 +12,9 @@ export type GalleryPhotoData = {
   width: number;
   height: number;
   division: string;
+  author?: string;
+  category?: string;
+  place?: number | null;
   settings: { aperture: string; shutter: string; iso: number };
 };
 

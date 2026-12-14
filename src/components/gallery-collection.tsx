@@ -23,13 +23,15 @@ export function GalleryCollection({
       : photos.filter((photo) => photo.division === division);
   return (
     <div>
-      <aside className={styles.notice}>
-        <strong>Colección de demostración</strong>
-        <p>
-          Fotografías del club. Títulos, divisiones y ajustes de cámara
-          simulados; créditos de autor pendientes.
-        </p>
-      </aside>
+      {photos.some((photo) => !photo.author) && (
+        <aside className={styles.notice}>
+          <strong>Colección de demostración</strong>
+          <p>
+            Fotografías del club. Títulos, divisiones y ajustes de cámara
+            simulados; créditos de autor pendientes.
+          </p>
+        </aside>
+      )}
       {compact ? (
         <div className={styles.collection}>
           {photos.map((photo) => (

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FocusOverlay } from "../../../components/focus-overlay";
 import styles from "./home.module.css";
 
-const photograph = {
+const archive = {
   src: "/photographs/foto-del-mes-agosto-2026.jpg",
   width: 720,
   height: 540,
@@ -58,7 +58,8 @@ function ApertureDial() {
   );
 }
 
-export function FeaturedPhotograph() {
+export function FeaturedPhotograph({ published }: { published?: typeof archive & { title: string } }) {
+  const photograph = published ?? archive;
   const [failed, setFailed] = useState(false);
   const [imageSize, setImageSize] = useState<{
     width: number;
@@ -286,7 +287,7 @@ export function FeaturedPhotograph() {
               Foto del <em>mes.</em>
             </h2>
             <p className={styles.photographer}>{photograph.author}</p>
-            <p className={styles.captionLabel}>Fotografía de archivo</p>
+            <p className={styles.captionLabel}>{published ? published.title : "Fotografía de archivo"}</p>
             <dl className={styles.photographDetails}>
               <div>
                 <dt>Tema</dt>

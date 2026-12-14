@@ -1,3 +1,4 @@
+import { currentPublication } from "../../../modules/publishing/service";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DemoContactForm } from "../../../components/demo-contact-form";
@@ -12,14 +13,48 @@ import styles from "./home.module.css";
 
 export const metadata: Metadata = { title: "Galería del club" };
 
-export default function HomePage() {
-  const collection = demoGallery();
-  const photos = collection.slice(0, 7);
+export const dynamic = "force-dynamic";
+export default async function HomePage() {
+  const publication = await currentPublication();
+  const collection = publication?.photos ?? demoGallery();
+  const photos = publication
+    ? publication.coverIds.flatMap((id) =>
+        publication.photos.filter((p) => p.id === id),
+      )
+    : collection.slice(0, 7);
+  const winner = publication?.photos.find((p) => p.id === publication.winnerId);
   return (
     <>
       <HeroIntroduction />
 
-      <FeaturedPhotograph />
+      {publication ? (
+        winner ? (
+          <FeaturedPhotograph
+            key={publication.id}
+            published={{
+              src: winner.src,
+              width: winner.width,
+              height: winner.height,
+              author: winner.author,
+              title: winner.title,
+              theme: winner.theme,
+              alt: winner.alt,
+              month: new Intl.DateTimeFormat("es-GT", {
+                month: "long",
+                year: "numeric",
+                timeZone: "America/Guatemala",
+              }).format(new Date(publication.date)),
+            }}
+          />
+        ) : (
+          <section id="foto-del-mes" className="container">
+            <h2>Foto del mes</h2>
+            <p>Sin Foto del mes registrada para este evento.</p>
+          </section>
+        )
+      ) : (
+        <FeaturedPhotograph />
+      )}
 
       <section
         id="ganadores-del-mes"
@@ -39,12 +74,12 @@ export default function HomePage() {
             </h2>
           </div>
           <p>
-            Los tres primeros lugares
+            Los cinco primeros lugares
             <br />
             de cada división.
           </p>
         </div>
-        {collection.length > 0 && (
+        {!publication && collection.length > 0 && (
           <p className={styles.demoNote}>
             Ganadores de demostración · Puestos y títulos simulados; créditos de
             autor pendientes.
