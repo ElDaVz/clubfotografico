@@ -1,21 +1,21 @@
+import Image from "next/image";
 import Link from "next/link";
 
-export function SiteBrand() {
+export function SiteBrand({ href = "/home" }: { href?: string }) {
   return (
     <Link
-      href="/home"
+      href={href}
       className="brand"
-      aria-label="Club Fotográfico Quetzaltenango · Inicio"
+      aria-label={`Club Fotográfico Quetzaltenango · ${href === "/admin" ? "Administración" : "Inicio"}`}
     >
-      <svg
+      <Image
         className="brand-logo"
-        viewBox="180 145 500 310"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <image href="/brand/logo-versions.png" width="2560" height="702" />
-      </svg>
-      <span className="brand-location">Quetzaltenango</span>
+        src="/brand/club-logo.svg"
+        alt="Club Fotográfico Quetzaltenango"
+        width={804}
+        height={356}
+        unoptimized
+      />
     </Link>
   );
 }

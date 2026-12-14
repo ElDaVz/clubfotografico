@@ -50,8 +50,10 @@ for (const width of [375, 1280])
     const row = page
       .getByTestId("member-row")
       .filter({ hasText: "Socio de divisiones" });
-    await row.locator("summary").click();
-    const form = row.getByRole("form", {
+    await row.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("tab", { name: "División", exact: true }).click();
+    const form = dialog.getByRole("form", {
       name: "Cambiar división de Socio de divisiones",
     });
     await form.getByLabel("Nueva división", { exact: true }).selectOption("A");
@@ -65,7 +67,7 @@ for (const width of [375, 1280])
       .getByLabel("Motivo del cambio de división")
       .fill("Corrección autorizada del padrón");
     await form.getByRole("button", { name: "Guardar división" }).click();
-    await expect(row.locator("summary")).toContainText("· A ·");
+    await expect(row).toContainText("División A");
     await form.getByLabel("Nueva división", { exact: true }).selectOption("B");
     await form
       .getByLabel("Motivo del cambio de división")

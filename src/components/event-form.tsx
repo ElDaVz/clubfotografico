@@ -17,6 +17,7 @@ export function EventForm({
   kind = "league",
   defaultDate,
   onBusyChange,
+  onAnnounced,
 }: {
   event?: EventView;
   seasonYear?: number;
@@ -24,6 +25,7 @@ export function EventForm({
   kind?: "league" | "independent";
   defaultDate?: string;
   onBusyChange?: (busy: boolean) => void;
+  onAnnounced?: () => void;
 }) {
   const identity = event
     ? {
@@ -132,6 +134,7 @@ export function EventForm({
   async function announce() {
     if (!event) return;
     setBusy(true);
+    onBusyChange?.(true);
     setMessage("");
     setError("");
     try {
@@ -140,6 +143,7 @@ export function EventForm({
         id: event.id,
         revision: event.revision,
       });
+      onAnnounced?.();
       router.refresh();
     } catch (failure) {
       setError(
@@ -147,6 +151,7 @@ export function EventForm({
       );
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
   return (
@@ -378,13 +383,22 @@ export function EventForm({
   );
 }
 
-export function RescheduleForm({ event }: { event: EventView }) {
+export function RescheduleForm({
+  event,
+  onBusyChange,
+  onSaved,
+}: {
+  event: EventView;
+  onBusyChange?: (busy: boolean) => void;
+  onSaved?: () => void;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(input: FormEvent<HTMLFormElement>) {
     input.preventDefault();
     setBusy(true);
+    onBusyChange?.(true);
     setError("");
     const data = new FormData(input.currentTarget);
     try {
@@ -396,6 +410,7 @@ export function RescheduleForm({ event }: { event: EventView }) {
         reason: data.get("reason"),
       });
       router.refresh();
+      onSaved?.();
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -404,6 +419,7 @@ export function RescheduleForm({ event }: { event: EventView }) {
       );
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
   const start = localStart(event.startsAt);
@@ -458,7 +474,15 @@ export function RescheduleForm({ event }: { event: EventView }) {
   );
 }
 
-export function EventTitleForm({ event }: { event: EventView }) {
+export function EventTitleForm({
+  event,
+  onBusyChange,
+  onSaved,
+}: {
+  event: EventView;
+  onBusyChange?: (busy: boolean) => void;
+  onSaved?: () => void;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -471,6 +495,7 @@ export function EventTitleForm({ event }: { event: EventView }) {
         if (busy) return;
         const title = new FormData(input.currentTarget).get("title");
         setBusy(true);
+        onBusyChange?.(true);
         setError("");
         try {
           await post(endpoint, {
@@ -480,6 +505,7 @@ export function EventTitleForm({ event }: { event: EventView }) {
             title,
           });
           router.refresh();
+          onSaved?.();
         } catch (failure) {
           setError(
             failure instanceof Error
@@ -488,6 +514,7 @@ export function EventTitleForm({ event }: { event: EventView }) {
           );
         } finally {
           setBusy(false);
+          onBusyChange?.(false);
         }
       }}
     >

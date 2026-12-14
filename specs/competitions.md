@@ -82,3 +82,7 @@ Nominal years use four digits from 2000 through 9999; months are 1–11. Themes 
 - **EVT-28:** Workshops, exhibitions and meetings remain future extensions; do not introduce unused types or screens. Standings and annual awards consume only league jornadas, rather than assuming every encounter counts. See [awards](awards.md) and [media](media.md).
 
 EVT-26 supersedes the prior replaceable official-month selection. Historical SQL names remain compatibility aliases; user-facing creation and standings use season/jornada. Calendar months do not limit encounter dates.
+
+## Administrator event views
+
+The season grid presents all eleven jornadas, with preparation offered only for the first vacant slot. This is an administrative UI sequence; existing service validation still enforces unique season/jornada reservations. Season navigation retains supported year bounds and query compatibility. Independent encounters remain separately creatable. Managing an event reuses current mutation APIs and state checks in dialogs and displays private submissions as cards with the shared viewer. Banner editing after announcement, new image-fitting modes and results redesign are excluded. See [administrator presentation](publishing.md#administrator-roster-and-event-presentation).

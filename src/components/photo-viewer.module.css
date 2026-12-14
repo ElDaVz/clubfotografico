@@ -1,6 +1,6 @@
 .viewer {
-  --viewer-ink: #f3ece0;
-  --viewer-muted: #c0b5a6;
+  --viewer-ink: #f5f5f5;
+  --viewer-muted: #c5c5c5;
   width: min(96vw, 90rem);
   max-width: 96vw;
   height: min(94svh, 58rem);
@@ -8,7 +8,7 @@
   padding: 0;
   border: 1px solid #ffffff26;
   border-radius: 1rem;
-  background: #161310;
+  background: #202020;
   color: var(--viewer-ink);
   overflow: hidden;
   isolation: isolate;
@@ -35,7 +35,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #100e0c88;
+  background: #16161688;
   pointer-events: none;
 }
 .controls {
@@ -52,7 +52,7 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0.5rem 0.8rem;
-  background: #171310a8;
+  background: #292929a8;
   color: var(--viewer-ink);
   border: 1px solid #ffffff40;
   border-radius: 2rem;
@@ -72,7 +72,7 @@
     monospace;
 }
 .viewer button:focus-visible {
-  outline: 3px solid #f08a52;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 .viewerPanel {
@@ -135,7 +135,7 @@
     monospace;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #f08a52;
+  color: var(--accent);
 }
 .viewer h2 {
   margin: 0.7rem 0;
@@ -193,13 +193,13 @@
   padding: 0;
   overflow: hidden;
   border: 2px solid transparent;
-  background: #3c342b;
+  background: #484848;
   opacity: 0.65;
   cursor: pointer;
 }
 .filmstrip button[aria-current="true"] {
   opacity: 1;
-  border-color: #f08a52;
+  border-color: var(--accent);
 }
 .filmstrip img {
   display: block;
@@ -270,7 +270,7 @@
     max-height: 40svh;
     border: 1px solid #ffffff26;
     border-radius: 1rem 1rem 0 0;
-    background: #1c1815f2;
+    background: #292929f2;
     padding: 0.65rem 1rem 1rem;
   }
   .viewerInfo h2 {
@@ -334,7 +334,7 @@
   text-align: inherit;
 }
 .inspection:focus-visible {
-  outline: 3px solid #e8641b;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -368,11 +368,11 @@
     600 clamp(10rem, 55vh, 30rem) / 1 var(--font-heading),
     sans-serif;
   color: transparent;
-  -webkit-text-stroke: 1px #f08a5238;
+  -webkit-text-stroke: 1px #ff9c0038;
   pointer-events: none;
 }
 .podium .image {
-  box-shadow: 0 0 60px -20px #f08a5244;
+  box-shadow: 0 0 60px -20px #ff9c0044;
 }
 .rankScale {
   display: flex;
@@ -402,7 +402,7 @@
   cursor: pointer;
 }
 .rankScale button[aria-current="true"] {
-  color: #f08a52;
+  color: var(--accent);
 }
 .rankScale button[aria-current="true"]::before {
   content: "";
@@ -411,7 +411,7 @@
   top: -0.15rem;
   transform: translateX(-50%);
   border-inline: 0.3rem solid transparent;
-  border-top: 0.5rem solid #f08a52;
+  border-top: 0.5rem solid var(--accent);
 }
 .rankScale button:disabled {
   opacity: 0.3;

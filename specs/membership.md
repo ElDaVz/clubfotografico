@@ -14,6 +14,10 @@ Status: roster management and audited manual division changes implemented; point
 
 - **MEM-08:** Administrators may manually change a roster member's current division through `/admin/socios`, including exceptional mid-season corrections. Use a separate division-change form with the reviewed previous division, a valid destination and a required nonblank reason of at most 500 characters. Check authorization under the existing identity transaction, reject stale division assignments, and enforce active capacities Master 3, A 8, B 10. Inactive members do not consume capacity; reactivation remains capacity checked. Members cannot change their own division. Record actor, time, owner, old/new division and reason in append-only audit history. Existing event-entry division snapshots, results and points are unchanged; future first reservations use the updated roster division. The UI explains this distinction. No new migration or automatic season transition is introduced.
 
+## Roster presentation
+
+The administrator roster combines independent division, membership and account filters in one horizontal row. On narrow screens that row scrolls horizontally without widening the page. Filtering remains local and preserves combined criteria and the overview's pending-account link. See the [visual identity](publishing.md#club-identity-and-administrator-overview).
+
 ## Acceptance scenarios
 
 - A new member belongs to C.

@@ -2,6 +2,7 @@ import { currentPublication } from "../../../modules/publishing/service";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { demoGallery } from "../../../shared/demo-gallery";
+import { GalleryHeading } from "../../../components/gallery-heading";
 import { GalleryCollection } from "../../../components/gallery-collection";
 import { GalleryEmptyState } from "../../../components/gallery-empty-state";
 import galleryStyles from "../../../components/gallery-empty-state.module.css";
@@ -19,10 +20,7 @@ export default async function GalleryPage() {
         ← Volver al inicio
       </Link>
       <header className={styles.heading}>
-        <p className="eyebrow">Cada fotografía cuenta</p>
-        <h1>
-          Galería <em>del mes</em>
-        </h1>
+        <GalleryHeading as="h1" />
         <p>
           {publication
             ? `${publication.title} · Liga ${publication.seasonYear} · Jornada ${publication.jornada}`

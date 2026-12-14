@@ -26,15 +26,21 @@ test("admin creates a member; activation, login, recovery and deactivation work"
   await page.setViewportSize({ width: 375, height: 900 });
   await login(page, "admin.e2e");
   await page.getByRole("link", { name: "Administrar socios" }).click();
+  await page
+    .getByRole("button", { name: "Registrar socio", exact: true })
+    .click();
   await page.getByLabel("Nombre del socio").fill("Persona de Prueba");
   await page
+    .getByRole("dialog")
     .getByRole("button", { name: "Registrar socio", exact: true })
     .click();
   const member = page
     .getByTestId("member-row")
     .filter({ hasText: "Persona de Prueba" });
-  await member.locator("summary").click();
-  await member
+  await member.click();
+  await page.getByRole("tab", { name: "Acceso", exact: true }).click();
+  await page
+    .getByRole("dialog")
     .getByRole("button", { name: "Crear invitación de activación" })
     .click();
   const invitation = await page.getByLabel("Enlace de invitación").inputValue();
@@ -88,9 +94,14 @@ test("admin creates a member; activation, login, recovery and deactivation work"
     await login(memberPage, "persona.prueba");
 
     await page.reload();
-    await member.locator("summary").click();
-    await member.getByLabel("Identidad confirmada").selectOption("whatsapp");
-    await member
+    await member.click();
+    await page.getByRole("tab", { name: "Acceso", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByLabel("Identidad confirmada")
+      .selectOption("whatsapp");
+    await page
+      .getByRole("dialog")
       .getByRole("button", { name: "Crear enlace de recuperación" })
       .click();
     const recovery = await page.getByLabel("Enlace de invitación").inputValue();
@@ -109,9 +120,15 @@ test("admin creates a member; activation, login, recovery and deactivation work"
     await memberPage.goto("/mi-cuenta");
     await expect(memberPage).toHaveURL(/\/ingresar$/);
     await login(memberPage, "persona.prueba", replacement);
-    await member.getByLabel("Membresía activa").uncheck();
-    await member.getByRole("button", { name: "Guardar socio" }).click();
-    await expect(page.getByRole("status")).toHaveText("Socio actualizado.");
+    await page.getByRole("tab", { name: "Perfil", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Membresía activa").uncheck();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Guardar socio" })
+      .click();
+    await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
+      "Socio actualizado.",
+    );
     await memberPage.reload();
     await expect(memberPage).toHaveURL(/\/ingresar$/);
   } finally {
@@ -124,6 +141,7 @@ test("CSV import requires a preview and explicit confirmation", async ({
 }) => {
   await login(page, "admin.e2e");
   await page.goto("/admin/socios");
+  await page.getByRole("button", { name: "Importar CSV", exact: true }).click();
   await page.getByLabel("Archivo CSV").setInputFiles({
     name: "synthetic.csv",
     mimeType: "text/csv",
@@ -139,13 +157,13 @@ test("CSV import requires a preview and explicit confirmation", async ({
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
-  await expect(
-    page.getByRole("heading", { name: "Socios (0)", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("member-row")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Confirmar importación de 2 socios" })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Socios (2)", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
+    "Padrón importado.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("member-row")).toHaveCount(2);
 });

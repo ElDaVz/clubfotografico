@@ -1031,7 +1031,9 @@ test("administrator creates, edits and removes invited judges with clear modal f
   await expect(
     page.locator("li > strong").filter({ hasText: "Ana Pérez" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Eliminar juez Ana Pérez", exact: true })
+    .click();
   dialog = page.getByRole("dialog", { name: "Eliminar juez", exact: true });
   await dialog
     .getByRole("button", { name: "Eliminar juez", exact: true })

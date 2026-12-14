@@ -239,3 +239,16 @@ export async function publicPhoto(publicationId: string, entryId: string) {
   if (!photo) throw new AppError("Fotografía no disponible.", 404);
   return openFile(photo.mediaId, true);
 }
+
+/** A replaced snapshot remains a publication history entry, not the current home collection. */
+export async function eventPublicationStatus(claims: Claims, eventId: string) {
+  await assertAdmin(claims);
+  const rows = await database()
+    .select({ active: publications.active })
+    .from(publications)
+    .where(eq(publications.eventId, eventId));
+  return {
+    published: rows.length > 0,
+    current: rows.some((row) => row.active),
+  };
+}

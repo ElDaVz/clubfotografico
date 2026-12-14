@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, afterAll, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
@@ -12,6 +13,7 @@ import {
   audit,
 } from "../../src/shared/db/schema";
 import {
+  eventPublicationStatus,
   reviewPublication,
   publishResults,
   currentPublication,
@@ -148,4 +150,41 @@ it("allows finalized legacy history without inventing a monthly winner", async (
   expect(review.snapshot.winnerId).toBeNull();
   await publishResults(admin, event.id, review.token);
   expect((await currentPublication())!.winnerId).toBeNull();
+});
+
+it("keeps publication history separate from the active home collection and protects the admin read", async () => {
+  const { event } = await publicationEvent(admin, 1, false);
+  await expect(eventPublicationStatus(member, event.id)).rejects.toMatchObject({
+    status: 403,
+  });
+  expect(await eventPublicationStatus(admin, event.id)).toEqual({
+    published: false,
+    current: false,
+  });
+  const review = await reviewPublication(admin, event.id);
+  await database().insert(publications).values({
+    id: randomUUID(),
+    eventId: event.id,
+    snapshot: review.snapshot,
+    publishedBy: admin.id,
+  });
+  expect(await eventPublicationStatus(admin, event.id)).toEqual({
+    published: true,
+    current: true,
+  });
+  await database()
+    .update(publications)
+    .set({ active: false })
+    .where(eq(publications.eventId, event.id));
+  expect(await eventPublicationStatus(admin, event.id)).toEqual({
+    published: true,
+    current: false,
+  });
+  await database()
+    .update(accounts)
+    .set({ enabled: false })
+    .where(eq(accounts.id, admin.id));
+  await expect(eventPublicationStatus(admin, event.id)).rejects.toMatchObject({
+    status: 403,
+  });
 });

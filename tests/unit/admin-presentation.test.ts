@@ -4,6 +4,8 @@ import {
   membershipSummary,
 } from "../../src/modules/membership/presentation";
 import {
+  dashboardEvent,
+  dashboardStage,
   filterEvents,
   upcomingEvent,
 } from "../../src/modules/competitions/presentation";
@@ -134,5 +136,63 @@ describe("PUB-28 and PUB-29 administrator reads", () => {
     expect(filterEvents(events, "2030", "draft")).toEqual([events[0]]);
     expect(filterEvents(events, "2031", "closed")).toEqual([]);
     expect(filterEvents(events, "", "")).toEqual(events);
+  });
+});
+
+describe("dashboard competition priority and stages", () => {
+  const finished = {
+    ...event("finished", "closed", "2028-01-01T00:00:00Z"),
+    judgingState: "finished" as const,
+  };
+  const announced = event("announced", "announced", "2030-01-01T00:00:00Z");
+  const pending = {
+    ...event("pending", "closed", "2029-01-01T00:00:00Z"),
+    judgingState: "preparing" as const,
+  };
+  const active = {
+    ...event("active", "closed", "2029-02-01T00:00:00Z"),
+    judgingState: "active" as const,
+  };
+  it("prioritizes live judging, pending judging, announced and then finished events", () => {
+    const events = [finished, announced, pending, active];
+    expect(dashboardEvent(events)?.event.id).toBe("active");
+    expect(dashboardEvent(events.slice(0, 3))?.event.id).toBe("pending");
+    expect(dashboardEvent(events.slice(0, 2))?.event.id).toBe("announced");
+    expect(dashboardEvent([finished])?.event.id).toBe("finished");
+    expect(events.map((item) => item.id)).toEqual([
+      "finished",
+      "announced",
+      "pending",
+      "active",
+    ]);
+    expect(
+      dashboardEvent([event("draft", "draft", announced.startsAt)]),
+    ).toBeNull();
+    expect(dashboardEvent([])).toBeNull();
+  });
+  it("selects oldest waiting events and latest finished events with stable date ties", () => {
+    const older = { ...pending, id: "older", startsAt: "2028-03-01T00:00:00Z" };
+    expect(dashboardEvent([pending, older])?.event.id).toBe("older");
+    const latest = {
+      ...finished,
+      id: "latest",
+      startsAt: "2029-01-01T00:00:00Z",
+    };
+    expect(dashboardEvent([finished, latest])?.event.id).toBe("latest");
+    const sameDate = { ...pending, id: "a" };
+    expect(dashboardEvent([pending, sameDate])?.event.id).toBe("a");
+    expect(dashboardEvent([sameDate, pending])?.event.id).toBe("a");
+  });
+  it("does not confuse panel preparation, submission closure, finalization or publication", () => {
+    expect(
+      dashboardStage(event("draft", "draft", announced.startsAt), false),
+    ).toBe(0);
+    expect(
+      dashboardStage({ ...announced, judgingState: "preparing" }, false),
+    ).toBe(1);
+    expect(dashboardStage(pending, false)).toBe(2);
+    expect(dashboardStage(active, false)).toBe(3);
+    expect(dashboardStage(finished, false)).toBe(4);
+    expect(dashboardStage(finished, true)).toBe(5);
   });
 });

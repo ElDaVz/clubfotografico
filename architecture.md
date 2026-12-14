@@ -31,6 +31,10 @@ The first-slice credential adapter uses NextAuth.js v4 Credentials with encrypte
 
 Event mutations lock the event row, revalidate administrator eligibility under the identity transaction boundary, and compare the reviewed revision. Database time is read after lock acquisition for announcement/rescheduling cutoff checks. Public member event responses explicitly omit administrative audit reasons.
 
+The shared visual identity uses local Montserrat/Open Sans, light neutral surfaces and the club-supplied logo. The administrator overview prioritizes actual judging/submission states and reads publication history separately from the current public collection; see [identity and overview decisions](specs/publishing.md#club-identity-and-administrator-overview).
+
+The administrator overview reads categorized, allowlisted audit labels through an admin-protected service. Filters apply in SQL before the five-record limit; public metadata never includes audit data. Overview ratios are derived from existing roster/event reads. See [overview behavior](specs/publishing.md#overview-metrics-and-activity-filters).
+
 ## Identity and membership
 
 Use private username/password accounts with one-time activation invitations manually shared through WhatsApp, as defined in [identity and account access](specs/identity.md). Email is not mandatory; recovery is administrator-assisted. Permanent member access codes are superseded. A shared monthly event link routes members into their authenticated submission flow; it does not authenticate them.

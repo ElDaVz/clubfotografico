@@ -277,7 +277,7 @@ test("administrator uploads for an unactivated member and filters entries", asyn
   await page.goto(`/admin/eventos/${eventId}`);
   await page.getByLabel("Socio", { exact: true }).selectOption(owner.id);
   await page
-    .getByRole("button", { name: "Administrar fotografías", exact: true })
+    .getByRole("button", { name: "Subir por un socio", exact: true })
     .click();
   const slot = page.getByRole("article", { name: "Fotografía 1", exact: true });
   await slot.getByLabel("Título de la fotografía").fill("Del socio");
@@ -305,12 +305,24 @@ test("administrator uploads for an unactivated member and filters entries", asyn
   await page
     .getByRole("button", { name: "Cerrar fotografías del socio", exact: true })
     .click();
+  await expect(
+    page
+      .getByText("Fotografías inscritas", { exact: true })
+      .locator("..")
+      .locator("strong"),
+  ).toHaveText("1");
   await page.getByLabel("Estado de fotografía").selectOption("ready");
   await expect(
-    page.getByRole("cell", { name: "Del socio", exact: true }),
+    page.getByRole("heading", { name: "Del socio", exact: true }),
   ).toBeVisible();
-  await page.getByLabel("División", { exact: true }).selectOption("A");
+  await page
+    .getByRole("group", {
+      name: "Filtrar fotografías por división",
+      exact: true,
+    })
+    .getByRole("button", { name: "A", exact: true })
+    .click();
   await expect(
-    page.getByRole("cell", { name: "Del socio", exact: true }),
+    page.getByRole("heading", { name: "Del socio", exact: true }),
   ).toHaveCount(0);
 });

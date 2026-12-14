@@ -41,9 +41,9 @@ function MemberResults({ view }: { view: MemberTableView }) {
         {
           name: "Participación",
           points: personal.participation,
-          color: "#8a8478",
+          color: "var(--gray)",
         },
-        { name: "Premios", points: personal.placement, color: "#e86f2a" },
+        { name: "Premios", points: personal.placement, color: "var(--accent)" },
         {
           name: "Foto del mes",
           points: personal.monthlyBonus,

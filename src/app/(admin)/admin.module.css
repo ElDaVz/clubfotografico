@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: 214px minmax(0, 1fr);
   min-height: 100svh;
 }
 .sidebar {
@@ -8,37 +8,26 @@
   top: 0;
   height: 100svh;
   overflow-y: auto;
-  background: #1a1a1a;
-  color: #f9f0e2;
-  padding: 2rem 1.1rem;
+  background: var(--text);
+  color: #f5f5f5;
+  padding: 1.5rem 0.9rem;
   display: flex;
   flex-direction: column;
   gap: 2rem;
   min-width: 0;
 }
 .sidebar a {
-  color: #e9dfce;
+  color: #ededed;
   text-decoration: none;
 }
-.brand {
-  padding: 0.5rem 0.7rem;
-  font-family: var(--font-heading), Georgia, serif;
-  font-size: 1.8rem;
-  font-weight: 600;
-  line-height: 1.1;
+.sidebar :global(.brand) {
+  width: 100%;
+  padding: 0.65rem;
+  background: var(--text);
 }
-.brand span {
-  color: #e86f2a;
-}
-.brand small {
-  display: block;
-  font:
-    0.65rem var(--font-body),
-    sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #c9bca7;
-  margin-top: 0.8rem;
+.sidebar :global(.brand-logo) {
+  width: 100%;
+  max-width: 12rem;
 }
 .sidebar nav {
   display: grid;
@@ -46,15 +35,18 @@
 }
 .sidebar nav a {
   padding: 0.75rem 1rem;
-  border-radius: 0.6rem;
+  border-radius: 0.75rem;
 }
 .sidebar nav a[aria-current] {
-  background: #e86f2a;
-  color: #1a1a1a;
+  background: var(--accent);
+  color: var(--text);
   font-weight: 600;
+  box-shadow:
+    0 0 0 2px var(--text),
+    0 0 0 4px var(--accent);
 }
 .sidebar a:focus-visible {
-  outline-color: #e86f2a;
+  outline-color: var(--accent);
 }
 .sidebarFoot {
   margin-top: auto;
@@ -63,16 +55,21 @@
   padding: 0.5rem 0.7rem;
   font-size: 0.85rem;
 }
+.sidebarFoot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
 .sidebarFoot button {
   background: transparent;
-  color: #f9f0e2;
-  border-color: #8a7d6b;
+  color: #f5f5f5;
+  border-color: var(--gray);
 }
 .workspace {
   width: 100%;
   min-width: 0;
-  padding: 0 clamp(1.25rem, 3vw, 3rem);
-  max-width: 100rem;
+  padding: 0 28px;
+  max-width: none;
   margin: 0 auto;
 }
 .workspace main {
@@ -170,6 +167,8 @@
   .sidebar nav {
     display: flex;
     overflow: auto;
+    padding: 4px;
+    margin: -4px;
   }
   .sidebar nav a {
     white-space: nowrap;
@@ -182,18 +181,21 @@
     padding: 0;
     gap: 1rem;
   }
-  .brand small {
-    display: none;
+  .sidebar :global(.brand) {
+    width: 10rem;
   }
   .sidebarFoot button {
     padding: 0.4rem 0.8rem;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
   }
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 40rem) {
+  .workspace {
+    padding-inline: 14px;
+  }
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -2,7 +2,7 @@
   margin-block: 0 clamp(2rem, 5vw, 4rem);
   padding-block: clamp(2rem, 4vw, 3.2rem) 1.6rem;
   border-block: 1px solid var(--line);
-  background: var(--bg2, #ede8d8);
+  background: var(--bg2, var(--surface-soft));
 }
 .wall {
   overflow-x: auto;

@@ -7,7 +7,8 @@ import {
 } from "../../../../modules/competitions/rules";
 import { AdminEventList } from "../../../../components/admin-event-list";
 import { CreateEventDialog } from "../../../../components/create-event-dialog";
-import styles from "../../../../components/events.module.css";
+import { ActionIcon } from "../../../../components/action-icon";
+import styles from "../../../../components/admin-events.module.css";
 
 export const dynamic = "force-dynamic";
 export default async function AdminEvents({
@@ -36,27 +37,34 @@ export default async function AdminEvents({
     (jornada) => !league.some((event) => event.jornada === jornada),
   );
   return (
-    <>
-      <p className="eyebrow">Administración · Temporadas y encuentros</p>
-      <h1>Competencias del club</h1>
-      {query.eliminado === "1" && <p role="status">Borrador eliminado.</p>}
-      <form method="get" className="toolbar" aria-label="Seleccionar temporada">
-        <label>
-          Temporada{" "}
-          <input
-            name="seasonYear"
-            type="number"
-            min={2000}
-            max={9999}
-            required
-            defaultValue={seasonYear}
-          />
-        </label>
-        <button>Ver temporada</button>
-      </form>
-      <section aria-labelledby="league-title">
-        <div className="toolbar">
-          <h2 id="league-title">Liga {seasonYear}</h2>
+    <div className={styles.shell}>
+      <header className={styles.heading}>
+        <div>
+          <p className="eyebrow">Administración · Temporadas y encuentros</p>
+          <h1>Competencias del club</h1>
+        </div>
+        <div className={styles.actions}>
+          <nav className={styles.year} aria-label="Seleccionar temporada">
+            {seasonYear > 2000 && (
+              <Link
+                href={`?seasonYear=${seasonYear - 1}`}
+                aria-label="Temporada anterior"
+                scroll={false}
+              >
+                <ActionIcon name="previous" />
+              </Link>
+            )}
+            <strong aria-live="polite">{seasonYear}</strong>
+            {seasonYear < 9999 && (
+              <Link
+                href={`?seasonYear=${seasonYear + 1}`}
+                aria-label="Temporada siguiente"
+                scroll={false}
+              >
+                <ActionIcon name="next" />
+              </Link>
+            )}
+          </nav>
           {next && (
             <CreateEventDialog
               id="crear-evento"
@@ -64,57 +72,92 @@ export default async function AdminEvents({
               jornada={next}
               defaultDate={defaultDate}
               label="Preparar siguiente jornada"
+              triggerClassName={styles.primary}
             />
           )}
         </div>
+      </header>
+      {query.eliminado === "1" && <p role="status">Borrador eliminado.</p>}
+      <section aria-labelledby="league-title">
+        <h2 id="league-title">Liga {seasonYear}</h2>
         <div className={styles.jornadas}>
           {Array.from({ length: 11 }, (_, i) => i + 1).map((jornada) => {
             const event = league.find((item) => item.jornada === jornada);
+            const status =
+              event?.judgingState === "finished"
+                ? "Finalizada"
+                : event?.judgingState === "active"
+                  ? "En juzgamiento"
+                  : event
+                    ? statusLabels[event.status]
+                    : "Sin preparar";
             return (
               <article
-                className="panel stack"
+                className={`${styles.card} ${styles.jornada}`}
                 key={jornada}
                 aria-label={`Jornada ${jornada}`}
               >
-                <h3>Jornada {jornada}</h3>
+                <div className={styles.toolbar}>
+                  <h3>Jornada {jornada}</h3>
+                  <span className={styles.tile}>
+                    <ActionIcon name="camera" />
+                  </span>
+                </div>
+                <span className={styles.badge} data-state={status}>
+                  <ActionIcon
+                    name={
+                      event?.judgingState === "finished"
+                        ? "check"
+                        : event?.judgingState === "active"
+                          ? "play"
+                          : "calendar"
+                    }
+                  />
+                  {status}
+                </span>
                 {event ? (
                   <>
-                    <p>
-                      <Link href={`/admin/eventos/${event.id}`}>
-                        {event.title ?? "Evento sin título"}
-                      </Link>
-                    </p>
-                    <p>
-                      {event.judgingState === "finished"
-                        ? "Finalizada"
-                        : event.judgingState === "active"
-                          ? "En juzgamiento"
-                          : statusLabels[event.status]}
-                    </p>
                     <Link href={`/admin/eventos/${event.id}`}>
-                      {event.status === "draft"
-                        ? "Continuar borrador"
-                        : "Administrar jornada"}
+                      {event.title ?? "Evento sin título"}
                     </Link>
-                    {event.judgingState && event.announcedAt && (
-                      <Link href={`/admin/eventos/${event.id}/juzgamiento`}>
-                        {event.judgingState === "finished"
-                          ? "Ver resultados"
-                          : "Abrir juzgamiento"}
+                    <div className={styles.actions}>
+                      <Link
+                        className={styles.button}
+                        href={`/admin/eventos/${event.id}`}
+                      >
+                        <ActionIcon name="sliders" />
+                        Gestionar
                       </Link>
-                    )}
+                      {event.judgingState && event.announcedAt && (
+                        <Link
+                          className={styles.button}
+                          href={`/admin/eventos/${event.id}/juzgamiento`}
+                        >
+                          <ActionIcon
+                            name={
+                              event.judgingState === "finished"
+                                ? "trophy"
+                                : "play"
+                            }
+                          />
+                          {event.judgingState === "finished"
+                            ? "Resultados"
+                            : "Juzgar"}
+                        </Link>
+                      )}
+                    </div>
                   </>
+                ) : jornada === next ? (
+                  <CreateEventDialog
+                    id={`preparar-${seasonYear}-${jornada}`}
+                    seasonYear={seasonYear}
+                    jornada={jornada}
+                    defaultDate={defaultDate}
+                    label={`Preparar jornada ${jornada}`}
+                    triggerClassName={styles.secondary}
+                  />
                 ) : (
-                  <>
-                    <p>Sin preparar</p>
-                    <CreateEventDialog
-                      id={`preparar-${seasonYear}-${jornada}`}
-                      seasonYear={seasonYear}
-                      jornada={jornada}
-                      defaultDate={defaultDate}
-                      label={`Preparar jornada ${jornada}`}
-                    />
-                  </>
+                  <p className="muted">Pendiente</p>
                 )}
               </article>
             );
@@ -122,20 +165,23 @@ export default async function AdminEvents({
         </div>
       </section>
       <section className="stack" aria-labelledby="independent-title">
-        <div className="toolbar">
+        <div className={styles.toolbar}>
           <h2 id="independent-title">Encuentros independientes</h2>
           <CreateEventDialog
             id="crear-independiente"
             kind="independent"
             defaultDate={defaultDate}
             label="Crear encuentro independiente"
+            triggerClassName={styles.button}
           />
         </div>
-        <p>No suman puntos de liga ni clasifican a premios anuales.</p>
+        <p className="muted">
+          No suman puntos de liga ni clasifican a premios anuales.
+        </p>
         <AdminEventList
           events={events.filter((event) => event.kind === "independent")}
         />
       </section>
-    </>
+    </div>
   );
 }

@@ -1,0 +1,26 @@
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-family: var(--font-heading), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.avatar[data-division="Master"] {
+  background: var(--text);
+  color: white;
+}
+.avatar[data-division="B"] {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.avatar[data-division="C"] {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}

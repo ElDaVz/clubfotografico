@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { EventDialog } from "./event-dialog";
+import { ActionIcon } from "./action-icon";
 import { EventForm } from "./event-form";
 
 export function CreateEventDialog({
@@ -11,6 +12,7 @@ export function CreateEventDialog({
   defaultDate,
   id,
   label,
+  triggerClassName,
 }: {
   seasonYear?: number;
   jornada?: number;
@@ -18,6 +20,7 @@ export function CreateEventDialog({
   defaultDate: string;
   id: string;
   label: string;
+  triggerClassName?: string;
 }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -29,6 +32,8 @@ export function CreateEventDialog({
           : "Crear encuentro independiente"
       }
       triggerLabel={label}
+      triggerIcon={<ActionIcon name="plus" />}
+      triggerClassName={triggerClassName}
       busy={busy}
       openFromHash
     >

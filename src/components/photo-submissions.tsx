@@ -12,6 +12,7 @@ import type { listSubmissions } from "../modules/competitions/submissions";
 import { MAX_BYTES, technicalFields } from "../modules/media/rules";
 import { formatStart } from "../modules/competitions/rules";
 import { PhotoInspection } from "./photo-inspection";
+import { ActionIcon } from "./action-icon";
 import { EventDialog } from "./event-dialog";
 import { post } from "./api";
 import styles from "./photo-submissions.module.css";
@@ -371,7 +372,11 @@ export function PhotoSubmissions({
   memberDivision,
   owners,
   enabled,
+  administration = false,
+  onSnapshot,
 }: {
+  administration?: boolean;
+  onSnapshot?: (rows: Row[]) => void;
   event: EventView;
   initial: Row[];
   memberId?: string;
@@ -394,8 +399,9 @@ export function PhotoSubmissions({
     const body = await response.json();
     if (!response.ok) throw new Error(body.error);
     setRows(body.result);
+    onSnapshot?.(body.result);
     setError("");
-  }, [event.id]);
+  }, [event.id, onSnapshot]);
   useEffect(() => {
     const timer = setInterval(() => {
       setClosed(Date.now() >= new Date(event.startsAt).getTime());
@@ -423,17 +429,19 @@ export function PhotoSubmissions({
   );
   return (
     <section
-      className={styles.section}
+      className={`${styles.section} ${administration ? styles.adminSection : ""}`}
       aria-labelledby="photo-submissions-title"
     >
-      <p className="eyebrow">Convocatoria privada</p>
+      {!administration && <p className="eyebrow">Convocatoria privada</p>}
       <h2 id="photo-submissions-title">
         {owners ? "Fotografías del evento" : "Mis fotografías"}
       </h2>
-      <p>
-        Cierre: {formatStart(event.startsAt)} · Guatemala. Máximo cuatro
-        fotografías por socio.
-      </p>
+      {!administration && (
+        <p>
+          Cierre: {formatStart(event.startsAt)} · Guatemala. Máximo cuatro
+          fotografías por socio.
+        </p>
+      )}
       {!enabled && (
         <p role="status">
           El almacenamiento de fotografías todavía no está configurado. Contacta
@@ -449,7 +457,11 @@ export function PhotoSubmissions({
       {error && <p role="alert">{error}</p>}
       {owners && (
         <>
-          <div className={`panel ${styles.filters}`}>
+          <div
+            className={
+              administration ? styles.adminFilters : `panel ${styles.filters}`
+            }
+          >
             <label>
               Socio
               <select
@@ -466,19 +478,41 @@ export function PhotoSubmissions({
                 ))}
               </select>
             </label>
-            <label>
-              División
-              <select
-                aria-label="División"
-                value={division}
-                onChange={(event) => setDivision(event.target.value)}
+            {administration ? (
+              <div
+                className={styles.divisionChips}
+                role="group"
+                aria-label="Filtrar fotografías por división"
               >
-                <option value="">Todas</option>
-                {["Master", "A", "B", "C"].map((value) => (
-                  <option key={value}>{value}</option>
+                <span>División</span>
+                {["", "Master", "A", "B", "C"].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={division === value}
+                    onClick={() => setDivision(value)}
+                  >
+                    {value || "Todas"}
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+            ) : (
+              <>
+                <label>
+                  División
+                  <select
+                    aria-label="División"
+                    value={division}
+                    onChange={(event) => setDivision(event.target.value)}
+                  >
+                    <option value="">Todas</option>
+                    {["Master", "A", "B", "C"].map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
             <label>
               Estado de fotografía
               <select
@@ -496,133 +530,227 @@ export function PhotoSubmissions({
             </label>
           </div>
           <p>{filtered.length} espacios registrados</p>
-          <div className={styles.table}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Socio</th>
-                  <th>División</th>
-                  <th>Espacio</th>
-                  <th>Título</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.name}</td>
-                    <td>{row.division}</td>
-                    <td>{row.slot}</td>
-                    <td>{row.title || row.pendingTitle || "—"}</td>
-                    <td>{statuses[row.status]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!owner && (
-            <p>
+          {administration ? (
+            <div className={styles.adminPhotos}>
+              {filtered.map((row) => (
+                <article key={row.id} className={styles.adminPhoto}>
+                  {row.mediaId ? (
+                    <PhotoInspection
+                      photo={{
+                        id: row.mediaId,
+                        src: `/api/submissions/${row.mediaId}/file`,
+                        title: row.title || "Sin título",
+                        author: row.name,
+                        division: row.division,
+                        context: "Fotografías del evento",
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/submissions/${row.mediaId}/file`}
+                        alt={row.title || "Fotografía del evento"}
+                        loading="lazy"
+                      />
+                    </PhotoInspection>
+                  ) : (
+                    <div className={styles.photoPlaceholder}>
+                      <ActionIcon name="camera" />
+                      <span>{statuses[row.status]}</span>
+                    </div>
+                  )}
+                  <div className={styles.photoInfo}>
+                    <span className={styles.photoDivision}>
+                      División {row.division}
+                    </span>
+                    <h3>{row.title || row.pendingTitle || "Sin título"}</h3>
+                    <p>
+                      {row.name} · Espacio {row.slot}
+                    </p>
+                    <span className={styles.photoStatus}>
+                      {statuses[row.status]}
+                    </span>
+                  </div>
+                </article>
+              ))}
+              {!filtered.length && (
+                <p className={styles.emptyPhotos}>
+                  {rows.length
+                    ? "No hay fotografías que coincidan con los filtros."
+                    : "Aún no hay fotografías."}
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className={styles.table}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Socio</th>
+                      <th>División</th>
+                      <th>Espacio</th>
+                      <th>Título</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.name}</td>
+                        <td>{row.division}</td>
+                        <td>{row.slot}</td>
+                        <td>{row.title || row.pendingTitle || "—"}</td>
+                        <td>{statuses[row.status]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          {!owner && !administration && (
+            <p className="muted">
               Selecciona un socio para revisar sus cuatro espacios o subir una
               fotografía en su nombre.
             </p>
           )}
         </>
       )}
-      {owner && (
-        <>
-          <p className="panel">
-            {owners
-              ? owners.find((item) => item.id === owner)?.name
-              : "Tu participación"}{" "}
-            · División {currentDivision ?? "asignada"}
-            {config
-              ? ` · ${config.theme} · ${config.category === "bw" ? "Blanco y negro" : "Color"}`
-              : ""}
-          </p>
-          <p>
-            {owned.filter((row) => row.mediaId).length} de 4 fotografías
-            inscritas · {owned.filter((row) => row.pendingId).length} en
-            validación
-          </p>
+      {(owner || administration) && (
+        <div className={administration ? styles.adminManager : undefined}>
+          {owner && !administration && (
+            <>
+              <p className="panel">
+                {owners
+                  ? owners.find((item) => item.id === owner)?.name
+                  : "Tu participación"}{" "}
+                · División {currentDivision ?? "asignada"}
+                {config
+                  ? ` · ${config.theme} · ${config.category === "bw" ? "Blanco y negro" : "Color"}`
+                  : ""}
+              </p>
+              <p>
+                {owned.filter((row) => row.mediaId).length} de 4 fotografías
+                inscritas · {owned.filter((row) => row.pendingId).length} en
+                validación
+              </p>
+            </>
+          )}
           <EventDialog
-            key={owner}
-            id={`fotografias-${owner}`}
+            key={administration ? event.id : owner}
+            id={administration ? `subir-${event.id}` : `fotografias-${owner}`}
             title={owners ? "Fotografías del socio" : "Mis fotografías"}
             triggerLabel={
-              owners ? "Administrar fotografías" : "Ver mis fotografías"
+              owners
+                ? administration
+                  ? closed
+                    ? "Revisar fotografías de un socio"
+                    : "Subir por un socio"
+                  : "Administrar fotografías"
+                : "Ver mis fotografías"
+            }
+            triggerIcon={
+              administration ? <ActionIcon name="upload" /> : undefined
             }
             busy={galleryBusy}
             wide
           >
-            <nav
-              className={styles.carousel}
-              aria-label="Carrusel de fotografías"
-            >
-              <button
-                type="button"
-                className="secondary"
-                disabled={galleryBusy}
-                aria-label="Fotografía anterior"
-                onClick={() =>
-                  setActiveSlot((value) => (value === 1 ? 4 : value - 1))
-                }
-              >
-                ←
-              </button>
-              <div className={styles.positions}>
-                {[1, 2, 3, 4].map((value) => (
+            {administration && (
+              <label>
+                Socio para fotografías
+                <select
+                  value={owner}
+                  disabled={galleryBusy}
+                  onChange={(event) => {
+                    setOwner(event.target.value);
+                    setActiveSlot(1);
+                  }}
+                >
+                  <option value="">Selecciona un socio</option>
+                  {owners?.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                      {member.active ? "" : " (Inactivo)"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {owner && (
+              <>
+                <nav
+                  className={styles.carousel}
+                  aria-label="Carrusel de fotografías"
+                >
                   <button
-                    key={value}
                     type="button"
                     className="secondary"
                     disabled={galleryBusy}
-                    aria-label={`Ir a fotografía ${value}`}
-                    aria-current={activeSlot === value ? "step" : undefined}
-                    onClick={() => setActiveSlot(value)}
+                    aria-label="Fotografía anterior"
+                    onClick={() =>
+                      setActiveSlot((value) => (value === 1 ? 4 : value - 1))
+                    }
                   >
-                    {value}
+                    ←
                   </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="secondary"
-                disabled={galleryBusy}
-                aria-label="Fotografía siguiente"
-                onClick={() =>
-                  setActiveSlot((value) => (value === 4 ? 1 : value + 1))
-                }
-              >
-                →
-              </button>
-            </nav>
-            <p role="status" className={styles.position}>
-              Fotografía {activeSlot} de 4
-            </p>
-            {[1, 2, 3, 4].map((slot) => {
-              const entry = owned.find((row) => row.slot === slot);
-              return (
-                <PhotoSlot
-                  key={`${owner}-${slot}`}
-                  slot={slot}
-                  hidden={activeSlot !== slot}
-                  galleryBusy={galleryBusy}
-                  onBusyChange={setGalleryBusy}
-                  entry={entry}
-                  closed={closed}
-                  enabled={
-                    enabled &&
-                    (!owners ||
-                      Boolean(owners.find((item) => item.id === owner)?.active))
-                  }
-                  onRefresh={refresh}
-                  eventId={event.id}
-                  memberId={owner}
-                />
-              );
-            })}
+                  <div className={styles.positions}>
+                    {[1, 2, 3, 4].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className="secondary"
+                        disabled={galleryBusy}
+                        aria-label={`Ir a fotografía ${value}`}
+                        aria-current={activeSlot === value ? "step" : undefined}
+                        onClick={() => setActiveSlot(value)}
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={galleryBusy}
+                    aria-label="Fotografía siguiente"
+                    onClick={() =>
+                      setActiveSlot((value) => (value === 4 ? 1 : value + 1))
+                    }
+                  >
+                    →
+                  </button>
+                </nav>
+                <p role="status" className={styles.position}>
+                  Fotografía {activeSlot} de 4
+                </p>
+                {[1, 2, 3, 4].map((slot) => {
+                  const entry = owned.find((row) => row.slot === slot);
+                  return (
+                    <PhotoSlot
+                      key={`${owner}-${slot}`}
+                      slot={slot}
+                      hidden={activeSlot !== slot}
+                      galleryBusy={galleryBusy}
+                      onBusyChange={setGalleryBusy}
+                      entry={entry}
+                      closed={closed}
+                      enabled={
+                        enabled &&
+                        (!owners ||
+                          Boolean(
+                            owners.find((item) => item.id === owner)?.active,
+                          ))
+                      }
+                      onRefresh={refresh}
+                      eventId={event.id}
+                      memberId={owner}
+                    />
+                  );
+                })}
+              </>
+            )}
           </EventDialog>
-        </>
+        </div>
       )}
     </section>
   );

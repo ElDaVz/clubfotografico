@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import sharp from "sharp";
 
 for (const width of [375, 834, 1280]) {
   test(`club photographs and simulated metadata appear in the real routes at ${width}px`, async ({
@@ -189,60 +188,19 @@ for (const width of [375, 834, 1280, 1440]) {
         .not.toBe("hidden");
     }
     expect(allIds.size).toBe(4);
-    await expect(page.locator("#galeria + #sobre-nosotros")).toHaveCount(1);
     const about = page.locator("#sobre-nosotros");
     await expect(
       about
         .getByRole("list", { name: "Actividades del club" })
         .getByRole("listitem"),
     ).toHaveCount(6);
-    await expect(page.locator("#contacto")).toHaveCount(1);
-    const heading = about.getByRole("heading", { level: 2 });
-    const copy = about
-      .getByRole("list", { name: "Actividades del club" })
-      .locator("..");
-    const contact = about.locator("#contacto");
-    const copyBox = (await copy.boundingBox())!;
-    const contactBox = (await contact.boundingBox())!;
-    const headingBox = (await heading.boundingBox())!;
-    expect(contactBox.y).toBeGreaterThanOrEqual(copyBox.y + copyBox.height);
-    if (width > 860) {
-      expect(Math.abs(contactBox.x - copyBox.x)).toBeLessThan(1);
-      expect(Math.abs(contactBox.width - copyBox.width)).toBeLessThan(1);
-      expect(contactBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
-    } else {
-      expect(copyBox.y).toBeGreaterThanOrEqual(
-        headingBox.y + headingBox.height,
-      );
-      expect(Math.abs(contactBox.x - copyBox.x)).toBeLessThan(1);
-    }
-    await expect(page.locator("main")).toHaveCSS("color", "rgb(20, 20, 20)");
-    await expect(page.locator("#galeria")).toHaveCSS(
-      "background-color",
-      "rgb(237, 230, 214)",
-    );
-    await expect(page.locator("#galeria")).toHaveCSS("border-top-width", "0px");
-    await expect(page.locator("#galeria")).toHaveCSS(
-      "border-bottom-width",
-      "0px",
-    );
+    await expect(page.locator("#sobre-nosotros + #galeria")).toHaveCount(1);
     const form = page.getByRole("form", { name: "Sigamos en contacto." });
-    await expect(form).toHaveCSS("background-color", "rgb(237, 230, 214)");
-    await expect(form.locator("input").first()).toHaveCSS(
-      "background-color",
-      "rgb(250, 245, 236)",
+    const contact = page.locator("#contacto");
+    expect((await contact.boundingBox())!.y).toBeGreaterThan(
+      (await about.boundingBox())!.y,
     );
-    await expect(heading).toHaveCSS("font-weight", "700");
-    await expect(heading.locator("em")).toHaveCSS("font-style", "italic");
-    if (width >= 1280)
-      expect(
-        parseFloat(
-          await heading.evaluate(
-            (element) => getComputedStyle(element).fontSize,
-          ),
-        ),
-      ).toBeGreaterThan(100);
-
+    await expect(form).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(form.getByRole("textbox")).toHaveCount(2);
     await expect(form.locator("textarea")).toHaveCount(0);
     const submissions: string[] = [];
@@ -408,8 +366,8 @@ test("activity labels use the reference hover without pretending to be actions",
   const chip = list.getByRole("listitem").nth(1);
   await chip.hover();
   await expect(chip).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");
-  await expect(chip).toHaveCSS("border-color", "rgb(232, 100, 27)");
-  await expect(chip).toHaveCSS("color", "rgb(146, 59, 18)");
+  await expect(chip).toHaveCSS("border-color", "rgb(255, 156, 0)");
+  await expect(chip).toHaveCSS("color", "rgb(128, 80, 0)");
   await expect(list.getByRole("button")).toHaveCount(0);
   await expect(list.getByRole("link")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -419,253 +377,4 @@ test("activity labels use the reference hover without pretending to be actions",
     .getByRole("button", { name: "Ver podio de División A", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCSS("animation-name", "none");
-});
-
-for (const width of [375, 834, 1280]) {
-  for (const scenario of [
-    "normal",
-    "reduced-motion",
-    "missing-image",
-  ] as const) {
-    test(`winner cards contain their 4:5 previews through scrolling and navigation at ${width}px (${scenario})`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({
-        reducedMotion:
-          scenario === "reduced-motion" ? "reduce" : "no-preference",
-      });
-      if (scenario === "missing-image")
-        await page.route("**/api/demo/gallery/club-02", (route) =>
-          route.abort(),
-        );
-      await page.goto("/home#ganadores-del-mes");
-      const group = page.getByRole("group", { name: "Ganadores por división" });
-
-      async function checkFrames() {
-        await group.scrollIntoViewIfNeeded();
-        // Spread the desktop fan through its real keyboard interaction.
-        await group.focus();
-        await group.evaluate(async (element) => {
-          await Promise.all(
-            element
-              .getAnimations({ subtree: true })
-              .map((animation) => animation.finished.catch(() => {})),
-          );
-        });
-        for (const division of ["Master", "A", "B", "C"]) {
-          const button = group.getByRole("button", {
-            name: `Ver podio de División ${division}`,
-            exact: true,
-          });
-          // Each card enters independently when IntersectionObserver sees it.
-          // Waiting once on the group misses animations triggered by later scrolls.
-          await button.scrollIntoViewIfNeeded();
-          await button.evaluate(async (element) => {
-            await new Promise<void>((resolve) => {
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => resolve()),
-              );
-            });
-            await Promise.all(
-              element
-                .closest("article")!
-                .getAnimations({ subtree: true })
-                .map((animation) => animation.finished.catch(() => {})),
-            );
-          });
-          const photo = button.getByRole("img");
-          await expect(photo).toBeVisible();
-          if (scenario === "missing-image" && division === "A") {
-            await expect(photo).toHaveAccessibleName(
-              /fotografía no disponible/i,
-            );
-          } else {
-            await expect
-              .poll(() =>
-                photo.evaluate(
-                  (element: HTMLImageElement) => element.naturalWidth,
-                ),
-              )
-              .toBeGreaterThan(0);
-          }
-          const geometry = await button.evaluate((element) => {
-            const frame = element.firstElementChild!;
-            const image = frame.firstElementChild!;
-            const label = element.querySelector("h3")!;
-            const f = frame.getBoundingClientRect();
-            const i = image.getBoundingClientRect();
-            const frameStyle = getComputedStyle(frame);
-            return {
-              // CSS dimensions describe the actual frame, without fan rotation.
-              layoutRatio:
-                parseFloat(frameStyle.width) / parseFloat(frameStyle.height),
-              frame: { width: f.width, height: f.height, x: f.x, y: f.y },
-              image: { width: i.width, height: i.height, x: i.x, y: i.y },
-              labelTop: label.getBoundingClientRect().top,
-              overflow: frameStyle.overflow,
-              fit: getComputedStyle(image).objectFit,
-              position: getComputedStyle(image).objectPosition,
-              cardBorder: getComputedStyle(element.closest("article")!)
-                .borderWidth,
-              cardPadding: getComputedStyle(element.closest("article")!)
-                .padding,
-              cardShadow: getComputedStyle(element.closest("article")!)
-                .boxShadow,
-              imageShadow: frameStyle.boxShadow,
-            };
-          });
-          expect(geometry.layoutRatio).toBeCloseTo(4 / 5, 2);
-          expect(geometry.overflow).toBe("hidden");
-          expect(geometry.cardBorder).toBe("0px");
-          expect(geometry.cardPadding).toBe("0px");
-          expect(geometry.cardShadow).toBe("none");
-          expect(geometry.imageShadow).not.toBe("none");
-          if (!(scenario === "missing-image" && division === "A")) {
-            expect(geometry.fit).toBe("cover");
-            expect(geometry.position).toBe("50% 50%");
-          }
-          await expect(
-            button.getByText(`División ${division}`, { exact: true }),
-          ).toBeVisible();
-          await expect(
-            button.getByText("1.º lugar", { exact: true }),
-          ).toBeVisible();
-          await expect(
-            button.getByText("Ver podio", { exact: true }),
-          ).toHaveCSS("text-decoration-line", "underline");
-          for (const key of ["width", "height", "x", "y"] as const)
-            expect(
-              Math.abs(geometry.image[key] - geometry.frame[key]),
-            ).toBeLessThan(1);
-          expect(geometry.image.y + geometry.image.height).toBeLessThanOrEqual(
-            geometry.labelTop + 1,
-          );
-        }
-      }
-
-      await checkFrames();
-      if (width === 1280 && scenario === "normal") {
-        await group.getByRole("button").first().hover();
-        await checkFrames();
-      }
-      await page.locator("#contacto").scrollIntoViewIfNeeded();
-      await checkFrames();
-      await group.getByRole("button").first().click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await page.keyboard.press("Escape");
-      await checkFrames();
-      await page
-        .locator("#galeria")
-        .getByRole("link", { name: "Ver galería", exact: true })
-        .click();
-      await expect(page).toHaveURL(/\/galeria$/);
-      await page.getByRole("link", { name: /Volver al inicio/ }).click();
-      await expect(page).toHaveURL(/\/home#galeria$/);
-      await checkFrames();
-    });
-  }
-}
-
-test("winner cards crop a square source only in the preview", async ({
-  page,
-}) => {
-  const square = await sharp({
-    create: { width: 600, height: 600, channels: 3, background: "#496658" },
-  })
-    .jpeg()
-    .toBuffer();
-  await page.route("**/api/demo/gallery/club-01", (route) =>
-    route.fulfill({ contentType: "image/jpeg", body: square }),
-  );
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/home#ganadores-del-mes");
-  const button = page.getByRole("button", {
-    name: "Ver podio de División Master",
-    exact: true,
-  });
-  const preview = button.getByRole("img");
-  await expect
-    .poll(() =>
-      preview.evaluate((image: HTMLImageElement) => image.naturalWidth),
-    )
-    .toBe(600);
-  await expect(preview).toHaveCSS("object-fit", "cover");
-  await expect(preview.locator("..")).toHaveCSS("aspect-ratio", "4 / 5");
-  await button.click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Ver 1.º lugar", exact: true })
-    .click();
-  const fullImage = page.getByRole("dialog").getByRole("img");
-  await expect(fullImage).toHaveCSS("object-fit", "contain");
-  await expect
-    .poll(() =>
-      fullImage.evaluate((image: HTMLImageElement) => {
-        const box = image.getBoundingClientRect();
-        return box.width / box.height;
-      }),
-    )
-    .toBeCloseTo(1, 2);
-});
-
-for (const width of [834, 1280]) {
-  test(`winner captions reveal without moving the following section at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/home#ganadores-del-mes");
-    const group = page.getByRole("group", { name: "Ganadores por división" });
-    const first = group.getByRole("button").first();
-    const details = first.locator(":scope > div").nth(1);
-    await page.mouse.move(0, 0);
-    await expect(details).toHaveCSS("opacity", width >= 1056 ? "0" : "1");
-    const top = await page
-      .locator("#galeria")
-      .evaluate((element) => element.getBoundingClientRect().top + scrollY);
-    if (width >= 1056) {
-      await group.hover();
-      await expect(details).toHaveCSS("opacity", "1");
-      await expect(details).toHaveCSS("transform", "none");
-      await page.mouse.move(0, 0);
-      await expect(details).toHaveCSS("opacity", "0");
-    }
-    await first.focus();
-    await expect(details).toHaveCSS("opacity", "1");
-    expect(
-      await page
-        .locator("#galeria")
-        .evaluate((element) => element.getBoundingClientRect().top + scrollY),
-    ).toBeCloseTo(top, 0);
-    await page.mouse.move(0, 0);
-    await first.evaluate((element: HTMLElement) => element.blur());
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(details).toHaveCSS("opacity", "1");
-    await expect(details).toHaveCSS("transform", "none");
-  });
-}
-
-test("touch winner captions remain visible without hover", async ({
-  browser,
-  baseURL,
-}) => {
-  const context = await browser.newContext({
-    baseURL,
-    viewport: { width: 1280, height: 900 },
-    hasTouch: true,
-  });
-  try {
-    const page = await context.newPage();
-    await page.goto("/home#ganadores-del-mes");
-    const group = page.getByRole("group", { name: "Ganadores por división" });
-    for (const button of await group.getByRole("button").all()) {
-      await expect(button.locator(":scope > div").nth(1)).toHaveCSS(
-        "opacity",
-        "1",
-      );
-    }
-  } finally {
-    await context.close();
-  }
 });

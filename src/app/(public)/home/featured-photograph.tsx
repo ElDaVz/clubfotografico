@@ -244,9 +244,9 @@ export function FeaturedPhotograph({ published }: { published?: Photograph }) {
         </figure>
         <div className={styles.caption}>
           <p className="eyebrow">{photograph.month} · Una mirada del club</p>
-          <h2 id="photo-title">
+          <h1 id="photo-title">
             Foto del <em>mes.</em>
-          </h2>
+          </h1>
           <div className={styles.plaque}>
             <p className={styles.winner}>Ganadora</p>
             <p className={styles.author}>{photograph.author}</p>

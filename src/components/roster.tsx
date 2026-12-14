@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { listMembers } from "../modules/membership/service";
 import type { ImportRow } from "../modules/membership/roster";
+import { EventDialog } from "./event-dialog";
+import { InitialsAvatar } from "./initials-avatar";
+import { ActionIcon } from "./action-icon";
 import { post } from "./api";
 import styles from "./roster.module.css";
 import {
@@ -17,9 +20,11 @@ type Invitation = { link: string; expiresAt: string };
 function DivisionChange({
   member,
   disabled,
+  onBusy,
 }: {
   member: Member;
   disabled: boolean;
+  onBusy: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const [division, setDivision] = useState(member.division);
@@ -30,6 +35,7 @@ function DivisionChange({
     if (busy || disabled) return;
     const form = event.currentTarget;
     setBusy(true);
+    onBusy(true);
     setMessage("");
     try {
       await post("/api/admin/miembros", {
@@ -50,6 +56,7 @@ function DivisionChange({
       );
     } finally {
       setBusy(false);
+      onBusy(false);
     }
   }
   return (
@@ -112,9 +119,26 @@ export function Roster({
   initialFilters?: Partial<MemberFilters>;
 }) {
   const router = useRouter();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = members.find((member) => member.id === selectedId);
+  const [tab, setTab] = useState("Perfil");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
+  function dismissMember() {
+    setSelectedId(null);
+    setInvitation(null);
+    setMessage("");
+    requestAnimationFrame(() => {
+      (returnFocus.current?.isConnected
+        ? returnFocus.current
+        : searchInput.current
+      )?.focus();
+    });
+  }
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [csv, setCsv] = useState("");
+  const fileRead = useRef(0);
   const [preview, setPreview] = useState<ImportRow[] | null>(null);
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [search, setSearch] = useState(initialFilters?.search ?? "");
@@ -158,7 +182,10 @@ export function Roster({
       { action: "create", name: new FormData(form).get("name") },
       "Socio registrado en división C.",
     );
-    if (result) form.reset();
+    if (result) {
+      form.reset();
+      form.closest("dialog")?.close();
+    }
   }
 
   async function generate(event: FormEvent<HTMLFormElement>, member: Member) {
@@ -178,229 +205,342 @@ export function Roster({
 
   return (
     <>
-      <p role="status" aria-live="polite">
-        {message}
-      </p>
-      {invitation && (
-        <section className={styles.invitation} aria-label="Invitación creada">
-          <h2>Compartir en privado</h2>
-          <label>
-            Enlace de invitación
-            <input
-              value={invitation.link}
-              readOnly
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          </label>
-          <p>
-            Vence:{" "}
-            {new Intl.DateTimeFormat("es-GT", {
-              timeZone: "America/Guatemala",
-              dateStyle: "medium",
-              timeStyle: "short",
-            }).format(new Date(invitation.expiresAt))}{" "}
-            (Guatemala).
-          </p>
-          <p>
-            Se muestra únicamente ahora. Crear otra invitación invalida la
-            anterior.
-          </p>
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(invitation.link);
-                setMessage("Enlace copiado.");
-              } catch {
-                setMessage("Selecciona y copia el enlace manualmente.");
-              }
-            }}
+      <header className={styles.heading}>
+        <div>
+          <p className={styles.eyebrow}>Padrón</p>
+          <h1>Socios del club</h1>
+        </div>
+        <div className={styles.actions}>
+          <EventDialog
+            compact
+            resetOnClose
+            id="register-member"
+            title="Registrar socio"
+            triggerLabel="Registrar socio"
+            triggerClassName={styles.primary}
+            triggerIcon={<ActionIcon name="plus" />}
+            busy={busy}
+            onDismiss={() => setMessage("")}
           >
-            Copiar enlace
-          </button>
-        </section>
-      )}
-      <div className={styles.tools}>
-        <section className="panel">
-          <h2>Registrar socio</h2>
-          <form className="stack" onSubmit={create}>
-            <label>
-              Nombre del socio
-              <input name="name" required maxLength={120} />
-            </label>
-            <p className="muted">Los socios nuevos ingresan a la división C.</p>
-            <button disabled={busy}>Registrar socio</button>
-          </form>
-        </section>
-        <section className="panel">
-          <h2>Importar padrón inicial</h2>
-          <p>
-            Exporta una copia aprobada a CSV UTF-8 con las columnas{" "}
-            <code>nombre,division</code>. Divisiones: Master, A, B, C. No se
-            combinan nombres duplicados.
-          </p>
-          <label>
-            Archivo CSV
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              disabled={busy}
-              onChange={async (event) => {
-                setPreview(null);
-                const file = event.target.files?.[0];
-                if (!file) return;
-                if (file.size > 48_000) {
-                  setMessage("El CSV supera el límite de 48 KB.");
-                  setCsv("");
-                  return;
-                }
-                try {
-                  setCsv(await file.text());
-                } catch {
-                  setMessage("No fue posible leer el archivo.");
-                }
-              }}
-            />
-          </label>
-          <button
-            disabled={busy || !csv}
-            type="button"
-            onClick={async () => {
+            {() => (
+              <section className="stack">
+                <form className="stack" onSubmit={create}>
+                  <label>
+                    Nombre del socio
+                    <input name="name" required maxLength={120} />
+                  </label>
+                  <p className="muted">
+                    Los socios nuevos ingresan a la división C.
+                  </p>
+                  <button disabled={busy}>Registrar socio</button>
+                </form>
+                <p role="status">{message}</p>
+              </section>
+            )}
+          </EventDialog>
+          <EventDialog
+            compact
+            triggerIcon={<ActionIcon name="upload" />}
+            id="import-members"
+            title="Importar CSV"
+            triggerLabel="Importar CSV"
+            triggerClassName={styles.outline}
+            busy={busy}
+            onDismiss={() => {
+              fileRead.current++;
+              setCsv("");
               setPreview(null);
-              const result = await run<ImportRow[]>(
-                { action: "preview", csv },
-                "Vista previa validada. Confirma para importar.",
-              );
-              if (result) setPreview(result);
+              setMessage("");
             }}
           >
-            Validar y previsualizar
-          </button>
-          {preview && (
-            <>
-              <div className={styles.preview}>
-                <table>
-                  <caption>Vista previa del padrón</caption>
-                  <thead>
-                    <tr>
-                      <th>Nombre</th>
-                      <th>División</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.map((row, index) => (
-                      <tr key={index}>
-                        <td>{row.name}</td>
-                        <td>{row.division}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <button
-                disabled={busy}
-                type="button"
-                onClick={async () => {
-                  const result = await run<{ count: number }>(
-                    { action: "import", csv, confirmed: true },
-                    "Padrón importado.",
-                  );
-                  if (result) {
+            {() => (
+              <section className="stack">
+                <p>
+                  Exporta una copia aprobada a CSV UTF-8 con las columnas{" "}
+                  <code>nombre,division</code>. Divisiones: Master, A, B, C. No
+                  se combinan nombres duplicados.
+                </p>
+                <label>
+                  Archivo CSV
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    disabled={busy}
+                    onChange={async (event) => {
+                      const readId = ++fileRead.current;
+                      setPreview(null);
+                      setCsv("");
+                      setMessage("");
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 48_000) {
+                        setMessage("El CSV supera el límite de 48 KB.");
+                        setCsv("");
+                        return;
+                      }
+                      try {
+                        const value = await file.text();
+                        if (readId === fileRead.current) setCsv(value);
+                      } catch {
+                        if (readId === fileRead.current)
+                          setMessage("No fue posible leer el archivo.");
+                      }
+                    }}
+                  />
+                </label>
+                <button
+                  disabled={busy || !csv}
+                  type="button"
+                  onClick={async () => {
                     setPreview(null);
-                    setCsv("");
-                  }
-                }}
-              >
-                Confirmar importación de {preview.length} socios
-              </button>
-            </>
-          )}
-        </section>
-      </div>
-      <section className="panel" id="padron">
+                    const result = await run<ImportRow[]>(
+                      { action: "preview", csv },
+                      "Vista previa validada. Confirma para importar.",
+                    );
+                    if (result) setPreview(result);
+                  }}
+                >
+                  Validar y previsualizar
+                </button>
+                {preview && (
+                  <>
+                    <div className={styles.preview}>
+                      <table>
+                        <caption>Vista previa del padrón</caption>
+                        <thead>
+                          <tr>
+                            <th>Nombre</th>
+                            <th>División</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {preview.map((row, index) => (
+                            <tr key={index}>
+                              <td>{row.name}</td>
+                              <td>{row.division}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={async () => {
+                        const result = await run<{ count: number }>(
+                          { action: "import", csv, confirmed: true },
+                          "Padrón importado.",
+                        );
+                        if (result) {
+                          setPreview(null);
+                          setCsv("");
+                        }
+                      }}
+                    >
+                      Confirmar importación de {preview.length} socios
+                    </button>
+                  </>
+                )}
+                <p role="status">{message}</p>
+              </section>
+            )}
+          </EventDialog>
+        </div>
+      </header>
+      <section className={styles.card} id="padron">
         <h2>Socios ({members.length})</h2>
-        <label>
-          Buscar socio
+        <label className={styles.search}>
+          <span className={styles.searchLabel}>Buscar socio</span>
+          <ActionIcon name="inspect" />
           <input
+            ref={searchInput}
             type="search"
-            placeholder="Nombre o usuario"
+            placeholder="Buscar nombre o usuario"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        <div className="filter-grid">
-          <div>
-            <label htmlFor="member-division">Filtrar por división</label>
-            <select
-              id="member-division"
-              value={division}
-              onChange={(event) => setDivision(event.target.value)}
+        <div className={styles.filters}>
+          {(
+            [
+              [
+                "Filtrar por división",
+                division,
+                setDivision,
+                [
+                  ["", "Todas"],
+                  ["Master", "Master"],
+                  ["A", "A"],
+                  ["B", "B"],
+                  ["C", "C"],
+                ],
+              ],
+              [
+                "Estado de membresía",
+                status,
+                setStatus,
+                [
+                  ["", "Todas"],
+                  ["active", "Activa"],
+                  ["inactive", "Inactiva"],
+                ],
+              ],
+              [
+                "Estado de cuenta",
+                activation,
+                setActivation,
+                [
+                  ["", "Todas"],
+                  ["activated", "Activada"],
+                  ["pending", "Sin activar"],
+                ],
+              ],
+            ] as const
+          ).map(([label, value, update, options]) => (
+            <div
+              role="group"
+              aria-label={label}
+              key={label}
+              className={styles.chips}
             >
-              <option value="">Todas las divisiones</option>
-              {["Master", "A", "B", "C"].map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
+              <span>
+                {label === "Filtrar por división"
+                  ? "División"
+                  : label === "Estado de membresía"
+                    ? "Membresía"
+                    : "Cuenta"}
+              </span>
+              {options.map(([key, text]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={value === key}
+                  onClick={() => update(key)}
+                >
+                  {text}
+                </button>
               ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="member-status">Estado de membresía</label>
-            <select
-              id="member-status"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Todos los estados</option>
-              <option value="active">Activa</option>
-              <option value="inactive">Inactiva</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="member-activation">Estado de cuenta</label>
-            <select
-              id="member-activation"
-              value={activation}
-              onChange={(event) => setActivation(event.target.value)}
-            >
-              <option value="">Todas las cuentas</option>
-              <option value="activated">Activada</option>
-              <option value="pending">Sin activar</option>
-            </select>
-          </div>
+            </div>
+          ))}
         </div>
         <div className="toolbar">
           <p aria-live="polite">
             {filtered.length} de {members.length} socios
           </p>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              setSearch("");
-              setDivision("");
-              setStatus("");
-              setActivation("");
-            }}
-          >
-            Limpiar filtros
-          </button>
         </div>
         {!filtered.length && members.length > 0 && (
           <p>No hay socios que coincidan con los filtros.</p>
         )}
-        {filtered.map((member) => (
-          <details
-            key={member.id}
-            className={styles.member}
-            data-testid="member-row"
+        <div className={styles.members}>
+          {filtered.map((member) => (
+            <button
+              key={member.id}
+              type="button"
+              className={styles.member}
+              data-testid="member-row"
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                returnFocus.current = event.currentTarget;
+                setMessage("");
+                setInvitation(null);
+                setTab("Perfil");
+                setSelectedId(member.id);
+              }}
+            >
+              <InitialsAvatar name={member.name} division={member.division} />
+              <span className={styles.identity}>
+                <strong>{member.name}</strong>
+                {member.username && <small>@{member.username}</small>}
+              </span>
+              <span className={styles.badges}>
+                <span>División {member.division}</span>
+                <span data-active={member.active}>
+                  {member.active ? "Activa" : "Inactiva"}
+                </span>
+                <span>
+                  {member.activated ? "Cuenta activada" : "Sin activar"}
+                </span>
+              </span>
+              <ActionIcon name="next" />
+            </button>
+          ))}
+        </div>
+        {!members.length && (
+          <p>
+            No hay socios registrados. Agrega uno o importa el padrón aprobado.
+          </p>
+        )}
+      </section>
+      {selected && (
+        <EventDialog
+          key={selected.id}
+          compact
+          id="member-detail"
+          title={selected.name}
+          triggerLabel="Ficha del socio"
+          hideTrigger
+          open
+          busy={busy}
+          onDismiss={dismissMember}
+        >
+          <div className={styles.detailHeading}>
+            <InitialsAvatar name={selected.name} division={selected.division} />
+            <div>
+              <strong>{selected.name}</strong>
+              {selected.username && <p>@{selected.username}</p>}
+              <p>
+                División {selected.division} ·{" "}
+                {selected.active ? "Activa" : "Inactiva"} ·{" "}
+                {selected.activated ? "Cuenta activada" : "Sin activar"}
+              </p>
+            </div>
+          </div>
+          <div
+            role="tablist"
+            aria-label="Ficha del socio"
+            className={styles.tabs}
           >
-            <summary>
-              {member.name} · {member.division} ·{" "}
-              {member.active ? "Activo" : "Inactivo"} ·{" "}
-              {member.activated ? "Cuenta activada" : "Sin activar"}
-            </summary>
-            {member.username && <p>Usuario: {member.username}</p>}
+            {["Perfil", "División", "Acceso"].map((name, index, tabs) => (
+              <button
+                key={name}
+                id={`member-tab-${index}`}
+                role="tab"
+                type="button"
+                aria-selected={tab === name}
+                aria-controls={`member-panel-${index}`}
+                tabIndex={tab === name ? 0 : -1}
+                disabled={busy}
+                onClick={() => setTab(name)}
+                onKeyDown={(event) => {
+                  const offset =
+                    event.key === "ArrowRight"
+                      ? 1
+                      : event.key === "ArrowLeft"
+                        ? -1
+                        : 0;
+                  if (!offset && event.key !== "Home" && event.key !== "End")
+                    return;
+                  event.preventDefault();
+                  const next =
+                    event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? 2
+                        : (index + offset + tabs.length) % tabs.length;
+                  setTab(tabs[next]);
+                  document.getElementById(`member-tab-${next}`)?.focus();
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div
+            role="tabpanel"
+            id="member-panel-0"
+            aria-labelledby="member-tab-0"
+            hidden={tab !== "Perfil"}
+          >
             <form
               className="stack"
               onSubmit={async (event) => {
@@ -409,7 +549,7 @@ export function Roster({
                 await run(
                   {
                     action: "update",
-                    id: member.id,
+                    id: selected.id,
                     name: form.get("name"),
                     active: form.get("active") === "on",
                   },
@@ -420,36 +560,97 @@ export function Roster({
               <label>
                 Nombre
                 <input
+                  disabled={busy}
                   name="name"
-                  defaultValue={member.name}
+                  defaultValue={selected.name}
                   required
                   maxLength={120}
                 />
               </label>
               <label className="checkbox">
                 <input
+                  disabled={busy}
                   type="checkbox"
                   name="active"
-                  defaultChecked={member.active}
+                  defaultChecked={selected.active}
                 />
                 Membresía activa
               </label>
               <button disabled={busy}>Guardar socio</button>
             </form>
+
+            <p className="muted">
+              Desactivar la membresía conserva su cuenta, fotografías e
+              historial.
+            </p>
+          </div>
+          <div
+            role="tabpanel"
+            id="member-panel-1"
+            aria-labelledby="member-tab-1"
+            hidden={tab !== "División"}
+          >
+            <div
+              className={styles.capacity}
+              aria-label="Ocupación de divisiones"
+            >
+              {(["Master", "A", "B", "C"] as const).map((division) => (
+                <span key={division}>
+                  División {division}
+                  <strong>
+                    {
+                      members.filter(
+                        (member) =>
+                          member.active && member.division === division,
+                      ).length
+                    }{" "}
+                    /{" "}
+                    {division === "Master"
+                      ? 3
+                      : division === "A"
+                        ? 8
+                        : division === "B"
+                          ? 10
+                          : "Sin límite"}
+                  </strong>
+                </span>
+              ))}
+            </div>
             <DivisionChange
-              key={`${member.id}-${member.division}`}
-              member={member}
+              key={`${selected.id}-${selected.division}`}
+              member={selected}
               disabled={busy}
+              onBusy={setBusy}
             />
-            {member.active && (
+          </div>
+          <div
+            role="tabpanel"
+            id="member-panel-2"
+            aria-labelledby="member-tab-2"
+            hidden={tab !== "Acceso"}
+          >
+            <p>
+              {selected.activated
+                ? "Genera un enlace de recuperación después de confirmar su identidad."
+                : "Comparte una invitación privada para que el socio elija su usuario y contraseña."}
+            </p>
+            {!selected.active && (
+              <p>Activa la membresía para generar un enlace de acceso.</p>
+            )}
+            {selected.active && (
               <form
                 className="stack"
-                onSubmit={(event) => void generate(event, member)}
+                onSubmit={(event) => void generate(event, selected)}
               >
-                {member.activated && (
+                {selected.activated && (
                   <label>
                     Identidad confirmada
-                    <select name="verification" required defaultValue="">
+                    <select
+                      name="verification"
+                      required
+                      defaultValue=""
+                      disabled={busy}
+                    >
                       <option value="" disabled>
                         Selecciona cómo verificaste su identidad
                       </option>
@@ -461,20 +662,61 @@ export function Roster({
                   </label>
                 )}
                 <button className="secondary" disabled={busy}>
-                  {member.activated
+                  {selected.activated
                     ? "Crear enlace de recuperación"
                     : "Crear invitación de activación"}
                 </button>
               </form>
             )}
-          </details>
-        ))}
-        {!members.length && (
-          <p>
-            No hay socios registrados. Agrega uno o importa el padrón aprobado.
+
+            {selected.active && invitation && (
+              <section
+                className={styles.invitation}
+                aria-label="Invitación creada"
+              >
+                <h2>Compartir en privado</h2>
+                <label>
+                  Enlace de invitación
+                  <input
+                    value={invitation.link}
+                    readOnly
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                </label>
+                <p>
+                  Vence:{" "}
+                  {new Intl.DateTimeFormat("es-GT", {
+                    timeZone: "America/Guatemala",
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(invitation.expiresAt))}{" "}
+                  (Guatemala).
+                </p>
+                <p>
+                  Se muestra únicamente ahora. Crear otra invitación invalida la
+                  anterior.
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(invitation.link);
+                      setMessage("Enlace copiado.");
+                    } catch {
+                      setMessage("Selecciona y copia el enlace manualmente.");
+                    }
+                  }}
+                >
+                  Copiar enlace
+                </button>
+              </section>
+            )}
+          </div>
+          <p role="status" aria-live="polite">
+            {message}
           </p>
-        )}
-      </section>
+        </EventDialog>
+      )}
     </>
   );
 }

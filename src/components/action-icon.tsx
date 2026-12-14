@@ -2,6 +2,13 @@ export function ActionIcon({
   name,
 }: {
   name:
+    | "camera"
+    | "lock"
+    | "play"
+    | "edit"
+    | "trash"
+    | "scales"
+    | "upload"
     | "previous"
     | "next"
     | "inspect"
@@ -9,9 +16,41 @@ export function ActionIcon({
     | "download"
     | "info"
     | "plus"
-    | "filter";
+    | "filter"
+    | "users"
+    | "userCheck"
+    | "userMinus"
+    | "calendar"
+    | "check"
+    | "alert"
+    | "sliders"
+    | "globe"
+    | "list"
+    | "clock";
 }) {
   const paths = {
+    camera: "M3 6h4l2-3h6l2 3h4v15H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+    lock: "M4 11h16v11H4z M7 11V7a5 5 0 0 1 10 0v4",
+    play: "m8 4 12 8-12 8z",
+    edit: "m16 3 5 5 M4 20l4-1L21 6a2 2 0 0 0-3-3L5 16z M12 21h9",
+    trash: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
+    scales: "M12 3v18 M7 21h10 M4 7h16 M5 7l-4 8h8z M19 7l-4 8h8z",
+    upload: "M12 16V3 m-5 5 5-5 5 5 M4 16v5h16v-5",
+    users:
+      "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M16 3a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+    userCheck:
+      "M15 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 11l2 2 4-4",
+    userMinus:
+      "M15 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 11h6",
+    calendar: "M8 2v4 M16 2v4 M3 10h18 M3 4h18v18H3z",
+    check: "m5 12 4 4L19 6",
+    alert: "M12 8v5 M12 17v.1 M12 3 1 21h22z",
+    sliders: "M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6",
+    globe:
+      "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M2 12h20 M12 2c6 6 6 14 0 20 M12 2c-6 6-6 14 0 20",
+    list: "M8 6h13 M8 12h13 M8 18h13 M3 6h.1 M3 12h.1 M3 18h.1",
+    clock: "M12 8v4l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
+
     previous: "m15 18-6-6 6-6",
     next: "m9 18 6-6-6-6",
     inspect: "M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",

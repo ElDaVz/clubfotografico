@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "../../modules/authentication/session";
+import { SiteBrand } from "../../components/site-brand";
 import { AdminNav } from "../../components/admin-nav";
 import { Logout } from "../../components/logout";
 import styles from "./admin.module.css";
@@ -14,10 +15,7 @@ export default async function AdminLayout({
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <Link href="/admin" className={styles.brand}>
-          Club <span>Fotográfico</span>
-          <small>Quetzaltenango</small>
-        </Link>
+        <SiteBrand href="/admin" />
         <AdminNav />
         <div className={styles.sidebarFoot}>
           <Link href="/mi-cuenta">Mi cuenta</Link>

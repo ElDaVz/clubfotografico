@@ -1,0 +1,12 @@
+.title {
+  font-size: clamp(2.5rem, 4vw, 3.8rem);
+  font-weight: 500;
+  line-height: 1.05;
+  margin: 0;
+}
+.title em {
+  color: var(--muted);
+}
+.eyebrow {
+  margin-bottom: 0.5rem;
+}

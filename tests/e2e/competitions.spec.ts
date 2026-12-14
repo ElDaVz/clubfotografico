@@ -93,7 +93,12 @@ test("admin prepares and announces an event; members see themes and rescheduling
     .click();
   await expect(page).toHaveURL(/\/admin\/eventos\/[a-f0-9-]+$/);
   const id = page.url().split("/").at(-1)!;
-  await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("main > div > header").getByText("Borrador", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Editar borrador", exact: true })
+    .click();
   await page.getByText("Revisar anuncio", { exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Anunciar competencia", exact: true }),
@@ -145,10 +150,17 @@ test("admin prepares and announces an event; members see themes and rescheduling
     await page
       .getByRole("button", { name: "Anunciar competencia", exact: true })
       .click();
-    await expect(page.getByText("Anunciado", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .locator("main > div > header")
+        .getByText("Anunciado", { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("form", { name: "Editar borrador" }),
     ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Reprogramar encuentro", exact: true })
+      .click();
     await expect(page.getByLabel("Nueva fecha")).toBeVisible();
     expect(
       await page.evaluate(
@@ -257,6 +269,12 @@ test("a stale admin form cannot overwrite a saved configuration", async ({
   try {
     await other.goto(`/admin/eventos/${id}`);
     await page
+      .getByRole("button", { name: "Editar borrador", exact: true })
+      .click();
+    await other
+      .getByRole("button", { name: "Editar borrador", exact: true })
+      .click();
+    await page
       .getByLabel("Temática de Master", { exact: true })
       .fill("Configuración guardada");
     await page
@@ -294,7 +312,9 @@ test("expired announced events display a closed deadline and cannot be reopened"
   await login(page, "admin.eventos");
   await page.goto(`/admin/eventos/${id}`);
   await expect(
-    page.getByText("Convocatoria cerrada", { exact: true }),
+    page
+      .locator("main > div > header")
+      .getByText("Convocatoria cerrada", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("form", { name: "Reprogramar competencia" }),
@@ -496,6 +516,9 @@ test("EVT-16 and EVT-17 failed creation retains data and blocks dismissal while 
     .click();
   await expect(page).toHaveURL(/\/admin\/eventos\/[a-f0-9-]+$/);
   await expect(page.getByText("Fecha u hora actualizada")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Editar borrador", exact: true })
+    .click();
   const edit = page.getByRole("form", { name: "Editar borrador", exact: true });
   await expect(edit.getByLabel("Motivo del cambio de horario")).toHaveCount(0);
   await edit
@@ -588,10 +611,7 @@ test("EVT-18 deletion requires confirmation and fresh revision; announced events
   await expect(eventDetails(admin, id, true)).rejects.toMatchObject({
     status: 404,
   });
-  await page.getByLabel("Temporada", { exact: true }).fill(String(year));
-  await page
-    .getByRole("button", { name: "Ver temporada", exact: true })
-    .click();
+  await page.goto(`/admin/eventos?seasonYear=${year}`);
   const released = page.getByRole("article", {
     name: "Jornada 1",
     exact: true,
@@ -643,6 +663,7 @@ test("EVT-23 and EVT-24 show a custom event name and safely rename announced eve
       exact: true,
     }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Título", exact: true }).click();
   const form = page.getByRole("form", { name: "Cambiar título del evento" });
   await form
     .getByLabel("Título del evento", { exact: true })
@@ -656,10 +677,7 @@ test("EVT-23 and EVT-24 show a custom event name and safely rename announced eve
     }),
   ).toBeVisible();
   await page.goto("/admin/eventos");
-  await page.getByLabel("Temporada", { exact: true }).fill(String(year));
-  await page
-    .getByRole("button", { name: "Ver temporada", exact: true })
-    .click();
+  await page.goto(`/admin/eventos?seasonYear=${year}`);
   const jornada = page.getByRole("article", { name: "Jornada 1", exact: true });
   const title = jornada.getByRole("link", {
     name: "Luces de Quetzaltenango",
@@ -708,7 +726,7 @@ for (const width of [375, 834, 1280]) {
       exact: true,
     });
     await expect(
-      firstSlot.getByRole("link", { name: "Continuar borrador" }),
+      firstSlot.getByRole("link", { name: "Gestionar" }),
     ).toHaveAttribute("href", `/admin/eventos/${first.id}`);
     await expect(firstSlot.getByRole("button")).toHaveCount(0);
     await page
@@ -734,6 +752,9 @@ for (const width of [375, 834, 1280]) {
       jornada: 2,
       kind: "league",
     });
+    await page
+      .getByRole("button", { name: "Editar borrador", exact: true })
+      .click();
     await page.getByLabel("Fecha del encuentro").fill(`${year + 1}-01-05`);
     await page
       .getByLabel("Motivo del cambio de horario")
@@ -792,6 +813,9 @@ test("PUB-34 event banner and information become public on announcement without 
   try {
     await login(page, "admin.eventos");
     await page.goto(`/admin/eventos/${id}`);
+    await page
+      .getByRole("button", { name: "Editar borrador", exact: true })
+      .click();
     const form = page.getByRole("form", {
       name: "Editar borrador",
       exact: true,
@@ -829,11 +853,18 @@ test("PUB-34 event banner and information become public on announcement without 
     await processMediaJob({ accept: acceptBanner, reject: rejectBanner });
     await page.reload();
     await expect(page.getByAltText("Banner de Miradas del club")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Editar borrador", exact: true })
+      .click();
     await page.getByText("Revisar anuncio", { exact: true }).click();
     await page
       .getByRole("button", { name: "Anunciar competencia", exact: true })
       .click();
-    await expect(page.getByText("Anunciado", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .locator("main > div > header")
+        .getByText("Anunciado", { exact: true }),
+    ).toBeVisible();
     const bannerResponse = await request.get(`/api/events/${id}/banner`);
     expect(bannerResponse.status()).toBe(200);
     expect(bannerResponse.headers()["content-type"]).toBe("image/jpeg");

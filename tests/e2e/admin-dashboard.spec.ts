@@ -139,8 +139,15 @@ for (const width of [375, 1280]) {
           .locator("strong"),
       ).toHaveText(count);
     }
-    const upcoming = page.getByRole("region", { name: "Próxima competencia" });
-    await expect(upcoming).toContainText(periodLabel(year + 1, 2));
+    const pending = page.getByRole("region", { name: "Pendiente de juzgar" });
+    await expect(pending).toContainText(periodLabel(year, 3));
+    await expect(
+      pending.getByRole("listitem").filter({ hasText: "Convocatoria cerrada" }),
+    ).toHaveAttribute("aria-current", "step");
+    await expect(page.locator("aside .brand-logo")).toHaveAttribute(
+      "src",
+      "/brand/club-logo.svg",
+    );
     await expect(
       page.getByRole("region", { name: "Acciones pendientes" }),
     ).toContainText("1 socio activo con cuenta sin activar.");
@@ -162,32 +169,61 @@ for (const width of [375, 1280]) {
       .click();
     await expect(page.getByTestId("member-row")).toHaveCount(1);
     await expect(page.getByTestId("member-row")).toContainText("Ana Pendiente");
-    await page.getByRole("button", { name: "Limpiar filtros" }).click();
+    await page
+      .getByRole("group", { name: "Filtrar por división", exact: true })
+      .getByRole("button", { name: "Todas", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Estado de membresía", exact: true })
+      .getByRole("button", { name: "Todas", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Estado de cuenta", exact: true })
+      .getByRole("button", { name: "Todas", exact: true })
+      .click();
+    await page.getByRole("searchbox", { name: "Buscar socio" }).clear();
     await expect(page.getByTestId("member-row")).toHaveCount(3);
     await page.getByLabel("Buscar socio", { exact: true }).fill("CAMARA.BRUNO");
     await page
-      .getByLabel("Filtrar por división", { exact: true })
-      .selectOption("C");
+      .getByRole("group", { name: "Filtrar por división", exact: true })
+      .getByRole("button", { name: "C", exact: true })
+      .click();
     await expect(
       page.getByText("No hay socios que coincidan con los filtros."),
     ).toBeVisible();
     await page
-      .getByLabel("Filtrar por división", { exact: true })
-      .selectOption("B");
+      .getByRole("group", { name: "Filtrar por división", exact: true })
+      .getByRole("button", { name: "B", exact: true })
+      .click();
     await page
-      .getByLabel("Estado de cuenta", { exact: true })
-      .selectOption("activated");
+      .getByRole("group", { name: "Estado de cuenta", exact: true })
+      .getByRole("button", { name: "Activada", exact: true })
+      .click();
     await page
-      .getByLabel("Estado de membresía", { exact: true })
-      .selectOption("active");
+      .getByRole("group", { name: "Estado de membresía", exact: true })
+      .getByRole("button", { name: "Activa", exact: true })
+      .click();
     await expect(page.getByTestId("member-row")).toHaveCount(1);
     await expect(page.getByTestId("member-row")).toContainText(
       "Bruno Activado",
     );
-    await page.getByRole("button", { name: "Limpiar filtros" }).click();
     await page
-      .getByLabel("Estado de membresía", { exact: true })
-      .selectOption("inactive");
+      .getByRole("group", { name: "Filtrar por división", exact: true })
+      .getByRole("button", { name: "Todas", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Estado de membresía", exact: true })
+      .getByRole("button", { name: "Todas", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Estado de cuenta", exact: true })
+      .getByRole("button", { name: "Todas", exact: true })
+      .click();
+    await page.getByRole("searchbox", { name: "Buscar socio" }).clear();
+    await page
+      .getByRole("group", { name: "Estado de membresía", exact: true })
+      .getByRole("button", { name: "Inactiva", exact: true })
+      .click();
     await expect(page.getByTestId("member-row")).toHaveCount(1);
     await expect(page.getByTestId("member-row")).toContainText(
       "Celia Inactiva",
@@ -205,24 +241,18 @@ for (const width of [375, 1280]) {
       .getByRole("navigation", { name: "Administración" })
       .getByRole("link", { name: "Eventos", exact: true })
       .click();
-    await page.getByLabel("Temporada", { exact: true }).fill(String(year));
-    await page
-      .getByRole("button", { name: "Ver temporada", exact: true })
-      .click();
+    await page.goto(`/admin/eventos?seasonYear=${year}`);
     const firstJornada = page.getByRole("article", {
       name: "Jornada 1",
       exact: true,
     });
     await expect(
-      firstJornada.getByRole("link", { name: "Continuar borrador" }),
+      firstJornada.getByRole("link", { name: "Gestionar" }),
     ).toHaveAttribute("href", `/admin/eventos/${draft.id}`);
     await expect(
       page.getByRole("article", { name: "Jornada 3", exact: true }),
     ).toContainText("Convocatoria cerrada");
-    await page.getByLabel("Temporada", { exact: true }).fill(String(year + 1));
-    await page
-      .getByRole("button", { name: "Ver temporada", exact: true })
-      .click();
+    await page.goto(`/admin/eventos?seasonYear=${year + 1}`);
     await expect(
       page.getByRole("article", { name: "Jornada 1", exact: true }),
     ).toContainText("Sin preparar");
@@ -244,7 +274,7 @@ test("PUB-28 empty dashboard is honest and member/anonymous access is rejected",
   await login(page);
   await page.goto("/admin");
   await expect(
-    page.getByText("No hay una próxima competencia anunciada."),
+    page.getByText("No hay competencias para mostrar."),
   ).toBeVisible();
   await expect(page.getByText("No hay borradores pendientes.")).toBeVisible();
   await expect(

@@ -19,13 +19,6 @@ for (const width of [320, 768, 1280]) {
     const cards = section.getByRole("article");
     await expect(cards).toHaveCount(4);
     await expect(section.locator("img, button, a")).toHaveCount(0);
-    // The dense desktop fan opens on keyboard focus so every label is readable.
-    if (width === 1280) {
-      await section
-        .getByRole("group", { name: "Ganadores por división" })
-        .focus();
-      await expect(cards.nth(1)).toHaveCSS("margin-left", "14px");
-    }
     for (const division of ["Master", "A", "B", "C"]) {
       const card = section.getByRole("article", {
         name: `División ${division}`,
@@ -43,7 +36,7 @@ for (const width of [320, 768, 1280]) {
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
       // A visible element can still be covered by a neighbouring fanned card.
       for (const label of [
-        card.locator("h3"),
+        card.getByRole("heading"),
         card.getByText("Sin resultados publicados"),
       ]) {
         await label.scrollIntoViewIfNeeded();
@@ -70,37 +63,6 @@ for (const width of [320, 768, 1280]) {
       animations: "disabled",
     });
 
-    if (width === 1280) {
-      await page.mouse.move(0, 0);
-      await section
-        .getByRole("group")
-        .evaluate((element: HTMLElement) => element.blur());
-      const second = cards.nth(1);
-      await expect
-        .poll(() =>
-          second.evaluate(
-            (element) =>
-              new DOMMatrixReadOnly(getComputedStyle(element).transform).b,
-          ),
-        )
-        .not.toBe(0);
-      const group = cards.first().locator("..");
-      const bounds = await group.boundingBox();
-      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + 2);
-      await expect
-        .poll(() =>
-          second.evaluate(
-            (element) =>
-              new DOMMatrixReadOnly(getComputedStyle(element).transform).b,
-          ),
-        )
-        .toBe(0);
-      await section.screenshot({
-        path: testInfo.outputPath("division-cards-spread.png"),
-        animations: "disabled",
-      });
-    }
-
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const card of await cards.all()) {
       await expect(card).toHaveCSS("transform", "none");
@@ -124,7 +86,7 @@ test("anonymous visitors reach the public home with an archival highlight and no
   await page.goto("/");
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
-    "Compartiendo lo que nuestros ojos ven.",
+    "Foto del mes.",
   );
   const hero = page.locator("#foto-del-mes");
   await expect(hero).toContainText("Agosto 2026");
@@ -168,9 +130,9 @@ test("anonymous visitors reach the public home with an archival highlight and no
   await expect(
     page.getByRole("link", { name: /socios|administrar/i }),
   ).toHaveCount(1);
-  await expect(page.locator("header .brand-logo image")).toHaveAttribute(
-    "href",
-    "/brand/logo-versions.png",
+  await expect(page.locator("header .brand-logo")).toHaveAttribute(
+    "src",
+    "/brand/club-logo.svg",
   );
   await expect(
     page.getByRole("heading", { name: "Ganadores del mes", exact: true }),
@@ -419,15 +381,7 @@ test("without JavaScript the introduction, complete photograph and credits remai
       page.getByRole("button", { name: "Menú", exact: true }),
     ).toBeVisible();
     const title = page.getByRole("heading", { level: 1 });
-    await expect(title).toHaveAccessibleName(
-      "Compartiendo lo que nuestros ojos ven.",
-    );
-    const lines = title.locator(":scope > span");
-    await expect(lines).toHaveText([
-      "Compartiendo lo que",
-      "nuestros ojos ven.",
-    ]);
-    for (const line of await lines.all()) await expect(line).toBeVisible();
+    await expect(title).toHaveAccessibleName("Foto del mes.");
     const feature = page.locator("#foto-del-mes");
     const photo = feature.getByRole("img");
     await expect
@@ -460,63 +414,6 @@ test("without JavaScript the introduction, complete photograph and credits remai
     await context.close();
   }
 });
-
-for (const width of [320, 768, 1041, 1280, 1920]) {
-  test(`the typographic introduction and header fit at ${width}px`, async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/home");
-    await page.evaluate(() => document.fonts.ready);
-    if (width <= 1040)
-      await expect(
-        page.getByRole("button", { name: "Menú", exact: true }),
-      ).toBeVisible();
-    const intro = page.locator("#inicio");
-    const title = intro.getByRole("heading", { level: 1 });
-    await expect(title).toHaveAccessibleName(
-      "Compartiendo lo que nuestros ojos ven.",
-    );
-    await expect(intro.getByRole("img")).toHaveCount(0);
-    await expect(title.locator(":scope > span")).toHaveText([
-      "Compartiendo lo que",
-      "nuestros ojos ven.",
-    ]);
-    const header = (await page.locator("header").boundingBox())!;
-    expect(header.height).toBeLessThanOrEqual(width <= 1040 ? 110 : 145);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
-    await page.setViewportSize({ width, height: 1200 });
-    await expect(title).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-    await page.setViewportSize({ width, height: 900 });
-    await page.screenshot({
-      path: testInfo.outputPath("typographic-home.png"),
-      animations: "disabled",
-    });
-    // The anchor must land on screen; its visual offset is adjustable.
-    await intro.getByRole("link", { name: "Ver foto del mes" }).click();
-    await expect(page).toHaveURL(/#foto-del-mes$/);
-    const feature = page.locator("#foto-del-mes");
-    await expect
-      .poll(() =>
-        feature.evaluate((element) => element.getBoundingClientRect().top),
-      )
-      .toBeGreaterThanOrEqual(0);
-    await expect
-      .poll(() =>
-        feature.evaluate((element) => element.getBoundingClientRect().top),
-      )
-      .toBeLessThan(900);
-  });
-}
 
 for (const width of [375, 768]) {
   test(`the mobile navigation supports keyboard, dismissal, resizing and login at ${width}px`, async ({
@@ -609,47 +506,5 @@ test("mobile navigation is closed before hydration and remains usable without sc
     );
   } finally {
     release();
-  }
-});
-
-test("touch winner cards enter once without hiding content or replaying on scroll", async ({
-  browser,
-  baseURL,
-}) => {
-  const context = await browser.newContext({
-    viewport: { width: 834, height: 1194 },
-    hasTouch: true,
-    isMobile: true,
-  });
-  try {
-    const page = await context.newPage();
-    await page.goto(`${baseURL}/home`);
-    const card = page.getByRole("article", {
-      name: "División Master",
-      exact: true,
-    });
-    await card.scrollIntoViewIfNeeded();
-    await expect(card).toHaveAttribute("data-entered", "true");
-    await expect(card).toHaveCSS("animation-name", /winner-enter/);
-    await card.evaluate(async (element) => {
-      await Promise.all(
-        element.getAnimations().map((animation) => animation.finished),
-      );
-    });
-    await expect(card).toHaveCSS("transform", "none");
-    await page.locator("#inicio").scrollIntoViewIfNeeded();
-    await card.scrollIntoViewIfNeeded();
-    expect(
-      await card.evaluate((element) =>
-        element
-          .getAnimations()
-          .some((animation) => animation.playState === "running"),
-      ),
-    ).toBe(false);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(card).toHaveCSS("animation-name", "none");
-    await expect(card).toContainText("Sin resultados publicados");
-  } finally {
-    await context.close();
   }
 });

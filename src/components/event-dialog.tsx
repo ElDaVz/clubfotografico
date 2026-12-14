@@ -13,7 +13,21 @@ export function EventDialog({
   destructive = false,
   openFromHash = false,
   children,
+  open = false,
+  onDismiss,
+  triggerClassName,
+  hideTrigger = false,
+  iconOnly = false,
+  compact = false,
+  resetOnClose = false,
 }: {
+  resetOnClose?: boolean;
+  iconOnly?: boolean;
+  compact?: boolean;
+  open?: boolean;
+  onDismiss?: () => void;
+  triggerClassName?: string;
+  hideTrigger?: boolean;
   id: string;
   title: string;
   triggerLabel: string;
@@ -44,6 +58,9 @@ export function EventDialog({
     }
   }, []);
   useEffect(() => {
+    if (open) show();
+  }, [open, show]);
+  useEffect(() => {
     function hashChanged() {
       if (openFromHash && window.location.hash === `#${id}`) show();
     }
@@ -59,7 +76,10 @@ export function EventDialog({
   }, [busy]);
   function finishClose() {
     if (dialog.current?.open) return;
+    const wasOpen = previousOverflow.current !== null;
     restoreScroll();
+    if (resetOnClose) setOpened(false);
+    if (wasOpen) onDismiss?.();
     if (openFromHash && window.location.hash === `#${id}`)
       window.history.replaceState(
         window.history.state,
@@ -78,19 +98,24 @@ export function EventDialog({
       <button
         ref={trigger}
         type="button"
-        className={destructive ? styles.danger : undefined}
+        hidden={hideTrigger}
+        className={
+          triggerClassName ?? (destructive ? styles.danger : undefined)
+        }
         onClick={show}
         disabled={busy}
+        aria-label={iconOnly ? triggerLabel : undefined}
+        title={iconOnly ? triggerLabel : undefined}
         aria-haspopup="dialog"
         aria-controls={id}
       >
         {triggerIcon && <>{triggerIcon} </>}
-        {triggerLabel}
+        {!iconOnly && triggerLabel}
       </button>
       <dialog
         ref={dialog}
         id={id}
-        className={`${styles.dialog} ${wide ? styles.wide : ""}`}
+        className={`${styles.dialog} ${compact ? styles.compact : ""} ${wide ? styles.wide : ""}`}
         aria-labelledby={`${id}-title`}
         aria-busy={busy}
         tabIndex={-1}
