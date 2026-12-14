@@ -31,9 +31,13 @@ export async function runDemoSession(
   const pending = new Set<Promise<void>>();
   function signalChildren(signal: NodeJS.Signals) {
     for (const record of children) {
-      if (record.closed && !record.persistent) continue;
+      if (record.closed) continue;
       try {
-        if (process.platform !== "win32" && record.child.pid)
+        if (
+          !record.persistent &&
+          process.platform !== "win32" &&
+          record.child.pid
+        )
           process.kill(-record.child.pid, signal);
         else if (!record.closed) record.child.kill(signal);
       } catch (error) {
@@ -45,6 +49,7 @@ export async function runDemoSession(
   function stop() {
     if (stopping) return;
     stopping = true;
+    console.log("Cerrando la demo y sus procesos…");
     signalChildren("SIGTERM");
     forceStop = setTimeout(() => signalChildren("SIGKILL"), 5000);
     forceStop.unref();
@@ -55,7 +60,9 @@ export async function runDemoSession(
       const child = spawn(process.execPath, args, {
         env,
         stdio: "inherit",
-        detached: process.platform !== "win32",
+        // Runtime services must receive terminal Ctrl+C even if npm/supervisor exits.
+        // Short preparation commands retain their own groups for bounded cancellation.
+        detached: !persistent && process.platform !== "win32",
       });
       const record = { child, persistent, closed: false };
       children.push(record);
@@ -137,8 +144,6 @@ export async function runDemoSession(
     await Promise.allSettled([...pending]);
     if (forceStop) clearTimeout(forceStop);
     signalChildren("SIGKILL");
-    process.off("SIGINT", stop);
-    process.off("SIGTERM", stop);
     // Do not remove data while a process might still own a database/media operation.
     if (signalFailed)
       throw new DevelopmentError(
@@ -162,6 +167,10 @@ export async function runDemoSession(
   } catch (error) {
     // A cleanup/ownership failure takes precedence: never report a successful reset.
     failure = error;
+  } finally {
+    // Keep handling repeated Ctrl+C until resource cleanup has actually finished.
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
   }
   if (failure) throw failure;
 }

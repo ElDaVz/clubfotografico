@@ -58,7 +58,10 @@ beforeEach(() => {
     const child = Object.assign(new EventEmitter(), {
       pid: 910_000 + children.length,
       exitCode: null,
-      kill: vi.fn(),
+      kill: vi.fn((signal) => {
+        queueMicrotask(() => child.emit("close", 0, signal));
+        return true;
+      }),
     }) as unknown as ChildProcess;
     children.push(child);
     return child;
@@ -132,8 +135,8 @@ it("recovers an old demo, builds once, starts the app without HMR and cleans up 
       NEXTAUTH_URL: "https://demo.example.com",
     });
   vi.mocked(removeDemo).mockImplementation(async () => {
-    expect(process.kill).toHaveBeenCalledWith(-children[2].pid!, "SIGTERM");
-    expect(process.kill).toHaveBeenCalledWith(-children[3].pid!, "SIGTERM");
+    expect(children[2].kill).toHaveBeenCalledWith("SIGTERM");
+    expect(children[3].kill).toHaveBeenCalledWith("SIGTERM");
     exists = false;
   });
   stop();
@@ -173,7 +176,7 @@ it("stops the server and cleans up if its worker exits unexpectedly", async () =
   await vi.waitFor(() => expect(children).toHaveLength(4));
   children[3].emit("close", 1);
   await failed;
-  expect(process.kill).toHaveBeenCalledWith(-children[2].pid!, "SIGTERM");
+  expect(children[2].kill).toHaveBeenCalledWith("SIGTERM");
   expect(exists).toBe(false);
   expect(removeDemo).toHaveBeenCalledOnce();
 });
@@ -194,7 +197,7 @@ it("retains the owned sandbox when process shutdown cannot be verified", async (
   await prepare();
   children[1].emit("close", 0);
   await vi.waitFor(() => expect(children).toHaveLength(4));
-  vi.mocked(process.kill).mockImplementation(() => {
+  vi.mocked(children[2].kill).mockImplementation(() => {
     throw Object.assign(new Error("cannot signal"), { code: "EPERM" });
   });
   stop();
@@ -203,4 +206,59 @@ it("retains the owned sandbox when process shutdown cannot be verified", async (
   await failed;
   expect(removeDemo).not.toHaveBeenCalled();
   expect(exists).toBe(true);
+});
+
+it("keeps runtime services in the terminal group and handles repeated Ctrl+C through cleanup", async () => {
+  const previousInt = new Set(process.listeners("SIGINT"));
+  const running = runDemoSession(vi.fn());
+  await prepare();
+  expect(vi.mocked(spawn).mock.calls[0][2]?.detached).toBe(
+    process.platform !== "win32",
+  );
+  children[1].emit("close", 0);
+  await vi.waitFor(() => expect(children).toHaveLength(4));
+  expect(vi.mocked(spawn).mock.calls[2][2]?.detached).toBe(false);
+  expect(vi.mocked(spawn).mock.calls[3][2]?.detached).toBe(false);
+  const interrupt = process
+    .listeners("SIGINT")
+    .find((listener) => !previousInt.has(listener))!;
+  let releaseCleanup!: () => void;
+  vi.mocked(removeDemo).mockImplementation(async () => {
+    expect(process.listeners("SIGINT")).toContain(interrupt);
+    interrupt("SIGINT");
+    await new Promise<void>((resolve) => {
+      releaseCleanup = resolve;
+    });
+    exists = false;
+  });
+  interrupt("SIGINT");
+  await vi.waitFor(() => expect(releaseCleanup).toBeDefined());
+  expect(children[2].kill).toHaveBeenCalledWith("SIGTERM");
+  expect(children[3].kill).toHaveBeenCalledWith("SIGTERM");
+  releaseCleanup();
+  await running;
+  expect(new Set(process.listeners("SIGINT"))).toEqual(previousInt);
+});
+
+it("forces a stuck runtime service to stop before deleting the sandbox", async () => {
+  const running = runDemoSession(vi.fn());
+  await prepare();
+  children[1].emit("close", 0);
+  await vi.waitFor(() => expect(children).toHaveLength(4));
+  vi.mocked(children[2].kill).mockImplementation((signal) => {
+    if (signal === "SIGKILL")
+      queueMicrotask(() => children[2].emit("close", null, signal));
+    return true;
+  });
+  vi.useFakeTimers();
+  try {
+    stop();
+    expect(removeDemo).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5000);
+    await running;
+    expect(children[2].kill).toHaveBeenCalledWith("SIGKILL");
+    expect(removeDemo).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });
