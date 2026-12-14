@@ -10,4 +10,4 @@ Local font assets support the [approved visual reference](../../specs/publishing
 
 The unmodified static and variable TTF files and their license notices are committed together. Next.js serves these assets locally with font-display swap and system fallbacks.
 
-Public closing headings use the real Bold and Bold Italic faces; their font variable is scoped to the public layout. Other screens retain their existing heading font. See [public styling](../../specs/publishing.md#mockup-fidelity-and-deterministic-aperture).
+Public closing headings use the real Bold and Bold Italic faces; their font variable is scoped to the public layout. Other screens retain their existing heading font. See [public styling](../../specs/publishing.md#mockup-fidelity-and-opening-behavior).

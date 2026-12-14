@@ -2,10 +2,20 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { FocusOverlay } from "../../../components/focus-overlay";
-import styles from "./home.module.css";
+import styles from "./featured-photograph.module.css";
 
-const archive = {
+type Photograph = {
+  src: string;
+  width: number;
+  height: number;
+  author: string;
+  month: string;
+  theme: string;
+  alt: string;
+  title?: string;
+};
+
+const archive: Photograph = {
   src: "/photographs/foto-del-mes-agosto-2026.jpg",
   width: 720,
   height: 540,
@@ -15,202 +25,132 @@ const archive = {
   alt: "Flores en una copa de cristal, iluminadas sobre una superficie clara con una larga sombra diagonal.",
 };
 
-function coordinate(value: number) {
-  return value.toFixed(4);
-}
+const apertures = ["1.4", "2", "2.8", "4", "5.6", "8", "11", "16"];
 
-function ApertureDial() {
-  return (
-    <svg
-      className={styles.apertureDial}
-      viewBox="-100 -100 200 200"
-      aria-hidden="true"
-    >
-      <circle r="96" fill="none" stroke="currentColor" />
-      {Array.from({ length: 72 }, (_, i) => {
-        const angle = (i * Math.PI) / 36;
-        const inside = i % 9 === 0 ? 87 : 92;
-        return (
-          <line
-            key={i}
-            x1={coordinate(Math.sin(angle) * 96)}
-            y1={coordinate(-Math.cos(angle) * 96)}
-            x2={coordinate(Math.sin(angle) * inside)}
-            y2={coordinate(-Math.cos(angle) * inside)}
-            stroke="currentColor"
-            strokeWidth="0.6"
-          />
-        );
-      })}
-      {["1.4", "2", "2.8", "4", "5.6", "8", "11", "16"].map((value, i) => (
-        <text
-          key={value}
-          x={coordinate(Math.sin((i * Math.PI) / 4) * 81)}
-          y={coordinate(-Math.cos((i * Math.PI) / 4) * 81 + 2)}
-          textAnchor="middle"
-          fontSize="5"
-          fill="currentColor"
-        >
-          ƒ/{value}
-        </text>
-      ))}
-    </svg>
-  );
-}
-
-export function FeaturedPhotograph({ published }: { published?: typeof archive & { title: string } }) {
+export function FeaturedPhotograph({ published }: { published?: Photograph }) {
   const photograph = published ?? archive;
   const [failed, setFailed] = useState(false);
-  const [imageSize, setImageSize] = useState<{
-    width: number;
-    height: number;
-  } | null>(null);
-  const [focusReady, setFocusReady] = useState(false);
-  const size = imageSize ?? photograph;
+  const [natural, setNatural] = useState({
+    width: photograph.width,
+    height: photograph.height,
+  });
   const feature = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const composition = useRef<HTMLElement>(null);
+  const ratio = natural.width / natural.height;
 
   useEffect(() => {
     const element = feature.current;
-    const content = stage.current;
-    const figure = composition.current;
-    if (!element || !content || !figure) return;
+    if (!element) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
     let disposed = false;
-    let visible = true;
-    let start = 0;
-    let distance = 0;
-    let lastProgress = -1;
-    let focusActive: boolean | undefined;
-    let layout = "";
-    const layoutKey = () =>
-      `${element.clientWidth}:${element.offsetHeight}:${content.offsetHeight}:${figure.offsetHeight}`;
-    const update = () => {
-      frame = 0;
-      if (disposed || document.hidden) return;
-      const enabled = element.dataset.reveal === "true";
-      const progress = enabled
-        ? distance > 0
-          ? Math.min(1, Math.max(0, (window.scrollY - start) / distance))
-          : 1
-        : 0;
-      if (progress !== lastProgress) {
-        element.style.setProperty("--reveal", String(progress));
-        lastProgress = progress;
-      }
-      // Once invisible, do not keep compositing the enlarged SVG or clipping the photo.
-      const bladesVisible = String(enabled && progress < 8 / 11);
-      const open = String(enabled && progress >= 0.95);
-      if (element.dataset.bladesVisible !== bladesVisible)
-        element.dataset.bladesVisible = bladesVisible;
-      if (element.dataset.apertureOpen !== open)
-        element.dataset.apertureOpen = open;
-      const nextFocus = enabled && progress >= 0.95 && imageSize !== null;
-      if (nextFocus !== focusActive) {
-        focusActive = nextFocus;
-        setFocusReady(nextFocus);
-      }
+    let started = false;
+    let visible = false;
+    let mediaReady = failed;
+    let observer: IntersectionObserver | null = null;
+    let image: HTMLImageElement | null = null;
+
+    element.dataset.ready = "true";
+
+    const setSuspended = (value: boolean) => {
+      const next = value ? "true" : "false";
+      if (element.dataset.suspended !== next) element.dataset.suspended = next;
     };
-    const schedule = () => {
-      if (!frame && visible && !document.hidden && !disposed)
-        frame = window.requestAnimationFrame(update);
+    const finish = () => {
+      started = true;
+      element.dataset.opening = "done";
+      setSuspended(false);
+      observer?.disconnect();
     };
-    const configure = () => {
-      if (disposed) return;
-      element.dataset.reveal = String(!motion.matches && !failed);
-      element.style.removeProperty("--photo-fit-width");
-      element.style.removeProperty("--dial-overhang");
-      const image = figure.querySelector("img");
-      if (image && element.dataset.reveal === "true") {
-        const spacing = getComputedStyle(content);
-        const grid = getComputedStyle(figure);
-        const stacked = window.matchMedia("(max-width: 65rem)").matches;
-        const caption = figure.querySelector("figcaption");
-        const availableHeight =
-          content.clientHeight -
-          parseFloat(spacing.paddingTop) -
-          parseFloat(spacing.paddingBottom);
-        const imageHeight =
-          availableHeight -
-          (stacked
-            ? (caption?.getBoundingClientRect().height ?? 0) +
-              parseFloat(grid.rowGap)
-            : 0);
-        const columnWidth = parseFloat(grid.gridTemplateColumns);
-        const bounds = image.getBoundingClientRect();
-        const ratio = size.width / size.height;
-        // Reserve the full circular dial, not just the rectangular photograph.
-        const width = Math.max(
-          0,
-          Math.min(
-            bounds.width,
-            columnWidth / 1.16,
-            imageHeight / Math.max(1.16, 1 / ratio),
-          ),
-        );
-        element.style.setProperty("--photo-fit-width", `${width}px`);
-        element.style.setProperty(
-          "--dial-overhang",
-          `${Math.max(0, (width * 1.16 - width / ratio) / 2)}px`,
-        );
-        const neededHeight =
-          figure.getBoundingClientRect().height +
-          parseFloat(spacing.paddingTop) +
-          parseFloat(spacing.paddingBottom);
-        if (
-          Math.min(width, width / ratio) < 160 ||
-          neededHeight > content.clientHeight + 1
-        )
-          element.dataset.reveal = "false";
-      }
-      // Read geometry only when layout changes, never in the scroll frame.
-      start = element.getBoundingClientRect().top + window.scrollY;
-      distance = element.offsetHeight - content.offsetHeight;
-      layout = layoutKey();
-      // Publish the measured state together; never paint a fully open interim frame.
-      window.cancelAnimationFrame(frame);
-      update();
-      element.dataset.ready = "true";
+    const begin = () => {
+      if (
+        started ||
+        disposed ||
+        document.hidden ||
+        motion.matches ||
+        !mediaReady
+      )
+        return;
+      started = true;
+      setSuspended(false);
+      element.dataset.opening = "running";
+      // Wait for the browser to build the CSS animations before observing them.
+      window.requestAnimationFrame(() => {
+        if (disposed || element.dataset.opening !== "running") return;
+        const running = element.getAnimations({ subtree: true });
+        if (running.length === 0) {
+          finish();
+          return;
+        }
+        void Promise.all(
+          running.map((animation) => animation.finished.catch(() => undefined)),
+        ).then(() => {
+          if (!disposed && element.dataset.opening === "running") finish();
+        });
+      });
     };
-    const resize = () => {
-      // Safari's browser bars can emit resize without changing our svh layout.
-      if (layoutKey() !== layout) configure();
+    const mediaLoaded = () => {
+      mediaReady = true;
+      if (visible) begin();
     };
     const syncVisibility = () => {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
-      if (!visible || document.hidden || disposed) return;
-      start = element.getBoundingClientRect().top + window.scrollY;
-      schedule();
+      if (disposed) return;
+      if (document.hidden) {
+        if (started && element.dataset.opening === "running")
+          setSuspended(true);
+        return;
+      }
+      if (started && element.dataset.opening === "running")
+        setSuspended(!visible);
+      else if (visible) begin();
     };
-    const intersection = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      syncVisibility();
-    });
-    const observer = new ResizeObserver(resize);
-    configure();
-    observer.observe(element);
-    observer.observe(content);
-    observer.observe(figure);
-    intersection.observe(element);
-    void document.fonts.ready.then(configure);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", syncVisibility);
-    motion.addEventListener("change", configure);
+    const motionChange = () => {
+      if (disposed) return;
+      if (motion.matches) finish();
+      else if (visible) begin();
+    };
+
+    if (failed || motion.matches) {
+      finish();
+    } else {
+      element.dataset.opening = "idle";
+      setSuspended(false);
+      image = element.querySelector("img");
+      if (!image) mediaReady = true;
+      else if (image.complete) {
+        if (image.naturalWidth > 0) mediaReady = true;
+        else setFailed(true);
+      } else image.addEventListener("load", mediaLoaded, { once: true });
+
+      if (typeof IntersectionObserver === "undefined") {
+        visible = true;
+        begin();
+      } else {
+        observer = new IntersectionObserver(
+          (entries) => {
+            const entry = entries[entries.length - 1];
+            visible = entry.isIntersecting && entry.intersectionRatio >= 0.2;
+            if (!started) {
+              if (visible) begin();
+              return;
+            }
+            if (element.dataset.opening === "running")
+              setSuspended(!visible || document.hidden);
+          },
+          { threshold: [0, 0.2, 0.5] },
+        );
+        observer.observe(element);
+      }
+      document.addEventListener("visibilitychange", syncVisibility);
+      motion.addEventListener("change", motionChange);
+    }
+
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frame);
-      observer.disconnect();
-      intersection.disconnect();
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", resize);
+      observer?.disconnect();
       document.removeEventListener("visibilitychange", syncVisibility);
-      motion.removeEventListener("change", configure);
+      motion.removeEventListener("change", motionChange);
+      image?.removeEventListener("load", mediaLoaded);
     };
-  }, [failed, imageSize, size.width, size.height]);
+  }, [failed]);
 
   return (
     <section
@@ -219,24 +159,26 @@ export function FeaturedPhotograph({ published }: { published?: typeof archive &
       className={styles.feature}
       aria-labelledby="photo-title"
     >
-      <div ref={stage} className={styles.photographStage}>
-        <figure ref={composition} className={styles.featureContent}>
+      {!failed && (
+        <div
+          className={styles.ambient}
+          data-ambient
+          aria-hidden="true"
+          style={{ backgroundImage: `url(${photograph.src})` }}
+        />
+      )}
+      <div className={styles.stage}>
+        <figure className={styles.figure}>
           <div
-            className={styles.viewfinder}
-            style={
-              {
-                "--photo-ratio": size.width / size.height,
-                "--photo-width": `${size.width}px`,
-              } as CSSProperties
-            }
+            className={styles.frame}
+            style={{ "--photo-ratio": ratio } as CSSProperties}
           >
-            {!failed && <ApertureDial />}
-            <div className={styles.photographFrame}>
-              {failed ? (
-                <p role="status" className={styles.photographError}>
-                  Fotografía no disponible
-                </p>
-              ) : (
+            {failed ? (
+              <p role="status" className={styles.unavailable}>
+                Fotografía no disponible
+              </p>
+            ) : (
+              <>
                 <Image
                   src={photograph.src}
                   alt={photograph.alt}
@@ -245,64 +187,55 @@ export function FeaturedPhotograph({ published }: { published?: typeof archive &
                   unoptimized
                   fetchPriority="high"
                   loading="eager"
-                  className={styles.photograph}
+                  className={styles.image}
                   onError={() => setFailed(true)}
                   onLoad={(event) => {
                     const { naturalWidth: width, naturalHeight: height } =
                       event.currentTarget;
-                    if (width > 0 && height > 0)
-                      setImageSize({ width, height });
+                    if (width > 0 && height > 0) setNatural({ width, height });
                   }}
                 />
-              )}
-              {!failed && <FocusOverlay active={focusReady} />}
-              {!failed && (
-                <div className={styles.apertureHousing} aria-hidden="true">
-                  <svg
-                    className={styles.apertureBlades}
-                    viewBox="-100 -100 200 200"
-                    aria-hidden="true"
-                  >
-                    {Array.from({ length: 8 }, (_, i) => {
-                      const a = (i * Math.PI) / 4;
-                      const b = ((i + 1) * Math.PI) / 4;
-                      return (
-                        <polygon
-                          key={i}
-                          points={`${coordinate(Math.sin(a) * 16)},${coordinate(-Math.cos(a) * 16)} ${coordinate(Math.sin(b) * 16)},${coordinate(-Math.cos(b) * 16)} ${coordinate(Math.sin(b) * 220)},${coordinate(-Math.cos(b) * 220)} ${coordinate(Math.sin(a) * 220)},${coordinate(-Math.cos(a) * 220)}`}
-                          fill="#1a1a1a"
-                          stroke="#615e58"
-                          strokeWidth="0.5"
-                        />
-                      );
-                    })}
-                  </svg>
-                </div>
-              )}
-            </div>
+                <span className={styles.focus} data-focus aria-hidden="true" />
+              </>
+            )}
           </div>
-          <figcaption className={styles.featureCaption}>
-            <p className="eyebrow">{photograph.month} · Una mirada del club</p>
-            <h2 id="photo-title">
-              Foto del <em>mes.</em>
-            </h2>
-            <p className={styles.photographer}>{photograph.author}</p>
-            <p className={styles.captionLabel}>{published ? published.title : "Fotografía de archivo"}</p>
-            <dl className={styles.photographDetails}>
-              <div>
-                <dt>Tema</dt>
-                <dd>{photograph.theme}</dd>
+          {!failed && (
+            <div className={styles.scale} aria-hidden="true">
+              <i className={styles.marker} data-marker />
+              <div className={styles.ticks} />
+              <div className={styles.labels}>
+                {apertures.map((value) => (
+                  <span
+                    key={value}
+                    className={value === "2.8" ? styles.active : undefined}
+                  >
+                    f/{value}
+                  </span>
+                ))}
               </div>
-              <div>
-                <dt>Fecha</dt>
-                <dd>{photograph.month}</dd>
-              </div>
-            </dl>
-          </figcaption>
+            </div>
+          )}
         </figure>
-        <p className={styles.scrollHint} aria-hidden="true">
-          Desplázate para abrir el diafragma <span>↓</span>
-        </p>
+        <div className={styles.caption}>
+          <p className="eyebrow">{photograph.month} · Una mirada del club</p>
+          <h2 id="photo-title">
+            Foto del <em>mes.</em>
+          </h2>
+          <p className={styles.author}>{photograph.author}</p>
+          <p className={styles.subtitle}>
+            {published?.title ?? "Fotografía de archivo"}
+          </p>
+          <dl className={styles.details}>
+            <div>
+              <dt>Tema</dt>
+              <dd>{photograph.theme}</dd>
+            </div>
+            <div>
+              <dt>Fecha</dt>
+              <dd>{photograph.month}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
     </section>
   );

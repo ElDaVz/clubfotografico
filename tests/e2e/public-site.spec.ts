@@ -299,130 +299,102 @@ test("an unavailable archive keeps its real credit without a broken image or dec
   const hero = page.locator("#foto-del-mes");
   await expect(hero.getByRole("status")).toHaveText("Fotografía no disponible");
   await expect(hero.getByRole("img")).toHaveCount(0);
-  await expect(hero.locator("[data-focus-layer]")).toHaveCount(0);
+  await expect(hero.locator("[data-focus]")).toHaveCount(0);
+  await expect(hero.locator("[data-marker]")).toHaveCount(0);
   await expect(hero.locator('[style*="background-image"]')).toHaveCount(0);
   await expect(hero).toContainText("Hector Urizar");
   await expect(hero).toContainText("Agosto 2026");
   await expect(hero).toContainText("Flor minimalista (color)");
 });
 
-test("the featured photograph stays still when reduced motion is requested", async ({
+test("reduced motion presents the complete photograph, focus and credits immediately", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/home");
-  const photo = page.locator("#foto-del-mes").getByRole("img");
+  const feature = page.locator("#foto-del-mes");
+  const photo = feature.getByRole("img");
   await expect
     .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBe(720);
-  await expect(photo.locator("..")).toHaveCSS("animation-name", "none");
+  await expect(feature).toHaveAttribute("data-opening", "done");
+  await expect(photo).toHaveCSS("clip-path", "none");
   await expect(photo).toHaveCSS("filter", "none");
-  await expect(page.locator("[data-focus-layer] span")).toBeHidden();
+  await expect(photo).toHaveCSS("animation-name", "none");
+  await expect(feature.locator('[class*="caption"]').first()).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  await expect(feature.locator("[data-focus]")).toHaveCSS("opacity", "1");
+  const scaleBounds = (await feature
+    .locator('[class*="scale"]')
+    .first()
+    .boundingBox())!;
+  const markerBounds = (await feature.locator("[data-marker]").boundingBox())!;
+  expect(markerBounds.x + markerBounds.width / 2).toBeCloseTo(
+    scaleBounds.x + scaleBounds.width * (2 / 7),
+    0,
+  );
 });
 
-for (const width of [375, 1280]) {
-  test(`the aperture follows scroll, reverses and reveals the complete photograph at ${width}px`, async ({
+for (const [width, height] of [
+  [320, 740],
+  [375, 900],
+  [768, 1024],
+  [820, 1180],
+  [834, 1194],
+  [1024, 1366],
+  [1180, 820],
+  [1366, 1024],
+]) {
+  test(`the featured composition fits at ${width}x${height}`, async ({
     page,
   }, testInfo) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/home");
-    const feature = page.locator("#foto-del-mes");
-    await expect(feature).toHaveAttribute("data-reveal", "true");
-    await page
-      .getByRole("link", { name: "Ver foto del mes", exact: true })
-      .click();
-    await expect(page).toHaveURL(/#foto-del-mes$/);
-    const scrollToProgress = async (progress: number) => {
-      await feature.evaluate((element, value) => {
-        const top = element.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({
-          top: top + (element.clientHeight - window.innerHeight) * value,
-          behavior: "instant",
-        });
-      }, progress);
-      await expect
-        .poll(() =>
-          feature.evaluate((element) =>
-            Number((element as HTMLElement).style.getPropertyValue("--reveal")),
-          ),
-        )
-        .toBeCloseTo(progress, 2);
-    };
-    await scrollToProgress(0);
-    const frame = feature.getByRole("img").locator("..");
-    const blades = feature.locator("polygon").first().locator("..");
-    const housing = blades.locator("..");
-    await expect(housing).toHaveCSS("display", "block");
-    await expect
-      .poll(() =>
-        frame.evaluate((element) =>
-          parseFloat(getComputedStyle(element).clipPath.slice(7)),
-        ),
-      )
-      .toBeCloseTo(14, 0);
-    await scrollToProgress(0.5);
-    await expect
-      .poll(() =>
-        frame.evaluate((element) =>
-          parseFloat(getComputedStyle(element).clipPath.slice(7)),
-        ),
-      )
-      .toBeCloseTo(44, 0);
-    await page.screenshot({
-      path: testInfo.outputPath("aperture-half.png"),
-      animations: "disabled",
-    });
-    await scrollToProgress(0.8);
-    await expect(housing).toHaveCSS("display", "none");
-    await expect(frame).not.toHaveCSS("clip-path", "none");
-    await scrollToProgress(1);
-    await expect(frame).toHaveCSS("clip-path", "none");
-    await expect(housing).toHaveCSS("display", "none");
-    await expect(feature.locator("figcaption")).toHaveCSS("opacity", "1");
-    if (width === 375) {
-      const dial = await feature
-        .locator('svg[viewBox="-100 -100 200 200"]')
-        .first()
-        .evaluate((element) => {
-          const bounds = element.getBoundingClientRect();
-          // Rotation enlarges an SVG element's bounding box, while the circular dial retains its diameter.
-          const diameter = parseFloat(getComputedStyle(element).width);
-          return bounds.y + bounds.height / 2 + diameter / 2;
-        });
-      const caption = await feature.locator("figcaption").boundingBox();
-      expect(caption!.y).toBeGreaterThan(dial);
-    }
-    const stageBounds = await feature.locator("figure").boundingBox();
-    expect(stageBounds!.y).toBeGreaterThanOrEqual(0);
-    expect(stageBounds!.y + stageBounds!.height).toBeLessThanOrEqual(901);
-    await page.screenshot({
-      path: testInfo.outputPath("aperture-open.png"),
-      animations: "disabled",
-    });
-    // Re-entering after leaving must restore both clipping and the aperture blades.
-    await page.locator("#ganadores-del-mes").scrollIntoViewIfNeeded();
-    await scrollToProgress(0.25);
-    await expect(housing).toHaveCSS("display", "block");
-    await expect
-      .poll(() =>
-        frame.evaluate((element) =>
-          parseFloat(getComputedStyle(element).clipPath.slice(7)),
-        ),
-      )
-      .toBeCloseTo(29, 0);
-    await page.setViewportSize({ width: 812, height: 375 });
-    await expect(feature).toHaveAttribute("data-reveal", "false");
-    await expect(frame).toHaveCSS("clip-path", "none");
-    await expect(feature.locator("figcaption")).toHaveCSS("opacity", "1");
-    await page.setViewportSize({ width, height: 900 });
-    await expect(feature).toHaveAttribute("data-reveal", "true");
+    await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(feature).toHaveAttribute("data-reveal", "false");
-    await expect(frame).toHaveCSS("clip-path", "none");
+    await page.goto("/home");
+    await page.evaluate(() => document.fonts.ready);
+    const feature = page.locator("#foto-del-mes");
+    const photo = feature.getByRole("img");
+    const caption = feature.locator('[class*="caption"]').first();
+    const scale = feature.locator('[class*="scale"]').first();
+    await expect
+      .poll(() =>
+        photo.evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBe(720);
+    await feature.scrollIntoViewIfNeeded();
+    const bounds = (await photo.boundingBox())!;
+    const captionBounds = (await caption.boundingBox())!;
+    const scaleBounds = (await scale.boundingBox())!;
+    expect(bounds.width / bounds.height).toBeCloseTo(4 / 3, 2);
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+    expect(Math.abs(scaleBounds.width - bounds.width)).toBeLessThan(1);
+    if (width <= 832) {
+      expect(captionBounds.y).toBeGreaterThanOrEqual(
+        bounds.y + bounds.height - 1,
+      );
+    } else {
+      expect(captionBounds.x).toBeGreaterThanOrEqual(
+        bounds.x + bounds.width - 1,
+      );
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("featured-responsive.png"),
+      animations: "disabled",
+    });
+    await page.setViewportSize({ width: height, height: width });
+    await feature.scrollIntoViewIfNeeded();
+    await expect(photo).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
   });
@@ -463,11 +435,27 @@ test("without JavaScript the introduction, complete photograph and credits remai
         photo.evaluate((image: HTMLImageElement) => image.naturalWidth),
       )
       .toBe(720);
-    await expect(photo.locator("..")).toHaveCSS("clip-path", "none");
-    await expect(feature.locator("figcaption")).toHaveCSS("opacity", "1");
+    await expect(photo).toHaveCSS("clip-path", "none");
+    await expect(photo).toHaveCSS("filter", "none");
+    await expect(feature.locator('[class*="caption"]').first()).toHaveCSS(
+      "opacity",
+      "1",
+    );
     await expect(feature).toContainText("Hector Urizar");
-    await expect(feature).not.toHaveAttribute("data-reveal", "true");
-    await expect(feature.locator("[data-focus-layer] span")).toBeHidden();
+    await expect(feature).not.toHaveAttribute("data-ready");
+    await expect(feature).not.toHaveAttribute("data-opening");
+    await expect(feature.locator("[data-focus]")).toBeVisible();
+    const scaleBounds = (await feature
+      .locator('[class*="scale"]')
+      .first()
+      .boundingBox())!;
+    const markerBounds = (await feature
+      .locator("[data-marker]")
+      .boundingBox())!;
+    expect(markerBounds.x + markerBounds.width / 2).toBeCloseTo(
+      scaleBounds.x + scaleBounds.width * (2 / 7),
+      0,
+    );
   } finally {
     await context.close();
   }
@@ -585,79 +573,6 @@ for (const width of [375, 768]) {
       .getByRole("link", { name: "Ingresar", exact: true })
       .click();
     await expect(page).toHaveURL(/\/ingresar$/);
-  });
-}
-
-for (const [width, height] of [
-  [320, 740],
-  [375, 900],
-  [768, 1024],
-  [820, 1180],
-  [834, 1194],
-  [1024, 1366],
-  [1180, 820],
-  [1366, 1024],
-]) {
-  test(`the complete aperture fits at ${width}x${height}`, async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width, height });
-    await page.goto("/home");
-    await page.evaluate(() => document.fonts.ready);
-    const feature = page.locator("#foto-del-mes");
-    await expect(feature).toHaveAttribute("data-reveal", "true");
-    for (const progress of [0, 0.5, 1]) {
-      await feature.evaluate((element, value) => {
-        const stage = element.firstElementChild as HTMLElement;
-        window.scrollTo({
-          top:
-            element.getBoundingClientRect().top +
-            window.scrollY +
-            (element.clientHeight - stage.offsetHeight) * value,
-          behavior: "instant",
-        });
-      }, progress);
-      await expect
-        .poll(() =>
-          feature.evaluate((element) =>
-            Number((element as HTMLElement).style.getPropertyValue("--reveal")),
-          ),
-        )
-        .toBeCloseTo(progress, 2);
-      const dial = await feature
-        .locator('svg[viewBox="-100 -100 200 200"]')
-        .first()
-        .evaluate((element) => {
-          const box = element.getBoundingClientRect();
-          const radius = parseFloat(getComputedStyle(element).width) / 2;
-          return {
-            x: box.x + box.width / 2,
-            y: box.y + box.height / 2,
-            radius,
-          };
-        });
-      expect(dial.x - dial.radius).toBeGreaterThanOrEqual(-1);
-      expect(dial.x + dial.radius).toBeLessThanOrEqual(width + 1);
-      expect(dial.y - dial.radius).toBeGreaterThanOrEqual(-1);
-      expect(dial.y + dial.radius).toBeLessThanOrEqual(height + 1);
-      if (width <= 1040) expect(dial.x).toBeCloseTo(width / 2, 0);
-      if (progress === 1) {
-        const caption = (await feature.locator("figcaption").boundingBox())!;
-        expect(caption.y + caption.height).toBeLessThanOrEqual(height + 1);
-        if (width <= 1040)
-          expect(caption.y).toBeGreaterThanOrEqual(dial.y + dial.radius);
-      }
-    }
-    await page.screenshot({
-      path: testInfo.outputPath("aperture-responsive.png"),
-    });
-    await page.setViewportSize({ width: height, height: width });
-    await expect(feature.getByRole("img")).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
   });
 }
 

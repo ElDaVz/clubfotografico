@@ -314,7 +314,7 @@ test.describe("contact before hydration", () => {
   });
 });
 
-test("the aperture uses identical rounded SVG coordinates on load and reload without hydration warnings", async ({
+test("the featured photograph keeps its credits and a single complete image on load and reload without hydration warnings", async ({
   page,
 }) => {
   const hydrationErrors: string[] = [];
@@ -327,40 +327,47 @@ test("the aperture uses identical rounded SVG coordinates on load and reload wit
       hydrationErrors.push(message.text());
   });
   page.on("pageerror", (error) => hydrationErrors.push(error.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (let attempt = 0; attempt < 2; attempt++) {
     const response =
       attempt === 0 ? await page.goto("/home") : await page.reload();
     const html = await response!.text();
-    await page
-      .getByRole("button", {
-        name: "Ver fotografía de División Master",
-        exact: true,
-      })
-      .click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
-    const coordinates = await page.evaluate((source) => {
-      const server = new DOMParser().parseFromString(source, "text/html");
-      function read(root: Document) {
-        return [
-          ...root.querySelectorAll(
-            "#foto-del-mes svg line, #foto-del-mes svg text, #foto-del-mes svg polygon",
-          ),
-        ].map((element) =>
-          ["x", "y", "x1", "y1", "x2", "y2", "points"].flatMap((name) =>
-            element.hasAttribute(name) ? [element.getAttribute(name)!] : [],
-          ),
-        );
-      }
-      return { server: read(server), client: read(document) };
+    const feature = page.locator("#foto-del-mes");
+    await expect(feature).toHaveAttribute("data-opening", "done");
+    await expect
+      .poll(() =>
+        feature
+          .getByRole("img")
+          .evaluate((image: HTMLImageElement) => image.naturalWidth),
+      )
+      .toBe(720);
+    const markup = await page.evaluate((source) => {
+      const server = new DOMParser()
+        .parseFromString(source, "text/html")
+        .querySelector("#foto-del-mes")!;
+      const client = document.querySelector("#foto-del-mes")!;
+      const read = (root: Element) => ({
+        text: root.textContent!.replace(/\s+/g, " ").trim(),
+        images: root.querySelectorAll("img").length,
+        svg: root.querySelectorAll("svg").length,
+        decorativeImages: root.querySelectorAll('[aria-hidden="true"] img')
+          .length,
+      });
+      return { server: read(server), client: read(client) };
     }, html);
-    expect(coordinates.client).toEqual(coordinates.server);
-    expect(coordinates.client).toHaveLength(88);
-    for (const values of coordinates.client) {
-      for (const value of values) {
-        for (const number of value.match(/-?\d+(?:\.\d+)?/g) ?? [])
-          expect(number).toMatch(/^-?\d+\.\d{4}$/);
-      }
+    expect(markup.server.images).toBe(1);
+    expect(markup.server.svg).toBe(0);
+    expect(markup.server.decorativeImages).toBe(0);
+    expect(markup.client.images).toBe(1);
+    expect(markup.client.svg).toBe(0);
+    for (const credit of [
+      "Hector Urizar",
+      "Fotografía de archivo",
+      "Agosto 2026",
+      "Flor minimalista (color)",
+    ]) {
+      expect(markup.server.text).toContain(credit);
+      expect(markup.client.text).toContain(credit);
     }
   }
   expect(hydrationErrors).toEqual([]);
