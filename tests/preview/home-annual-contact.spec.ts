@@ -27,7 +27,7 @@ for (const width of [375, 1280])
     await expect(annualLink).toHaveAttribute("href", "/fotos-del-ano");
     await annualLink.click();
     await expect(page).toHaveURL(/\/fotos-del-ano/);
-    await expect(page.getByRole("article")).toHaveCount(8);
+    await expect(page.getByRole("article")).toHaveCount(9);
     await page.goto("/home");
     await expect(
       page.getByRole("heading", { name: /Una misma pasión/ }),

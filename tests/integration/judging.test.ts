@@ -519,9 +519,6 @@ it("JDG-21 blocks unready media, pending uploads and stale admin controls", asyn
       revision: 1,
     }),
   ).rejects.toMatchObject({ status: 409 });
-  await expect(
-    act("remove", { assignmentId: panel[0].claims.id }),
-  ).rejects.toThrow(/fijado/);
   const [row] = await database()
     .select()
     .from(judgingEvents)
@@ -532,6 +529,39 @@ it("JDG-21 blocks unready media, pending uploads and stale admin controls", asyn
       ),
     );
   expect(row.snapshot).toHaveLength(1);
+});
+it("JDG-16 keeps the judge panel editable until the first division and fixes it afterwards", async () => {
+  await setupPanel();
+  await photo(1);
+  await photo(2);
+  await act("start");
+  let view = await readJudging(eventId, { kind: "admin", claims: admin });
+  expect(view.admin!.canEditPanel).toBe(true);
+  const removed = view.admin!.panel[0];
+  await act("remove", { assignmentId: removed.id });
+  const replacement = await manageJudge(admin, {
+    action: "save",
+    firstName: "Reemplazo",
+    lastName: "Invitado",
+  });
+  const assigned = await act("assign", { judgeId: replacement!.id });
+  await judgeLogin(
+    {
+      firstName: replacement!.firstName,
+      lastName: replacement!.lastName,
+      code: assigned.code!,
+    },
+    "judge-replacement",
+  );
+  view = await readJudging(eventId, { kind: "admin", claims: admin });
+  expect(view.admin!.canEditPanel).toBe(true);
+  expect(view.admin!.panel).toHaveLength(3);
+  await act("division", { division: "C" });
+  view = await readJudging(eventId, { kind: "admin", claims: admin });
+  expect(view.admin!.canEditPanel).toBe(false);
+  await expect(
+    act("remove", { assignmentId: view.admin!.panel[0].id }),
+  ).rejects.toThrow(/fijado/);
 });
 it("JDG-02/07 keeps fresh tie rounds separate and resumes the original placement context", async () => {
   await setupPanel();

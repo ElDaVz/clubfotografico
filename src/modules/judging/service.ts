@@ -261,7 +261,10 @@ export async function adminAction(
       if (!assignment) throw new AppError("Juez no asignado.", 404);
       if (body.action === "remove") {
         if (!canEditJudgePanel(event))
-          throw new AppError("El panel está fijado desde la primera categoría.", 409);
+          throw new AppError(
+            "El panel está fijado desde la primera división.",
+            409,
+          );
         await tx
           .delete(judgeAssignments)
           .where(eq(judgeAssignments.id, assignment.id));
@@ -375,7 +378,10 @@ export async function adminAction(
       return result;
     } else if (body.action === "division") {
       if (panel.length !== 3 || panel.some((judge) => !judge.joinedAt))
-        throw new AppError("Deben ingresar los tres jueces antes de iniciar una categoría.", 409);
+        throw new AppError(
+          "Deben ingresar los tres jueces antes de iniciar una categoría.",
+          409,
+        );
       const division = DIVISIONS.find((d) => d === body.division);
       if (
         event.state !== "active" ||
@@ -767,6 +773,7 @@ export async function readJudging(id: string, viewer: Viewer) {
               currentTotal: current.reduce((sum, v) => sum + v.score, 0),
               summary: round?.state === "closed" ? summarize(round) : null,
               completed: event.completed,
+              canEditPanel: canEditJudgePanel(event),
               monthlyEligible:
                 event.state === "active" &&
                 monthlyCandidates(event).length > 0 &&

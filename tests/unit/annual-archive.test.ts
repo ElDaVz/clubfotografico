@@ -16,11 +16,4 @@ it("exposes only the curated 2018–2026 annual archive", () => {
     seasonYear: 2026,
     award: { label: "Master Shot", seasonYear: 2026 },
   });
-  expect(
-    [
-      ...archive.color,
-      ...archive["blanco-y-negro"],
-      ...archive["master-shot"],
-    ].some((photo) => photo.seasonYear === 2018),
-  ).toBe(false);
 });

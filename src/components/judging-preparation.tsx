@@ -1,6 +1,5 @@
 "use client";
 
-import { canEditJudgePanel } from "../modules/judging/panel-policy";
 import { useState } from "react";
 import type { JudgingView } from "../modules/judging/service";
 import { EventDialog } from "./event-dialog";
@@ -46,7 +45,6 @@ export function JudgingPreparation({
 }: JudgePanelProps & { projectionOpen: boolean }) {
   const admin = view.admin!;
   const preparation = admin.preparation!;
-  const canEditPanel = canEditJudgePanel({...view, completed: admin.completed});
   const entered = admin.panel.filter((judge) => judge.joined).length;
   const checks = [
     {
@@ -200,7 +198,7 @@ export function JudgingJudgePanel({
 }: JudgePanelProps) {
   const [dialogAttempt, setDialogAttempt] = useState<string | null>(null);
   const admin = view.admin!;
-  const canEditPanel = canEditJudgePanel({...view, completed: admin.completed});
+  const canEditPanel = admin.canEditPanel;
   const entered = admin.panel.filter((judge) => judge.joined).length;
   return (
     <section className={styles.card} aria-labelledby="event-judges">

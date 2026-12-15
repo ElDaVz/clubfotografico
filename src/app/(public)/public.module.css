@@ -185,3 +185,10 @@
     gap: 0.25rem 0.75rem;
   }
 }
+
+.desktopNavigation a {
+  font-size: 1rem;
+}
+.desktopNavigation .login {
+  font-size: 0.95rem;
+}

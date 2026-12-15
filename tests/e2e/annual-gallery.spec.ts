@@ -18,7 +18,7 @@ for (const width of [375, 1041, 1280])
     const categories = page.getByRole("navigation", {
       name: "Categorías de Fotos del año",
     });
-    const expectedCounts = [8, 8, 1];
+    const expectedCounts = [9, 9, 1];
     for (const [index, name] of [
       "Color",
       "Blanco y negro",

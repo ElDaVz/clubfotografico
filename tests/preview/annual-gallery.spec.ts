@@ -21,14 +21,14 @@ for (const width of [375, 834, 1280]) {
       name: "Archivo · Color",
       exact: true,
     });
-    await expect(archive.getByRole("article")).toHaveCount(8);
+    await expect(archive.getByRole("article")).toHaveCount(9);
     expect(
       await archive
         .locator("[data-year]")
         .evaluateAll((items) =>
           items.map((item) => Number((item as HTMLElement).dataset.year)),
         ),
-    ).toEqual([2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    ).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
     if (width >= 896) {
       for (const entry of await archive.getByRole("article").all()) {
         const photo = await entry
@@ -47,7 +47,7 @@ for (const width of [375, 834, 1280]) {
     await trigger.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("Foto del año · Color · 2019");
+    await expect(dialog).toContainText("Foto del año · Color · 2018");
     if (width <= 860)
       await dialog
         .getByRole("button", { name: "Mostrar detalles", exact: true })
@@ -55,7 +55,7 @@ for (const width of [375, 834, 1280]) {
     await dialog
       .getByRole("button", { name: "Foto siguiente", exact: true })
       .click();
-    await expect(dialog).toContainText("Foto del año · Color · 2020");
+    await expect(dialog).toContainText("Foto del año · Color · 2019");
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
     await expect(trigger).toBeFocused();
@@ -67,7 +67,7 @@ for (const width of [375, 834, 1280]) {
       page
         .getByRole("region", { name: "Archivo · Blanco y negro", exact: true })
         .getByRole("article"),
-    ).toHaveCount(8);
+    ).toHaveCount(9);
     await page.goBack();
     await expect(
       categories.getByRole("link", { name: "Color", exact: true }),
@@ -165,7 +165,7 @@ test("annual category changes preserve scroll and reveal the archive smoothly", 
   await expect(firstYear).toHaveCSS("background-image", /linear-gradient/);
   await expect(backdrop.locator('[data-on="true"]')).toHaveAttribute(
     "data-backdrop-year",
-    "2019",
+    "2018",
   );
   const timeline = colorArchive.locator("[data-timeline]");
   const progressBefore = await timeline.evaluate((element) =>
@@ -176,7 +176,7 @@ test("annual category changes preserve scroll and reveal the archive smoothly", 
   await expect(thirdEntry).toHaveAttribute("data-current", "true");
   await expect(backdrop.locator('[data-on="true"]')).toHaveAttribute(
     "data-backdrop-year",
-    "2021",
+    "2020",
   );
   await expect
     .poll(() =>
@@ -218,7 +218,7 @@ test("monochrome years stay legible and Master Shot cover shines", async ({
   const firstEntry = page.getByRole("article").first();
   await firstEntry.scrollIntoViewIfNeeded();
   const year = firstEntry.locator("[data-year-label]");
-  await expect(year).toHaveText("2019");
+  await expect(year).toHaveText("2018");
   await expect(year).toHaveCSS("color", "rgb(23, 23, 23)");
   await expect(year).toHaveCSS("font-weight", "700");
 
@@ -252,7 +252,7 @@ test("annual archive images can fail while their title and season remain", async
     .first()
     .click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Foto del año · Blanco y negro · 2019");
+  await expect(dialog).toContainText("Foto del año · Blanco y negro · 2018");
   await expect(dialog.getByRole("img")).toHaveAttribute(
     "aria-label",
     /fotografía no disponible/,
@@ -305,7 +305,7 @@ test("annual category links and photographs remain available without JavaScript"
       name: "Archivo · Blanco y negro",
       exact: true,
     });
-    await expect(archive.getByRole("article")).toHaveCount(8);
+    await expect(archive.getByRole("article")).toHaveCount(9);
     const image = archive.getByRole("img").first();
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveCSS("opacity", "1");

@@ -2000,6 +2000,38 @@ for (const width of [375, 1280]) {
   });
 }
 
+test("judge panel remains editable after starting the event until the first division", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { eventId, panel } = await setupEvent();
+  for (const judge of panel) {
+    const response = await page.request.post("/api/judging/login", {
+      data: judge,
+      headers: { Origin: new URL(baseURL!).origin },
+    });
+    expect(response.status()).toBe(200);
+  }
+  await action(eventId, "start");
+  await adminLogin(page);
+  await page.goto(`/admin/eventos/${eventId}/juzgamiento`);
+  const judges = page.getByRole("region", { name: /Panel de jueces/ });
+  await expect(
+    judges.getByRole("button", { name: "Quitar del evento", exact: true }),
+  ).toHaveCount(3);
+  await action(eventId, "division", { division: "C" });
+  await expect(
+    judges.getByRole("button", { name: "Quitar del evento", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    judges.getByRole("combobox", { name: "Juez", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    judges.getByRole("button", { name: "Nuevo código", exact: true }),
+  ).toHaveCount(3);
+});
+
 for (const width of [375, 1280]) {
   test(`live dashboard shares the event workspace and guards public score reveal at ${width}px`, async ({
     page,
