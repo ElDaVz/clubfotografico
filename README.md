@@ -125,6 +125,8 @@ Photos remain anonymous during judging and preserve their complete compositions.
 
 ### Judging workspace update
 
+To review projection without preparing a competition, open `/dev/proyeccion` with `npm run dev` or `npm run demo` running. A local-only control bar switches between waiting, voting, revealed round total, one/four/twelve-photo results and disconnection. It reuses the live presentation with public sample photographs and synthetic scores, without writing events or votes; production returns 404. See the [projection review guide](docs/design/judging/README.md).
+
 Apply `npm run db:migrate` for migration `0006_judging_workspace`. It adds projection pagination and backfills submitted titles/stable codes in administrative snapshots without changing votes or presentation order. Titles and codes remain private to administrators. Judge screens show a confirmed-score check and waiting state; projection shows anonymous images, the total out of 15 after reveal, photo-based progress and closed-round results. No sounds, reactions, public publication or champion judging are introduced. See [JDG-25 through JDG-27](specs/judging.md).
 
 ## Local demo

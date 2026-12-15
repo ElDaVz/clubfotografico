@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { InitialsAvatar } from "../../components/initials-avatar";
 import styles from "./public.module.css";
 
 const links = [
@@ -14,10 +15,9 @@ const links = [
   ["Fotos del año", "/fotos-del-ano"],
   ["Sobre nosotros", "/home#sobre-nosotros"],
   ["Contacto", "/home#contacto"],
-  ["Ingresar", "/ingresar"],
 ];
 
-export function PublicNavigation() {
+export function PublicNavigation({account}: {account?: {name: string; division?: string}}) {
   const container = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const pathname = usePathname();
@@ -26,7 +26,7 @@ export function PublicNavigation() {
   };
 
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 65rem)");
+    const mobile = window.matchMedia("(max-width: 75rem)");
     const resized = () => {
       if (!mobile.matches && container.current) container.current.open = false;
     };
@@ -80,6 +80,7 @@ export function PublicNavigation() {
         aria-label="Navegación principal"
       >
         {navigationLinks}
+        {account ? <Link href="/mi-cuenta" aria-label={`Mi cuenta: ${account.name}`} onClick={close}><InitialsAvatar name={account.name} division={account.division} /></Link> : <Link href="/ingresar" className={styles.login} onClick={close}>Ingresar</Link>}
       </nav>
       <details ref={container} className={styles.menu}>
         <summary
@@ -108,6 +109,7 @@ export function PublicNavigation() {
           aria-label="Navegación principal"
         >
           {navigationLinks}
+        {account ? <Link href="/mi-cuenta" aria-label={`Mi cuenta: ${account.name}`} onClick={close}><InitialsAvatar name={account.name} division={account.division} /></Link> : <Link href="/ingresar" className={styles.login} onClick={close}>Ingresar</Link>}
         </nav>
       </details>
     </>

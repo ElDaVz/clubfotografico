@@ -12,6 +12,7 @@ export default async function EventMode({
   const event = await eventDetails(actor, id, true);
   return (
     <JudgingAdmin
+      key={id}
       eventId={id}
       year={event.year}
       official={event.official}

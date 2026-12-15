@@ -29,6 +29,20 @@ for (const width of [375, 834, 1280]) {
           items.map((item) => Number((item as HTMLElement).dataset.year)),
         ),
     ).toEqual([2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    if (width >= 896) {
+      for (const entry of await archive.getByRole("article").all()) {
+        const photo = await entry
+          .getByRole("button", { name: /^Ampliar/ })
+          .boundingBox();
+        const number = await entry.locator("[data-photo-number]").boundingBox();
+        expect(photo).not.toBeNull();
+        expect(number).not.toBeNull();
+        expect(number!.y).toBeGreaterThan(photo!.y + photo!.height);
+        expect(
+          Math.abs(number!.x + number!.width / 2 - photo!.x - photo!.width / 2),
+        ).toBeLessThan(1);
+      }
+    }
     const trigger = archive.getByRole("button", { name: /^Ampliar/ }).first();
     await trigger.click();
     const dialog = page.getByRole("dialog");
@@ -70,6 +84,10 @@ for (const width of [375, 834, 1280]) {
       exact: true,
     });
     await expect(archive.getByRole("article")).toHaveCount(1);
+    await expect(archive.locator("[data-ambient]")).not.toHaveCSS(
+      "background-image",
+      "none",
+    );
     await page.screenshot({
       path: testInfo.outputPath("master-shot-empty.png"),
     });
@@ -136,25 +154,47 @@ test("annual category changes preserve scroll and reveal the archive smoothly", 
     name: "Archivo · Color",
     exact: true,
   });
-  const year = colorArchive.locator("[data-year-label]");
-  await expect(year).toHaveCSS("background-image", /linear-gradient/);
-  await expect(colorArchive.locator("[data-annual-intro]")).toHaveCSS(
-    "background-color",
-    "rgb(255, 255, 255)",
+  const backdrop = colorArchive.locator("[data-backdrop]");
+  await expect(backdrop).toHaveCount(1);
+  await expect(backdrop).toHaveCSS("position", "sticky");
+  const firstEntry = colorArchive.getByRole("article").first();
+  await firstEntry.scrollIntoViewIfNeeded();
+  await expect(firstEntry).toHaveAttribute("data-current", "true");
+  const firstYear = firstEntry.locator("[data-year-label]");
+  await expect(firstYear).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await expect(firstYear).toHaveCSS("background-image", /linear-gradient/);
+  await expect(backdrop.locator('[data-on="true"]')).toHaveAttribute(
+    "data-backdrop-year",
+    "2019",
   );
-  const ambient = colorArchive.locator("[data-ambient]").first();
-  await expect(ambient).toHaveCSS("filter", /blur\(120px\).*saturate\(2\.4\)/);
+  const timeline = colorArchive.locator("[data-timeline]");
+  const progressBefore = await timeline.evaluate((element) =>
+    Number(element.style.getPropertyValue("--progress")),
+  );
+  const thirdEntry = colorArchive.getByRole("article").nth(2);
+  await thirdEntry.scrollIntoViewIfNeeded();
+  await expect(thirdEntry).toHaveAttribute("data-current", "true");
+  await expect(backdrop.locator('[data-on="true"]')).toHaveAttribute(
+    "data-backdrop-year",
+    "2021",
+  );
   await expect
     .poll(() =>
-      ambient.evaluate((element) =>
-        getComputedStyle(element).getPropertyValue("--palette-left"),
+      timeline.evaluate((element) =>
+        Number(element.style.getPropertyValue("--progress")),
       ),
     )
-    .toMatch(/^hsl\(/);
-  await expect(colorArchive.locator("[data-ambient-separator]")).toHaveCount(8);
-  await expect(
-    colorArchive.locator("[data-ambient-separator]").first(),
-  ).toHaveCSS("background-image", /linear-gradient/);
+    .toBeGreaterThan(progressBefore);
+  await expect
+    .poll(() =>
+      backdrop.boundingBox().then((box) => Math.abs(box?.y ?? Infinity)),
+    )
+    .toBeLessThan(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(backdrop.locator('[data-on="true"]')).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await categories

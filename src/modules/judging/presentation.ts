@@ -28,7 +28,7 @@ export function roundProgress(
   return Math.min(99, Math.floor((revealed / round.plan.entries.length) * 100));
 }
 
-export const RESULTS_PAGE_SIZE = 12;
+export const RESULTS_PAGE_SIZE = 6;
 
 /** Describe only confirmed decisions, including photos retained outside a tie. */
 export function roundOutcome(

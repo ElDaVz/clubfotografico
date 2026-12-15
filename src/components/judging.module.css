@@ -483,129 +483,11 @@
   overflow: hidden;
   margin: 0;
 }
-.projection {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(8rem, 20vw, 19rem);
-  width: 100%;
-  height: 100svh;
-  overflow: hidden;
-  background: var(--text);
-  color: var(--bg);
-}
-.exhibition {
-  min-width: 0;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-}
-.exhibition > .photoBlock,
-.exhibition > .photoBlock > .photo {
-  height: 100%;
-  border-radius: 0;
-}
-.exhibition > .photoBlock {
-  animation: sceneIn 0.35s ease-out both;
-}
-.exhibition .photo {
-  background: var(--text);
-  overflow: hidden;
-}
-.statusRail {
-  background: var(--bg);
-  color: var(--text);
-  padding: clamp(0.8rem, 2.5vw, 2.25rem);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 0;
-  gap: 1rem;
-  overflow-wrap: anywhere;
-}
-.statusRail h2 {
-  font-size: clamp(1rem, 2vw, 1.7rem);
-}
-.statusRail p {
-  font-size: clamp(0.7rem, 1.2vw, 0.95rem);
-}
 .kicker {
   text-transform: uppercase;
   font-size: 0.68rem;
   letter-spacing: 0.15em;
   color: var(--accent-ink);
-}
-.railScore {
-  min-width: 0;
-}
-.railScore .bubbles {
-  position: static;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
-}
-.railScore .bubbles span {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  font-size: clamp(1rem, 2.2vw, 2rem);
-  background: var(--stone);
-  box-shadow: none;
-  animation: scoreIn 0.45s ease-out both;
-}
-.scoreTotal {
-  font-size: clamp(2rem, 5vw, 4.5rem) !important;
-  font-weight: 700;
-  margin-top: 1rem;
-  line-height: 1.2;
-}
-.scoreTotal small {
-  font-size: 0.9rem;
-  font-weight: 400;
-  color: var(--muted);
-}
-.voteDots {
-  display: flex;
-  gap: 0.5rem;
-  margin: 1rem 0;
-}
-.voteDots span {
-  height: 0.75rem;
-  width: 0.75rem;
-  border-radius: 50%;
-  background: var(--stone);
-  border: 1px solid #b3b3b3;
-}
-.voteDots span[data-confirmed="true"] {
-  background: #285a36;
-  border-color: #285a36;
-}
-.progressBlock label {
-  font-size: 0.8rem;
-}
-.progressBlock > strong {
-  display: block;
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-}
-.progressBlock progress {
-  width: 100%;
-  height: 0.4rem;
-  border: 0;
-  border-radius: 1rem;
-  display: block;
-  background: var(--stone);
-  accent-color: var(--accent);
-  margin: 0.6rem 0;
-}
-.progressBlock progress::-webkit-progress-bar {
-  background: var(--stone);
-  border-radius: 1rem;
-}
-.progressBlock progress::-webkit-progress-value {
-  background: var(--accent);
-  border-radius: 1rem;
-  transition: width 0.4s ease;
-}
-.progressBlock progress::-moz-progress-bar {
-  background: var(--accent);
 }
 .scene {
   display: grid;
@@ -624,71 +506,6 @@
 }
 .scene p {
   max-width: 40ch;
-}
-.resultScene {
-  padding: clamp(0.75rem, 2vw, 2rem);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 0;
-  animation: sceneIn 0.4s ease-out both;
-}
-.resultScene header h1 {
-  font-size: clamp(1.4rem, 3vw, 2.5rem);
-  margin-bottom: 0.4rem;
-}
-.resultScene header p {
-  font-size: 0.85rem;
-  margin: 0;
-}
-.resultScene > .compact {
-  color: var(--line);
-  margin: 0;
-}
-.resultGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  flex: 1;
-  gap: 0.75rem;
-  min-height: 0;
-}
-.resultGrid figure {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: #292929;
-  border: 1px solid #484848;
-  border-radius: 0.7rem;
-}
-.resultGrid .thumbnail {
-  flex: 1;
-  min-height: 0;
-}
-.resultGrid .photo {
-  height: 100%;
-  border-radius: 0;
-}
-.resultGrid figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.5rem 0.65rem;
-  font-size: 0.8rem;
-}
-.resultGrid figcaption strong {
-  font-size: 1.2rem;
-}
-.resultGrid figcaption small {
-  font-weight: 400;
-  font-size: 0.7rem;
-}
-.resultGrid figcaption span {
-  color: var(--line);
 }
 @keyframes checkIn {
   from {
@@ -759,34 +576,8 @@
     padding: 0.7rem 0.65rem;
     font-size: 0.85rem;
   }
-  .resultGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem;
-  }
-  .resultGrid figcaption {
-    font-size: 0.65rem;
-    padding: 0.25rem;
-  }
-  .resultGrid figcaption strong {
-    font-size: 0.9rem;
-  }
-  .resultScene header p {
-    font-size: 0.65rem;
-  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .checkmark,
-  .waitDots,
-  .scene,
-  .resultScene,
-  .exhibition > .photoBlock,
-  .railScore .bubbles span {
-    animation: none;
-  }
-  .progressBlock progress::-webkit-progress-value {
-    transition: none;
-  }
-}
+
 .adminShell {
   gap: 1rem;
 }
@@ -800,25 +591,17 @@
   font-size: 0.85rem;
   margin: 0;
 }
-.scoreTotal small,
-.confirmedScore small,
-.resultGrid figcaption small {
+.confirmedScore small {
   display: inline;
 }
-.resultGrid figcaption small {
-  color: var(--line);
-}
-.resultGrid:has(> figure:only-child) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.resultGrid:has(> figure:nth-child(2):last-child) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@media (min-width: 55.01rem) {
-  .resultGrid:has(> figure:nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (prefers-reduced-motion: reduce) {
+  .checkmark,
+  .waitDots,
+  .scene {
+    animation: none;
   }
 }
+
 @media (max-width: 55rem) {
   .tabs button {
     flex: 1;

@@ -1,14 +1,14 @@
 import { expect, it } from "vitest";
 import { annualGallery } from "../../src/shared/annual-gallery";
 
-it("exposes only the curated 2019–2026 annual archive", () => {
+it("exposes only the curated 2018–2026 annual archive", () => {
   const archive = annualGallery();
-  expect(archive.color).toHaveLength(8);
-  expect(archive["blanco-y-negro"]).toHaveLength(8);
+  expect(archive.color).toHaveLength(9);
+  expect(archive["blanco-y-negro"]).toHaveLength(9);
   expect(archive["master-shot"]).toHaveLength(1);
   for (const category of [archive.color, archive["blanco-y-negro"]]) {
     expect(category.map((photo) => photo.seasonYear)).toEqual([
-      2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026,
+      2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026,
     ]);
     expect(category.every((photo) => photo.src.endsWith(".webp"))).toBe(true);
   }

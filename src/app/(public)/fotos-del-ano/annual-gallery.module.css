@@ -68,6 +68,27 @@
   outline: 1px solid #ff9c0088;
   outline-offset: -10px;
 }
+.card[data-kind="master-shot"]::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  z-index: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 46%,
+    #e8702a08 48%,
+    #ff9c0080 50%,
+    #fff4d755 51%,
+    #e8702a12 53%,
+    transparent 55%
+  );
+  transform: translateX(-78%) rotate(8deg);
+  pointer-events: none;
+}
+.card[data-kind="master-shot"] > .ring,
+.card[data-kind="master-shot"] .cardCopy {
+  z-index: 1;
+}
 .cover {
   position: absolute;
   inset: 0;
@@ -173,6 +194,38 @@
   position: relative;
   overflow: clip;
 }
+.page[data-category="color"] .toolbar {
+  background: color-mix(in srgb, var(--annual-bg) 86%, transparent);
+  backdrop-filter: blur(12px);
+}
+.page[data-category="color"] .archiveContent {
+  isolation: isolate;
+}
+.page[data-category="color"] .archiveContent > :not(.backdrop) {
+  position: relative;
+  z-index: 1;
+}
+.backdrop {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+}
+.layer {
+  position: absolute;
+  inset: -14%;
+  background: center / cover no-repeat;
+  filter: blur(80px) saturate(1.7);
+  opacity: 0;
+  transform: scale(1.15);
+}
+.layer[data-on="true"] {
+  opacity: 0.4;
+}
 .empty {
   display: grid;
   justify-items: center;
@@ -193,6 +246,18 @@
   margin: auto;
   padding: 3rem clamp(1.25rem, 5vw, 4rem) 0;
 }
+.page[data-category="color"] .intro::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -100vw -3rem;
+  background: linear-gradient(
+    to bottom,
+    var(--annual-bg) calc(100% - 3rem),
+    transparent
+  );
+  pointer-events: none;
+}
 .intro h2 {
   font-size: clamp(2rem, 6vw, 3.6rem);
   margin: 0.5rem 0 0;
@@ -211,6 +276,16 @@
   left: calc(clamp(1.25rem, 5vw, 4rem) + 1.5rem);
   width: 1px;
   background: var(--annual-line);
+}
+.page[data-category="color"] .timeline::after {
+  content: "";
+  position: absolute;
+  top: 2rem;
+  left: calc(clamp(1.25rem, 5vw, 4rem) + 1.5rem);
+  width: 2px;
+  height: calc((100% - 2rem) * var(--progress, 0));
+  translate: -0.5px 0;
+  background: var(--accent);
 }
 .entry {
   position: relative;
@@ -236,6 +311,23 @@
   font:
     0.7rem var(--font-mono),
     monospace;
+}
+.page[data-category="color"] .entry {
+  z-index: 1;
+}
+.page[data-category="color"] .node {
+  z-index: 1;
+}
+.page[data-category="color"] .entry[data-current="true"] .node {
+  border-color: var(--accent);
+  color: var(--annual-ink);
+  scale: 1.1;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.page[data-category="color"] .artwork button {
+  box-shadow:
+    0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 30px 60px -28px #29292988;
 }
 .artwork {
   grid-area: shot;
@@ -281,6 +373,27 @@
   color: transparent;
   -webkit-text-stroke: 1px var(--annual-line);
   margin: 0 0 1rem;
+}
+.page[data-category="blanco-y-negro"] .caption .year {
+  color: #171717;
+  -webkit-text-stroke: 0.5px #171717;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 8%);
+}
+.page[data-category="color"] .caption .year {
+  background: linear-gradient(
+    105deg,
+    #9a3412 2%,
+    #e8702a 20%,
+    #bd3b75 39%,
+    #6246a8 58%,
+    #247a78 77%,
+    #9a3412 98%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(33 30 29 / 32%);
+  text-shadow: 0 1px 1px rgb(255 255 255 / 22%);
 }
 .backYear {
   display: none;
@@ -387,7 +500,8 @@
   color: var(--accent);
 }
 @media (min-width: 56rem) {
-  .timeline::before {
+  .timeline::before,
+  .page[data-category="color"] .timeline::after {
     left: 50%;
   }
   .entry {
@@ -408,6 +522,14 @@
     top: 50%;
     left: 50%;
     translate: -50% -50%;
+  }
+  .page[data-category="color"] .artwork {
+    position: relative;
+  }
+  .page[data-category="color"] .artwork .node {
+    top: calc(100% + 1.25rem);
+    left: 50%;
+    translate: -50% 0;
   }
   .page[data-category="master-shot"] .entry .caption {
     text-align: left;
@@ -477,6 +599,28 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .layer {
+    transition: opacity 1.4s ease;
+  }
+  .page[data-category="color"] .node {
+    transition:
+      border-color 0.5s,
+      color 0.5s,
+      scale 0.5s,
+      box-shadow 0.5s;
+  }
+  .page[data-category="color"] .caption .year {
+    transition: -webkit-text-stroke-color 0.8s;
+  }
+  .page[data-category="color"][data-enhanced]
+    .entry[data-entered]
+    .artwork
+    img {
+    animation: reveal-color-active 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .card[data-kind="master-shot"]::before {
+    animation: master-shine 6.4s ease-in-out infinite;
+  }
   .card {
     transition: transform 0.4s;
   }
@@ -536,6 +680,20 @@
     clip-path: circle(75% at 50% 50%);
   }
 }
+@keyframes master-shine {
+  0%,
+  48% {
+    opacity: 0;
+    transform: translateX(-78%) rotate(8deg);
+  }
+  56% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(78%) rotate(8deg);
+  }
+}
 .page :is(a, button):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
@@ -545,16 +703,49 @@
 }
 .ambient {
   position: absolute;
-  inset: 0 -20vw;
+  inset: 0 -100vw;
   z-index: -1;
   background: center / cover;
+  background-repeat: no-repeat;
   filter: blur(70px) saturate(1.5);
   opacity: 0.24;
-  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
   pointer-events: none;
 }
 .page[data-category="master-shot"] .ambient {
+  background-image: var(--ambient-image);
   inset: -10%;
   opacity: 0.2;
   filter: blur(90px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .archiveContent {
+    animation: archive-enter 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes archive-enter {
+  from {
+    opacity: 0;
+    translate: 0 0.65rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes reveal-color-active {
+  from {
+    opacity: 0;
+    filter: grayscale(1) blur(14px) brightness(0.6);
+    transform: scale(1.08);
+  }
+  55% {
+    opacity: 1;
+    filter: grayscale(0) saturate(1.6) blur(0) brightness(1.05);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
 }

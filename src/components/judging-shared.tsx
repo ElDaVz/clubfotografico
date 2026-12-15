@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { JudgingView } from "../modules/judging/service";
 import styles from "./judging.module.css";
+import { ProjectionPhotoFrame } from "./judging-projection-scene";
 class JudgingHttpError extends Error {
   constructor(
     message: string,
@@ -112,6 +113,7 @@ export function useJudging(
 ) {
   const [view, setView] = useState<JudgingView | null>(null),
     [error, setError] = useState("");
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const refresh = useRef<() => Promise<JudgingView | null>>(async () => null);
   useEffect(() => {
     let stopped = false;
@@ -136,18 +138,21 @@ export function useJudging(
           if (stopped) return null;
           setView(result);
           setError("");
+          setErrorStatus(null);
           return result as JudgingView;
         } catch (e) {
           if (
             !stopped &&
             e instanceof JudgingHttpError &&
-            [401, 403].includes(e.status)
+            [401, 403, 404].includes(e.status)
           )
             setView(null);
-          if (!stopped)
+          if (!stopped) {
+            setErrorStatus(e instanceof JudgingHttpError ? e.status : null);
             setError(
               e instanceof Error ? e.message : "Sin conexión. Reconectando…",
             );
+          }
           return null;
         } finally {
           running = null;
@@ -168,7 +173,12 @@ export function useJudging(
       controller.abort();
     };
   }, [eventId, code, administrator, assignmentId]);
-  return { view, error, refresh: useCallback(() => refresh.current(), []) };
+  return {
+    view,
+    error,
+    errorStatus,
+    refresh: useCallback(() => refresh.current(), []),
+  };
 }
 
 export function JudgingPhoto({
@@ -179,6 +189,7 @@ export function JudgingPhoto({
   assignmentId,
   zoomControls = true,
   thumbnail = false,
+  projection = false,
   onReadyChange,
 }: {
   eventId: string;
@@ -188,6 +199,7 @@ export function JudgingPhoto({
   assignmentId?: string;
   zoomControls?: boolean;
   thumbnail?: boolean;
+  projection?: boolean;
   onReadyChange?: (ready: boolean) => void;
 }) {
   const [image, setImage] = useState({ key: "", url: "", error: "" });
@@ -256,7 +268,7 @@ export function JudgingPhoto({
     onReadyChange,
   ]);
   const current = image.key === imageKey ? image : null;
-  return (
+  const content = (
     <section className={thumbnail ? styles.thumbnail : styles.photoBlock}>
       <div className={`${styles.photo} ${zoom ? styles.zoomed : ""}`}>
         {current?.url ? (
@@ -301,6 +313,16 @@ export function JudgingPhoto({
         </div>
       )}
     </section>
+  );
+  return projection ? (
+    <ProjectionPhotoFrame
+      src={current?.url}
+      variant={thumbnail ? "result" : "photo"}
+    >
+      {content}
+    </ProjectionPhotoFrame>
+  ) : (
+    content
   );
 }
 

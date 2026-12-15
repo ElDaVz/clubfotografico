@@ -170,7 +170,7 @@ export function MemberEventList({
                     </div>
                   )}
                   <div className={styles.actions}>
-                    <Link className={styles.action} href={photoHref}>
+                    {memberId && <Link className={styles.action} href={photoHref}>
                       <ActionIcon
                         name={event.status === "closed" ? "inspect" : "upload"}
                       />
@@ -179,9 +179,9 @@ export function MemberEventList({
                           ? "Ver mis fotos"
                           : "Subir fotografías"
                         : "Ver evento"}
-                    </Link>
+                    </Link>}
                     <Link className={styles.details} href={detailsHref}>
-                      Ver detalles <span aria-hidden="true">→</span>
+                      Ver encuentro <span aria-hidden="true">→</span>
                     </Link>
                   </div>
                 </div>

@@ -19,11 +19,5 @@ export default async function AnnualPage({
   )
     ? (query.categoria as AnnualCategory)
     : "color";
-  return (
-    <AnnualGallery
-      key={category}
-      category={category}
-      collections={annualGallery()}
-    />
-  );
+  return <AnnualGallery category={category} collections={annualGallery()} />;
 }

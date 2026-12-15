@@ -24,7 +24,12 @@ import {
 import { processMediaJob } from "../../src/modules/media/processing";
 import { deleteFiles } from "../../src/modules/media/storage";
 import { database, closeDatabase } from "../../src/shared/db";
-import { events, mediaFiles, judgeVotes } from "../../src/shared/db/schema";
+import {
+  events,
+  entries,
+  mediaFiles,
+  judgeVotes,
+} from "../../src/shared/db/schema";
 import {
   adminAction,
   manageJudge,
@@ -1181,7 +1186,7 @@ test("three judges and a separate projection follow immutable votes, reveal, man
     await expect(projector.locator("main").getByRole("link")).toHaveCount(0);
     await expect(
       projector.getByRole("progressbar", { name: "Progreso de ronda" }),
-    ).toHaveAttribute("value", "0");
+    ).toHaveAttribute("aria-valuenow", "0");
     const firstJudgeImages = await Promise.all(
       judgePages.map((p) =>
         p
@@ -1309,7 +1314,7 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       await page.keyboard.press("Enter");
       await expect(
         projector.getByLabel("Total de la fotografía", { exact: true }),
-      ).toHaveText(index ? "6 / 15" : "12 / 15");
+      ).toHaveText(index ? "6 de 15 puntos" : "12 de 15 puntos");
       await expect(projector.getByLabel(/Punteos:/)).toHaveCount(0);
       if (index === 1) {
         const snapshotUrl = `**/api/judging/${eventId}`;
@@ -1320,7 +1325,7 @@ test("three judges and a separate projection follow immutable votes, reveal, man
           }),
         );
         await expect(
-          projector.getByRole("heading", { name: "Proyección en espera" }),
+          projector.getByRole("heading", { name: "Reconectando…" }),
         ).toBeVisible();
         await expect(
           projector.getByLabel("Total de la fotografía", { exact: true }),
@@ -1328,11 +1333,11 @@ test("three judges and a separate projection follow immutable votes, reveal, man
         await projector.unroute(snapshotUrl);
         await expect(
           projector.getByLabel("Total de la fotografía", { exact: true }),
-        ).toHaveText("6 / 15");
+        ).toHaveText("6 de 15 puntos");
       }
       await expect(
         projector.getByRole("progressbar", { name: "Progreso de ronda" }),
-      ).toHaveAttribute("value", index === 0 ? "50" : "99");
+      ).toHaveAttribute("aria-valuenow", index === 0 ? "50" : "99");
       if (index === 0) {
         await expect(
           projector.getByRole("img", {
@@ -1340,6 +1345,11 @@ test("three judges and a separate projection follow immutable votes, reveal, man
             exact: true,
           }),
         ).toHaveAttribute("src", firstPhoto!);
+        // The ambient layer must reuse the current private blob, rather than
+        // request another photograph or put the projection credential in a URL.
+        await expect(
+          projector.locator('main [style*="background-image"]'),
+        ).toHaveAttribute("style", `background-image: url("${firstPhoto}");`);
         await projector.screenshot({
           path: testInfo.outputPath("judging-projection.png"),
         });
@@ -1412,8 +1422,8 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       page.getByRole("heading", { name: "Ronda terminada", exact: true }),
     ).toBeVisible();
     await expect(
-      projector.getByRole("progressbar", { name: "Progreso de ronda" }),
-    ).toHaveAttribute("value", "100");
+      projector.getByText("Página 1 de 1 · 2 fotografías", { exact: true }),
+    ).toBeVisible();
     await expect(
       projector.getByRole("region", { name: "Resultados de la ronda" }),
     ).toBeVisible();
@@ -1424,10 +1434,50 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       projector.getByRole("img", { name: "Fotografía anónima", exact: true }),
     ).toHaveCount(2);
     await expect(
-      projector.getByText("Pendiente de decisión administrativa", {
+      projector.getByText("Pendiente de confirmación", {
         exact: true,
       }),
     ).toBeVisible();
+    const resultsRegion = projector.getByRole("region", {
+      name: "Resultados de la ronda",
+    });
+    for (const figure of await resultsRegion.getByRole("figure").all()) {
+      const src = await figure.getByRole("img").getAttribute("src");
+      await expect(
+        figure.locator('[style*="background-image"]'),
+      ).toHaveAttribute("style", `background-image: url("${src}");`);
+    }
+    // Authorization failures must clear stale results and cannot promise that
+    // an expired credential will recover like a temporary connection failure.
+    const resultRoute = `**/api/judging/${eventId}`;
+    for (const status of [403, 404]) {
+      await projector.route(resultRoute, (route) =>
+        route.fulfill({
+          status,
+          json: { error: "Private implementation detail" },
+        }),
+      );
+      await expect(
+        projector.getByRole("heading", {
+          name: "Proyección no disponible",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(projector.getByRole("img")).toHaveCount(0);
+      await expect(resultsRegion).toHaveCount(0);
+      await expect(
+        projector.getByRole("main").getByRole("alert"),
+      ).toContainText(
+        status === 404
+          ? "Este evento no está disponible."
+          : "Abre de nuevo la proyección desde administración.",
+      );
+      await expect(
+        projector.getByText("Private implementation detail", { exact: true }),
+      ).toHaveCount(0);
+      await projector.unroute(resultRoute);
+      await expect(resultsRegion).toBeVisible();
+    }
     await page
       .getByRole("button", {
         name: "Confirmar resultado y continuar",
@@ -1539,10 +1589,12 @@ test("three judges and a separate projection follow immutable votes, reveal, man
       page.getByText(/Modo evento · Juzgamiento finalizado/),
     ).toBeVisible();
     await expect(
-      projector
-        .getByRole("alert")
-        .filter({ hasText: "El juzgamiento terminó." }),
-    ).toHaveText("El juzgamiento terminó.");
+      projector.getByRole("heading", {
+        name: "Proyección no disponible",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(projector.getByRole("img")).toHaveCount(0);
     await expect(
       judgePages[0]
         .getByRole("alert")
@@ -1729,3 +1781,348 @@ test("projection opening reports blocked windows and failures without leaking a 
     await projection.close();
   }
 });
+
+for (const width of [375, 1280]) {
+  test(`preparation dashboard reflects readiness, judge access and optional projection at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 900 });
+    const { eventId, panel } = await setupEvent();
+    await database()
+      .update(events)
+      .set({ startsAt: new Date(Date.now() + 120_000) })
+      .where(eq(events.id, eventId));
+    await adminLogin(page);
+    const mediaRequests: string[] = [];
+    page.on("request", (request) => {
+      if (
+        new URL(request.url()).pathname.startsWith(
+          `/api/judging/${eventId}/photo/`,
+        )
+      )
+        mediaRequests.push(request.url());
+    });
+    await page.goto(`/admin/eventos/${eventId}/juzgamiento`);
+    const main = page.getByRole("main");
+    const start = page.getByRole("button", {
+      name: "Iniciar evento",
+      exact: true,
+    });
+    const checklist = page.getByRole("region", {
+      name: "Antes de iniciar",
+      exact: true,
+    });
+    const monitor = page.getByRole("region", {
+      name: "Pantalla pública",
+      exact: true,
+    });
+    const judges = page.getByRole("region", { name: /Panel de jueces/ });
+    await expect(main).toHaveCount(1);
+    await expect(page.locator("#contenido")).toHaveCount(1);
+    await expect(
+      monitor.getByRole("heading", { name: "Una mirada. Muchas historias." }),
+    ).toBeVisible();
+    await expect(monitor.getByText("Sin abrir", { exact: true })).toBeVisible();
+    await expect(
+      judges.getByText("Esperando ingreso", { exact: true }),
+    ).toHaveCount(3);
+    await expect(start).toBeDisabled();
+    await page.screenshot({
+      path: testInfo.outputPath("preparation-waiting.png"),
+      fullPage: true,
+    });
+    for (const judge of panel) {
+      const response = await page.request.post("/api/judging/login", {
+        data: judge,
+        headers: { Origin: new URL(process.env.PLAYWRIGHT_BASE_URL!).origin },
+      });
+      expect(response.status()).toBe(200);
+    }
+    await expect(judges.getByText("Ingresó", { exact: true })).toHaveCount(3);
+    await expect(start).toBeDisabled();
+    await database()
+      .update(events)
+      .set({ startsAt: new Date(Date.now() - 1000) })
+      .where(eq(events.id, eventId));
+    await expect(start).toBeEnabled();
+    await expect(
+      checklist.getByRole("listitem").filter({ hasText: "Fotografías listas" }),
+    ).toContainText("3/3");
+    const [file] = await database()
+      .select()
+      .from(mediaFiles)
+      .where(eq(mediaFiles.state, "accepted"));
+    await database()
+      .update(mediaFiles)
+      .set({ judgingReady: false })
+      .where(eq(mediaFiles.id, file.id));
+    await expect(start).toBeDisabled();
+    await expect(
+      checklist.getByRole("listitem").filter({ hasText: "Fotografías listas" }),
+    ).toContainText("2/3");
+    await database()
+      .update(mediaFiles)
+      .set({ judgingReady: true })
+      .where(eq(mediaFiles.id, file.id));
+    await database()
+      .update(entries)
+      .set({ pendingId: file.id })
+      .where(eq(entries.mediaId, file.id));
+    await expect(
+      checklist.getByRole("listitem").filter({ hasText: "Cargas pendientes" }),
+    ).toContainText("1");
+    await expect(start).toBeDisabled();
+    await database()
+      .update(entries)
+      .set({ pendingId: null })
+      .where(eq(entries.mediaId, file.id));
+    await expect(start).toBeEnabled();
+    const stateRoute = `**/api/judging/${eventId}`;
+    await page.route(stateRoute, (route) =>
+      route.fulfill({ status: 503, json: { error: "Conexión interrumpida" } }),
+    );
+    await expect(main.getByRole("alert")).toHaveText("Conexión interrumpida");
+    await expect(start).toBeDisabled();
+    await page.unroute(stateRoute);
+    await expect(start).toBeEnabled();
+    const popup = page.waitForEvent("popup");
+    await page
+      .getByRole("button", { name: "Abrir proyección", exact: true })
+      .click();
+    const projection = await popup;
+    await expect(projection).toHaveURL(/\/proyeccion\/[0-9a-f-]{36}#/);
+    await expect(
+      monitor.getByText("Proyección abierta", { exact: true }),
+    ).toBeVisible();
+    const before = (
+      await readJudging(eventId, { kind: "admin", claims: admin })
+    ).revision;
+    await page
+      .getByRole("button", { name: "Abrir proyección", exact: true })
+      .click();
+    expect(
+      (await readJudging(eventId, { kind: "admin", claims: admin })).revision,
+    ).toBe(before);
+    await projection.close();
+    await expect(monitor.getByText("Sin abrir", { exact: true })).toBeVisible();
+    await expect(start).toBeEnabled();
+    await page.reload();
+    await expect(monitor.getByText("Sin abrir", { exact: true })).toBeVisible();
+    await expect(start).toBeEnabled();
+    expect(mediaRequests).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath("preparation-ready.png"),
+      fullPage: true,
+    });
+    const first = judges.getByRole("listitem").first();
+    await first
+      .getByRole("button", { name: "Nuevo código", exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Regenerar código", exact: true })
+      .getByRole("button", { name: "Regenerar código", exact: true })
+      .click();
+    const code = first.getByLabel(/^Código individual/);
+    await expect(code).toHaveValue(/^[a-zA-Z0-9_-]{43}$/);
+    await expect(start).toBeDisabled();
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error("Unavailable")) },
+      }),
+    );
+    await first.getByRole("button", { name: "Copiar", exact: true }).click();
+    await expect(main.getByRole("alert")).toHaveText(
+      "No fue posible copiar. Selecciona el código y cópialo manualmente.",
+    );
+    await expect(code).toBeFocused();
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (value: string) => {
+            (window as Window & { copiedCode?: string }).copiedCode = value;
+          },
+        },
+      }),
+    );
+    await first.getByRole("button", { name: "Copiar", exact: true }).click();
+    expect(
+      await page.evaluate(
+        () => (window as Window & { copiedCode?: string }).copiedCode,
+      ),
+    ).toBe(await code.inputValue());
+    await first
+      .getByRole("button", { name: "Ocultar código", exact: true })
+      .click();
+    await expect(code).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await first
+      .getByRole("button", { name: "Quitar del evento", exact: true })
+      .click();
+    const removal = page.getByRole("dialog", { name: /¿Quitar a/ });
+    await page.keyboard.press("Escape");
+    await expect(removal).not.toBeVisible();
+    await expect(judges.getByRole("listitem")).toHaveCount(3);
+    await first
+      .getByRole("button", { name: "Quitar del evento", exact: true })
+      .click();
+    await page.route(`**/api/admin/judging/${eventId}`, (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: "No fue posible quitar al juez." },
+      }),
+    );
+    await removal
+      .getByRole("button", { name: "Quitar del evento", exact: true })
+      .click();
+    await expect(removal.getByRole("alert")).toHaveText(
+      "No fue posible quitar al juez.",
+    );
+    await page.unroute(`**/api/admin/judging/${eventId}`);
+    await expect(
+      removal.getByRole("button", { name: "Quitar del evento", exact: true }),
+    ).toBeEnabled();
+    await removal
+      .getByRole("button", { name: "Quitar del evento", exact: true })
+      .click();
+    await expect(removal).not.toBeVisible();
+    await expect(judges.getByRole("listitem")).toHaveCount(2);
+    await expect(
+      judges.getByRole("combobox", { name: "Juez", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+  });
+}
+
+for (const width of [375, 1280]) {
+  test(`live dashboard shares the event workspace and guards public score reveal at ${width}px`, async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 900 });
+    const { eventId, assignmentIds, view } = await readyJudge(page, baseURL!);
+    await adminLogin(page);
+    await page.goto(`/admin/eventos/${eventId}/juzgamiento`);
+    const photo = page.getByRole("region", {
+      name: "Fotografía en juzgamiento",
+      exact: true,
+    });
+    const panel = page.getByRole("region", { name: /Panel de jueces/ });
+    const preview = page.getByLabel("Vista previa de proyección", {
+      exact: true,
+    });
+    const bar = page.getByLabel("Control de la fotografía", { exact: true });
+    const advance = bar.getByRole("button", {
+      name: "Avanzar · Mostrar punteos",
+      exact: true,
+    });
+    await expect(photo).toBeVisible();
+    await expect(panel.getByRole("listitem")).toHaveCount(3);
+    await expect(panel.locator("details")).toHaveCount(0);
+    await expect(
+      panel.getByRole("button", { name: "Quitar del evento", exact: true }),
+    ).toHaveCount(0);
+    await expect(advance).toBeDisabled();
+    await expect(
+      photo.getByLabel("Total de la fotografía en administración"),
+    ).toHaveText("0 / 15");
+    await expect(
+      preview.getByLabel("Total de la fotografía", { exact: true }),
+    ).toHaveCount(0);
+    for (const [index, assignmentId] of assignmentIds.entries()) {
+      const response = await page.request.post(`/api/judging/${eventId}/vote`, {
+        headers: {
+          "x-judge-assignment": assignmentId,
+          Origin: new URL(baseURL!).origin,
+        },
+        data: {
+          roundId: view.round!.id,
+          entryId: view.photo!.id,
+          score: index + 3,
+          comment: "",
+        },
+      });
+      expect(response.status()).toBe(200);
+      await expect(
+        panel.getByLabel(`Punteo de Juez${index + 1} Invitado`, {
+          exact: true,
+        }),
+      ).toHaveText(`${index + 3}/ 5`);
+      if (index < 2) await expect(advance).toBeDisabled();
+    }
+    await expect(
+      photo.getByLabel("Total de la fotografía en administración"),
+    ).toHaveText("12 / 15");
+    await expect(
+      preview.getByLabel("Total de la fotografía", { exact: true }),
+    ).toHaveCount(0);
+    await expect(advance).toBeEnabled();
+    await expect(page.locator("main")).toHaveCount(1);
+    await expect(page.locator("#contenido")).toHaveCount(1);
+    await page.screenshot({
+      path: testInfo.outputPath("live-votes-ready.png"),
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.getByRole("tab", { name: "Rondas", exact: true }).click();
+    await expect(bar).toHaveCount(0);
+    await page.locator("h1").click();
+    await page.keyboard.press("Enter");
+    expect(
+      (await readJudging(eventId, { kind: "admin", claims: admin })).round!
+        .state,
+    ).toBe("open");
+    await page.getByRole("tab", { name: "En vivo", exact: true }).click();
+    await photo.getByRole("button", { name: "Ampliar", exact: true }).click();
+    await advance.click();
+    await expect(
+      preview.getByLabel("Total de la fotografía", { exact: true }),
+    ).toHaveText("12 de 15 puntos");
+    await expect(
+      photo.getByRole("button", { name: "Ver foto completa", exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath("live-total-revealed.png"),
+      fullPage: true,
+    });
+    await bar
+      .getByRole("button", { name: "Siguiente foto", exact: true })
+      .click();
+    await expect(
+      photo.getByRole("button", { name: "Ampliar", exact: true }),
+    ).toBeVisible();
+    await expect(photo.getByText("Foto 2 de 2", { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText("Voto pendiente", { exact: true }),
+    ).toHaveCount(3);
+    await expect(
+      photo.getByLabel("Total de la fotografía en administración"),
+    ).toHaveText("0 / 15");
+    await expect(
+      preview.getByLabel("Total de la fotografía", { exact: true }),
+    ).toHaveCount(0);
+    await expect(advance).toBeDisabled();
+    await page.route(`**/api/judging/${eventId}`, (route) =>
+      route.fulfill({ status: 503, json: { error: "Conexión de prueba" } }),
+    );
+    await expect(page.getByRole("alert").first()).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Nuevo código", exact: true }).first(),
+    ).toBeDisabled();
+    await page.unroute(`**/api/judging/${eventId}`);
+    await expect(
+      panel.getByRole("button", { name: "Nuevo código", exact: true }).first(),
+    ).toBeEnabled();
+  });
+}

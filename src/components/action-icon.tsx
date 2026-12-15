@@ -13,6 +13,7 @@ export function ActionIcon({
     | "next"
     | "inspect"
     | "trophy"
+    | "star"
     | "download"
     | "info"
     | "plus"
@@ -56,6 +57,7 @@ export function ActionIcon({
     inspect: "M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     trophy:
       "M7 3h10v5a5 5 0 0 1-10 0z M7 5H3v3a4 4 0 0 0 4 4 M17 5h4v3a4 4 0 0 1-4 4 M12 13v7 M7 21h10",
+    star: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z",
     download: "M12 3v12 m-5-5 5 5 5-5 M4 16v5h16v-5",
     info: "M12 11v6 M12 7v1 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
     plus: "M12 5v14 M5 12h14",

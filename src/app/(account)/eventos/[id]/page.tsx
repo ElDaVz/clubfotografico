@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActor } from "../../../../modules/authentication/session";
 import { eventDetails } from "../../../../modules/competitions/service";
-import { eventLabel } from "../../../../modules/competitions/rules";
-import { EventSummary } from "../../../../components/event-summary";
+import { EncounterDetail } from "../../../../components/encounter-detail";
+import styles from "../../../(public)/agenda/agenda.module.css";
 import { AppError } from "../../../../shared/errors";
 
 import { PhotoSubmissions } from "../../../../components/photo-submissions";
@@ -27,11 +27,9 @@ export default async function MemberEvent({
     throw error;
   });
   return (
-    <>
-      <Link href="/eventos">Volver al calendario</Link>
-      <p className="eyebrow">{eventLabel(event)}</p>
-      <h1>{event.title ?? "Evento sin título"}</h1>
-      <EventSummary event={event} />
+    <EncounterDetail event={event} backHref="/eventos" backLabel="Volver a encuentros"
+      action={actor.memberId ? <Link className={styles.primaryAction} href={`#fotografias-${actor.memberId}`}>{event.status === "closed" ? "Ver mis fotos" : "Subir fotografías"}</Link> : undefined}>
+      <div id="fotografias" />
       {actor.memberId && (
         <PhotoSubmissions
           event={event}
@@ -41,6 +39,6 @@ export default async function MemberEvent({
           enabled={storageConfigured()}
         />
       )}
-    </>
+    </EncounterDetail>
   );
 }

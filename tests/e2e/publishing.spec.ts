@@ -22,6 +22,7 @@ for (const width of [375, 1280])
     page,
     browser,
   }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
     const [admin] = await publicationActors();
     const { event } = await publicationEvent(admin);
     const visitor = await browser.newContext({
@@ -51,16 +52,93 @@ for (const width of [375, 1280])
       .fill(publicationPassword);
     await page.getByRole("button", { name: "Ingresar", exact: true }).click();
     await expect(page).toHaveURL(/\/mi-cuenta$/);
-    await page.goto(`/admin/eventos/${event.id}/publicacion`);
+    await page.goto("/admin/eventos?seasonYear=2026");
+    await page
+      .getByRole("article", { name: "Jornada 1", exact: true })
+      .getByRole("link", { name: "Resultados", exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/eventos/${event.id}/publicacion$`),
+    );
     await expect(
       page.getByRole("heading", { name: "Salón 1", exact: true }),
     ).toBeVisible();
+    const photos = page.getByRole("region", {
+      name: "Fotografías y créditos",
+      exact: true,
+    });
+    const podium = page.getByRole("region", {
+      name: "Podio de División Master",
+      exact: true,
+    });
+    await expect(podium.getByRole("button")).toHaveCount(5);
+    await expect(
+      page.getByRole("region", { name: "Podio de División A", exact: true }),
+    ).toContainText("Sin puestos registrados.");
+    const fifth = podium.getByRole("button", { name: /^Abrir 5\.º puesto/ });
+    await fifth.click();
+    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
+      "Obra 1-4",
+    );
+    await page.keyboard.press("Escape");
+    await expect(fifth).toBeFocused();
+    await photos.getByRole("button", { name: "A", exact: true }).click();
+    await expect(photos).toContainText("No hay fotografías en esta división.");
+    await expect(
+      photos.getByRole("button", { name: /^Abrir Obra/ }),
+    ).toHaveCount(0);
+    await photos.getByRole("button", { name: "Todas", exact: true }).click();
+    await expect(
+      photos.getByRole("button", { name: /^Abrir Obra/ }),
+    ).toHaveCount(7);
+    await photos
+      .getByRole("button", { name: "Abrir Obra 1-0", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Foto siguiente", exact: true })
+      .click();
+    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(
+      "Obra 1-1",
+    );
+    await page.keyboard.press("Escape");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("admin-resultados.png"),
+      fullPage: true,
+    });
+    const endpoint = `**/api/admin/eventos/${event.id}/publicacion`;
+    await page.route(endpoint, (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: "No se pudo publicar. Intenta de nuevo." },
+      }),
+    );
+    await page
+      .getByRole("button", { name: "Publicar resultados", exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: "No se pudo publicar. Intenta de nuevo." }),
+    ).toHaveText("No se pudo publicar. Intenta de nuevo.");
+    await expect(
+      page.getByRole("button", { name: "Publicar resultados", exact: true }),
+    ).toBeEnabled();
+    await page.unroute(endpoint);
     await page
       .getByRole("button", { name: "Publicar resultados", exact: true })
       .click();
     await expect(
       page.getByRole("button", { name: "Resultados publicados" }),
     ).toBeDisabled();
+    await expect(
+      page.getByRole("region", { name: "Resumen de publicación", exact: true }),
+    ).toContainText("Fotos y créditos publicados en ambos espacios.");
     await publicPage.goto("/home");
     await expect(publicPage.locator("#foto-del-mes")).toContainText(
       "Autor 1-0",
@@ -127,5 +205,17 @@ for (const width of [375, 1280])
     await expect(
       publicPage.getByRole("button", { name: "Abrir Obra 1-0", exact: true }),
     ).toHaveCount(0);
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "Resumen de publicación", exact: true }),
+    ).toContainText("Publicada anteriormente.");
+    await expect(
+      page.getByText(
+        "Al publicar, esta jornada reemplazará «Salón 2» en inicio y galería.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Publicar resultados", exact: true }),
+    ).toBeEnabled();
     await visitor.close();
   });

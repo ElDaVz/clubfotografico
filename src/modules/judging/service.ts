@@ -1,3 +1,4 @@
+import { canEditJudgePanel } from "./panel-policy";
 import { postFinishedEvent } from "../standings/posting";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { randomInt } from "node:crypto";
@@ -13,7 +14,10 @@ import { assertAdmin, type Claims } from "../authentication/service";
 import { makeToken, tokenHash } from "../authentication/credentials";
 import { events } from "../competitions/schema";
 import { judgingDivisionInfo } from "../competitions/service";
-import { judgingEntries } from "../competitions/submissions";
+import {
+  judgingEntries,
+  judgingPreparation,
+} from "../competitions/submissions";
 import {
   judges,
   judgeAssignments,
@@ -221,11 +225,15 @@ export async function adminAction(
     if (event.state === "finished")
       throw new AppError("El juzgamiento terminó.", 409);
     const panel = await assignments(tx, id);
-    let result: { code?: string; projectionCode?: string } = {};
+    let result: {
+      code?: string;
+      projectionCode?: string;
+      assignmentId?: string;
+    } = {};
     if (body.action === "assign") {
-      if (event.state !== "preparing" || panel.length >= 3)
+      if (!canEditJudgePanel(event) || panel.length >= 3)
         throw new AppError(
-          "El panel ya está completo o comenzó el evento.",
+          "El panel está completo o ya comenzó la primera categoría.",
           409,
         );
       const [judge] = await tx
@@ -237,20 +245,23 @@ export async function adminAction(
       if (!judge || panel.some((p) => p.judgeId === judge.id))
         throw new AppError("Selecciona otro juez.", 409);
       const code = makeToken();
-      await tx.insert(judgeAssignments).values({
-        eventId: id,
-        judgeId: judge.id,
-        firstName: judge.firstName,
-        lastName: judge.lastName,
-        codeHash: tokenHash(code),
-      });
-      result = { code };
+      const [assigned] = await tx
+        .insert(judgeAssignments)
+        .values({
+          eventId: id,
+          judgeId: judge.id,
+          firstName: judge.firstName,
+          lastName: judge.lastName,
+          codeHash: tokenHash(code),
+        })
+        .returning({ id: judgeAssignments.id });
+      result = { code, assignmentId: assigned.id };
     } else if (body.action === "remove" || body.action === "regenerate") {
       const assignment = panel.find((p) => p.id === body.assignmentId);
       if (!assignment) throw new AppError("Juez no asignado.", 404);
       if (body.action === "remove") {
-        if (event.state !== "preparing")
-          throw new AppError("El panel está fijado.", 409);
+        if (!canEditJudgePanel(event))
+          throw new AppError("El panel está fijado desde la primera categoría.", 409);
         await tx
           .delete(judgeAssignments)
           .where(eq(judgeAssignments.id, assignment.id));
@@ -264,7 +275,7 @@ export async function adminAction(
             joinedAt: null,
           })
           .where(eq(judgeAssignments.id, assignment.id));
-        result = { code };
+        result = { code, assignmentId: assignment.id };
       }
     } else if (body.action === "projection") {
       const projectionCode = makeToken();
@@ -363,6 +374,8 @@ export async function adminAction(
       await saveEvent(tx, event);
       return result;
     } else if (body.action === "division") {
+      if (panel.length !== 3 || panel.some((judge) => !judge.joinedAt))
+        throw new AppError("Deben ingresar los tres jueces antes de iniciar una categoría.", 409);
       const division = DIVISIONS.find((d) => d === body.division);
       if (
         event.state !== "active" ||
@@ -608,6 +621,10 @@ export async function readJudging(id: string, viewer: Viewer) {
       (d) => d.division === event.activeDivision,
     );
     const panel = viewer.kind === "admin" ? await assignments(tx, id) : [];
+    const preparation =
+      viewer.kind === "admin" && event.state === "preparing"
+        ? await judgingPreparation(tx, id)
+        : null;
     const historyVotes =
       viewer.kind === "admin"
         ? await tx
@@ -643,6 +660,8 @@ export async function readJudging(id: string, viewer: Viewer) {
               .map((p) => ({
                 id: p.id,
                 total: p.total,
+                roundPosition:
+                  sorted.findIndex((other) => other.total === p.total) + 1,
                 tied:
                   sorted.filter((other) => other.total === p.total).length > 1,
                 place:
@@ -725,6 +744,17 @@ export async function readJudging(id: string, viewer: Viewer) {
       admin:
         viewer.kind === "admin"
           ? {
+              preparation: preparation
+                ? {
+                    ...preparation,
+                    canStart:
+                      preparation.submissionClosed &&
+                      preparation.pendingCount === 0 &&
+                      preparation.photoCount === preparation.readyCount &&
+                      panel.length === 3 &&
+                      panel.every((judge) => judge.joinedAt !== null),
+                  }
+                : null,
               panel: panel.map((p) => ({
                 id: p.id,
                 judgeId: p.judgeId,

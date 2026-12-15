@@ -174,6 +174,10 @@ it("JDG-16 requires exactly three joined judges and rejects invalid credentials 
     lastName: "Ingresar",
   });
   const c = await act("assign", { judgeId: j!.id });
+  expect(
+    (await readJudging(eventId, { kind: "admin", claims: admin })).admin!
+      .panel[0].id,
+  ).toBe(c.assignmentId);
   await expect(
     judgeLogin(
       { firstName: "Otro", lastName: "Ingresar", code: c.code },
@@ -408,6 +412,88 @@ it("JDG-20 finalizes a two-photo final, single-photo first and empty divisions w
     readJudging(eventId, { kind: "judge", claims: panel[0].claims }),
   ).rejects.toMatchObject({ status: 401 });
 });
+it("preparation reports actual readiness without requiring projection or exposing administrator data", async () => {
+  const read = () => readJudging(eventId, { kind: "admin", claims: admin });
+  expect((await read()).admin!.preparation).toEqual({
+    submissionClosed: true,
+    photoCount: 0,
+    readyCount: 0,
+    pendingCount: 0,
+    canStart: false,
+  });
+  await setupPanel();
+  expect((await read()).admin!.preparation!.canStart).toBe(true);
+  await database()
+    .update(events)
+    .set({ startsAt: new Date(Date.now() + 60_000) })
+    .where(eq(events.id, eventId));
+  expect((await read()).admin!.preparation).toMatchObject({
+    submissionClosed: false,
+    canStart: false,
+  });
+  await expect(act("start")).rejects.toThrow(/cierre/);
+  await database()
+    .update(events)
+    .set({ startsAt: new Date("2025-01-28T18:00Z") })
+    .where(eq(events.id, eventId));
+  const p = await photo(1, "C", false);
+  expect((await read()).admin!.preparation).toMatchObject({
+    photoCount: 1,
+    readyCount: 0,
+    pendingCount: 0,
+    canStart: false,
+  });
+  await database()
+    .update(mediaFiles)
+    .set({ judgingReady: true })
+    .where(eq(mediaFiles.id, p.mediaId!));
+  await database()
+    .update(entries)
+    .set({ pendingId: p.mediaId })
+    .where(eq(entries.id, p.id));
+  const [pending] = await database()
+    .insert(entries)
+    .values({
+      eventId,
+      memberId: ownerId,
+      division: "C",
+      slot: 2,
+      title: "Cargando",
+      pendingId: p.mediaId,
+    })
+    .returning();
+  expect((await read()).admin!.preparation).toMatchObject({
+    photoCount: 2,
+    readyCount: 0,
+    pendingCount: 2,
+    canStart: false,
+  });
+  await database().delete(entries).where(eq(entries.id, pending.id));
+  await database()
+    .update(entries)
+    .set({ pendingId: null })
+    .where(eq(entries.id, p.id));
+  const ready = await read();
+  expect(ready.admin!.preparation).toMatchObject({
+    photoCount: 1,
+    readyCount: 1,
+    pendingCount: 0,
+    canStart: true,
+  });
+  expect(ready.admin!.snapshot).toHaveLength(0);
+  expect(
+    (await readJudging(eventId, { kind: "judge", claims: panel[0].claims }))
+      .admin,
+  ).toBeNull();
+  const { projectionCode } = await act("projection");
+  expect(
+    (await readJudging(eventId, { kind: "projection", code: projectionCode! }))
+      .admin,
+  ).toBeNull();
+  await act("start");
+  expect((await read()).admin!.preparation).toBeNull();
+});
+
 it("JDG-21 blocks unready media, pending uploads and stale admin controls", async () => {
   await setupPanel();
   const p = await photo(1, "C", false);
@@ -582,9 +668,9 @@ it("JDG-25/26 separates administrative identity, projects closed-round results a
   ).toEqual(codes);
 });
 
-it("JDG-26 synchronizes twelve-photo pages and rejects stale, cross-round and off-page access", async () => {
+it("JDG-26 synchronizes forty photos in six-photo pages with global tied positions and rejects unauthorized page access", async () => {
   await setupPanel();
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 40; i++) {
     if (i % 4 === 0) {
       const [m] = await database()
         .insert(members)
@@ -598,14 +684,26 @@ it("JDG-26 synchronizes twelve-photo pages and rejects stale, cross-round and of
   await act("division", { division: "C" });
   const { projectionCode } = await act("projection");
   const viewer = { kind: "projection" as const, code: projectionCode! };
-  for (let i = 0; i < 13; i++) {
-    await voteAll();
+  for (let i = 0; i < 40; i++) {
+    const score = i === 0 ? 5 : i <= 12 ? 4 : i <= 24 ? 3 : 2;
+    await voteAll([score, score, score]);
     await act("advance");
     await act("advance");
   }
   const first = await readJudging(eventId, viewer);
-  expect(first.results).toMatchObject({ page: 0, pages: 2, count: 13 });
-  expect(first.results!.photos).toHaveLength(12);
+  expect(first.results).toMatchObject({ page: 0, pages: 7, count: 40 });
+  expect(first.results!.photos).toHaveLength(6);
+  expect(first.results!.photos[0]).toMatchObject({
+    total: 15,
+    roundPosition: 1,
+    tied: false,
+    place: null,
+  });
+  expect(
+    first
+      .results!.photos.slice(1)
+      .every((photo) => photo.roundPosition === 2 && photo.tied),
+  ).toBe(true);
   const roundId = first.round!.id;
   const before = await readJudging(eventId, { kind: "admin", claims: admin });
   const pages = await Promise.allSettled(
@@ -621,7 +719,15 @@ it("JDG-26 synchronizes twelve-photo pages and rejects stale, cross-round and of
   expect(pages.filter((p) => p.status === "fulfilled")).toHaveLength(1);
   await act("projection-page", { roundId, page: 1 });
   const second = await readJudging(eventId, viewer);
-  expect(second.results!.photos).toHaveLength(1);
+  expect(second.results!.photos).toHaveLength(6);
+  expect(second.results!.photos[0]).toMatchObject({
+    total: 12,
+    roundPosition: 2,
+    tied: true,
+  });
+  expect(
+    second.results!.photos.slice(1).every((photo) => photo.roundPosition === 2),
+  ).toBe(true);
   expect(
     first.results!.photos.some((p) => p.id === second.results!.photos[0].id),
   ).toBe(false);
@@ -631,6 +737,56 @@ it("JDG-26 synchronizes twelve-photo pages and rejects stale, cross-round and of
   expect(
     await judgingMedia(eventId, second.results!.photos[0].id, viewer),
   ).toBeTruthy();
+  await act("projection-page", { roundId, page: 2 });
+  const third = await readJudging(eventId, viewer);
+  expect(third.results!.photos).toHaveLength(6);
+  expect(third.results!.photos[0]).toMatchObject({
+    total: 12,
+    roundPosition: 2,
+  });
+  expect(
+    third.results!.photos.slice(1).every((photo) => photo.roundPosition === 14),
+  ).toBe(true);
+  await act("projection-page", { roundId, page: 3 });
+  const fourth = await readJudging(eventId, viewer);
+  expect(fourth.results!.photos).toHaveLength(6);
+  expect(
+    fourth.results!.photos.every((photo) => photo.roundPosition === 14),
+  ).toBe(true);
+  await act("projection-page", { roundId, page: 4 });
+  const fifth = await readJudging(eventId, viewer);
+  expect(fifth.results!.photos).toHaveLength(6);
+  expect(fifth.results!.photos[0]).toMatchObject({
+    total: 9,
+    roundPosition: 14,
+  });
+  expect(
+    fifth.results!.photos.slice(1).every((photo) => photo.roundPosition === 26),
+  ).toBe(true);
+  await act("projection-page", { roundId, page: 5 });
+  const sixth = await readJudging(eventId, viewer);
+  expect(sixth.results!.photos).toHaveLength(6);
+  expect(
+    sixth.results!.photos.every((photo) => photo.roundPosition === 26),
+  ).toBe(true);
+  await act("projection-page", { roundId, page: 6 });
+  const seventh = await readJudging(eventId, viewer);
+  expect(seventh.results!.photos).toHaveLength(4);
+  expect(
+    seventh.results!.photos.every(
+      (photo) => photo.roundPosition === 26 && photo.tied,
+    ),
+  ).toBe(true);
+  expect(
+    new Set(
+      [first, second, third, fourth, fifth, sixth, seventh].flatMap((view) =>
+        view.results!.photos.map((photo) => photo.id),
+      ),
+    ).size,
+  ).toBe(40);
+  await expect(act("projection-page", { roundId, page: 7 })).rejects.toThrow(
+    /Página/,
+  );
   await expect(
     act("projection-page", { roundId: randomUUID(), page: 0 }),
   ).rejects.toMatchObject({ status: 409 });

@@ -1,0 +1,311 @@
+.shell {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 75rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  color: var(--accent-ink);
+  text-decoration: none;
+  min-height: 2.75rem;
+  font-size: 0.85rem;
+}
+.heading,
+.collectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.heading h1 {
+  font-size: clamp(1.85rem, 3vw, 2.5rem);
+  line-height: 1.1;
+  margin: 0.35rem 0 0;
+  letter-spacing: -0.02em;
+}
+.heading p,
+.card p {
+  margin: 0;
+}
+.publish {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  max-width: 28rem;
+}
+.publish button,
+.eventLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--text);
+  border-radius: 0.625rem;
+  background: var(--text);
+  color: var(--panel);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.publish button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.publish p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.content,
+.section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.section h2,
+.card h2,
+.card h3 {
+  margin: 0;
+}
+.section h2,
+.card h2 {
+  font-size: 1.125rem;
+}
+.overview,
+.podiums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 1.125rem;
+  padding: 1.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.winner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.winnerCopy,
+.summary {
+  display: grid;
+  gap: 0.7rem;
+}
+.winnerCopy h2 {
+  font-size: 1.2rem;
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.badge,
+.destination {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 2rem;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  justify-self: start;
+  width: fit-content;
+}
+.badge svg,
+.destination svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.winnerPhoto {
+  display: block;
+  flex: 0 0 7rem;
+  width: 7rem;
+  height: 7rem;
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-soft);
+  cursor: zoom-in;
+}
+.winnerPhoto img,
+.podiumPhoto img,
+.galleryCard img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.podiums ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+}
+.podiums li + li {
+  border-top: 1px solid var(--line);
+}
+.podiumRow {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.8rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: zoom-in;
+}
+.rank {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.rank[data-place="1"] {
+  background: #f5d76e;
+  color: #413607;
+}
+.rank[data-place="2"] {
+  background: #dedede;
+  color: #333;
+}
+.rank[data-place="3"] {
+  background: #e3b283;
+  color: #492c11;
+}
+.podiumPhoto {
+  display: block;
+  width: 3.2rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+.podiumCopy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.filters button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 2rem;
+  padding: 0.5rem 0.8rem;
+  min-height: 2.75rem;
+  font-size: 0.8rem;
+}
+.filters button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--panel);
+  border-color: var(--text);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.galleryCard {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 0;
+  background: var(--surface-soft);
+  color: #fff;
+  text-align: left;
+  cursor: zoom-in;
+}
+.credit {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 0.3rem;
+  padding: 2.5rem 1rem 1rem;
+  background: linear-gradient(transparent, #000d);
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+.credit strong {
+  font-size: 0.95rem;
+}
+.empty {
+  padding: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.shell :is(a, button):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .shell .podiumRow:hover:not(:disabled) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent-ink);
+  }
+  .shell .filters button:hover:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .shell .galleryCard:hover:not(:disabled),
+  .shell .winnerPhoto:hover:not(:disabled) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+  }
+}
+@media (max-width: 64rem) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 44rem) {
+  .overview,
+  .podiums,
+  .gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .winnerPhoto {
+    flex-basis: 5rem;
+    width: 5rem;
+    height: 5rem;
+  }
+}

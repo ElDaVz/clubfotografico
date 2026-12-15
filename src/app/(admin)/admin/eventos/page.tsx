@@ -131,7 +131,7 @@ export default async function AdminEvents({
                       {event.judgingState && event.announcedAt && (
                         <Link
                           className={styles.button}
-                          href={`/admin/eventos/${event.id}/juzgamiento`}
+                          href={`/admin/eventos/${event.id}/${event.judgingState === "finished" ? "publicacion" : "juzgamiento"}`}
                         >
                           <ActionIcon
                             name={

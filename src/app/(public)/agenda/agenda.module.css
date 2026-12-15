@@ -606,3 +606,23 @@
     transition: none;
   }
 }
+
+.kindChip, .categoryChip, .statusChip {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: .4rem .75rem;
+  border-radius: 999px;
+  background: #fff0d6;
+  color: #754700;
+  border: 1px solid #ffc66b;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.kindChip { background: #ff9c00; color: #292929; }
+.detailStatus[data-status="announced"], .statusChip[data-status="announced"] {
+  background: #e9f4ec; color: #215c35; border-color: #a5cdb1;
+}
+.detailStatus[data-status="closed"], .statusChip[data-status="closed"] {
+  background: #eeeeee; color: #454545; border-color: #bcbcbc;
+}

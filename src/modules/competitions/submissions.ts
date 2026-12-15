@@ -20,6 +20,7 @@ import {
 } from "../media/service";
 import { photoDetails } from "../media/rules";
 import { entries } from "./entries-schema";
+import { mediaFiles } from "../media/schema";
 import { events } from "./schema";
 
 async function actorFor(tx: Transaction, claims: Claims, ownerId: string) {
@@ -425,17 +426,50 @@ export async function authorizePhoto(claims: Claims, idInput: unknown) {
 }
 
 // Judging consumes only this accepted-entry projection; it does not own entry tables.
-export async function judgingEntries(tx: Transaction, eventId: string) {
-  const rows = await tx
-    .select()
+async function judgingEntryRows(tx: Transaction, eventId: string) {
+  return tx
+    .select({
+      id: entries.id,
+      mediaId: entries.mediaId,
+      pendingId: entries.pendingId,
+      division: entries.division,
+      title: entries.title,
+      state: mediaFiles.state,
+      judgingReady: mediaFiles.judgingReady,
+    })
     .from(entries)
+    .leftJoin(mediaFiles, eq(mediaFiles.id, entries.mediaId))
     .where(eq(entries.eventId, eventId));
+}
+export async function judgingPreparation(tx: Transaction, eventId: string) {
+  const rows = await judgingEntryRows(tx, eventId);
+  const [source] = await tx
+    .select({
+      announcedAt: events.announcedAt,
+      closed: sql<boolean>`${events.startsAt} <= clock_timestamp()`,
+    })
+    .from(events)
+    .where(eq(events.id, eventId));
+  return {
+    submissionClosed: Boolean(source?.announcedAt && source.closed),
+    photoCount: rows.filter((entry) => entry.mediaId || entry.pendingId).length,
+    readyCount: rows.filter(
+      (entry) =>
+        entry.mediaId &&
+        !entry.pendingId &&
+        entry.state === "accepted" &&
+        entry.judgingReady,
+    ).length,
+    pendingCount: rows.filter((entry) => entry.pendingId).length,
+  };
+}
+export async function judgingEntries(tx: Transaction, eventId: string) {
+  const rows = await judgingEntryRows(tx, eventId);
   if (rows.some((entry) => entry.pendingId))
     throw new AppError("Espera a que terminen las cargas pendientes.", 409);
   for (const entry of rows) {
     if (!entry.mediaId) continue;
-    const file = await fileRecord(tx, entry.mediaId);
-    if (file.state !== "accepted" || !file.judgingReady)
+    if (entry.state !== "accepted" || !entry.judgingReady)
       throw new AppError(
         "Las fotografías de juzgamiento todavía se están preparando. Ejecuta el procesador de imágenes.",
         409,

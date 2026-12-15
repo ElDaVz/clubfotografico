@@ -48,6 +48,7 @@ function photograph(
 }
 
 const color: AnnualPhotograph[] = [
+  photograph(2018, "color", "2018-herencias-y-vocacion-color", "Herencias y vocación", "Claudia de León", "Herencias y vocación, fotografía de Claudia de León", 2400, 1599),
   photograph(
     2019,
     "color",
@@ -130,6 +131,7 @@ const color: AnnualPhotograph[] = [
   ),
 ];
 const blackAndWhite: AnnualPhotograph[] = [
+  photograph(2018, "bw", "2018-ritmo-natural-bn", "Ritmo natural", "Claudia de León", "Ritmo natural, fotografía en blanco y negro de Claudia de León", 2400, 1600),
   photograph(
     2019,
     "bw",

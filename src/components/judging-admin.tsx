@@ -3,13 +3,15 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { JudgingView } from "../modules/judging/service";
 import { EventDialog } from "./event-dialog";
-import {
-  JudgingPhoto,
-  JudgingIcon,
-  useJudging,
-  useJudgingWrite,
-} from "./judging-shared";
+import { JudgingIcon, useJudging, useJudgingWrite } from "./judging-shared";
 import styles from "./judging.module.css";
+import preparationStyles from "./judging-preparation.module.css";
+import {
+  JudgingPreparation,
+  JudgingJudgePanel,
+  PreparationIcon,
+} from "./judging-preparation";
+import { JudgingLivePhoto, JudgingLiveProjection } from "./judging-live";
 import { MonthlySelection } from "./monthly-selection";
 import {
   JudgingPlaces,
@@ -36,12 +38,34 @@ export function JudgingAdmin({
   const [saving, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [failed, setFailed] = useState(false),
-    [secret, setSecret] = useState<{ label: string; value: string } | null>(
-      null,
-    );
+    [secret, setSecret] = useState<{
+      value: string;
+      assignmentId: string;
+    } | null>(null);
   const busy = saving || Boolean(error && view);
   const [tab, setTab] = useState<Tab>("live");
   const projectionWindow = useRef<Window | null>(null);
+  const [projectionOpen, setProjectionOpen] = useState(false);
+  const preparing = view?.state === "preparing";
+  function notify(text: string, failure = false) {
+    setMessage(text);
+    setFailed(failure);
+  }
+  useEffect(() => {
+    if (!projectionOpen) return;
+    const timer = setInterval(() => {
+      if (!projectionWindow.current || projectionWindow.current.closed) {
+        projectionWindow.current = null;
+        setProjectionOpen(false);
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, [projectionOpen]);
+  useEffect(() => {
+    if (!message || failed || saving) return;
+    const timer = setTimeout(() => setMessage(""), 2200);
+    return () => clearTimeout(timer);
+  }, [message, failed, saving]);
   const guard = useRef(false);
   const advanceRef = useRef<() => void>(() => {});
   async function act(action: string, extra: Record<string, unknown> = {}) {
@@ -59,9 +83,8 @@ export function JudgingAdmin({
       });
       if (result.code)
         setSecret({
-          label:
-            "Código individual. Cópialo ahora y compártelo únicamente con este juez.",
           value: result.code,
+          assignmentId: result.assignmentId,
         });
       const messages: Record<string, string> = {
         prepare: "Panel preparado.",
@@ -99,6 +122,7 @@ export function JudgingAdmin({
     setFailed(false);
     if (projectionWindow.current && !projectionWindow.current.closed) {
       projectionWindow.current.focus();
+      setProjectionOpen(true);
       setMessage("Proyección abierta.");
       return;
     }
@@ -131,12 +155,14 @@ export function JudgingAdmin({
         popup.location.replace(
           `${window.location.origin}/proyeccion/${eventId}#${result.projectionCode}`,
         );
+        setProjectionOpen(true);
         setMessage("Proyección abierta.");
       }
       await refresh();
     } catch (e) {
       if (!popup.closed) popup.close();
       projectionWindow.current = null;
+      setProjectionOpen(false);
       if (e instanceof DOMException && e.name === "AbortError") return;
       setFailed(true);
       setMessage(
@@ -197,14 +223,37 @@ export function JudgingAdmin({
   };
   return (
     <section
-      className={`${styles.shell} ${styles.adminShell}`}
+      className={`${styles.shell} ${styles.adminShell} ${preparationStyles.workspace}`}
+      data-fixed-bar={tab === "live" && (preparing || Boolean(view?.photo))}
       aria-busy={busy}
     >
-      <Link href={`/admin/eventos/${eventId}`}>Volver al evento</Link>
-      <header className={styles.header}>
+      <Link
+        className={preparationStyles.back}
+        href={`/admin/eventos/${eventId}`}
+      >
+        <PreparationIcon name="back" />
+        Volver al evento
+      </Link>
+      <header className={`${styles.header} ${preparationStyles.heading}`}>
         <div>
           <p className="eyebrow">Modo evento · {stateLabel}</p>
           <h1>{title}</h1>
+          {view && admin && (
+            <div className={preparationStyles.chips}>
+              <span
+                className={preparationStyles.chip}
+                data-open={view.state === "active"}
+              >
+                {stateLabel}
+              </span>
+              <span className={preparationStyles.chip}>
+                {admin.preparation?.photoCount ?? admin.snapshot.length}{" "}
+                {(admin.preparation?.photoCount ?? admin.snapshot.length) === 1
+                  ? "fotografía"
+                  : "fotografías"}
+              </span>
+            </div>
+          )}
         </div>
         <div className={styles.row}>
           <Link href="/admin/jueces">Administrar jueces</Link>
@@ -217,15 +266,21 @@ export function JudgingAdmin({
             <button
               type="button"
               disabled={busy}
+              aria-label="Abrir proyección"
+              data-open={projectionOpen}
               onClick={() => void openProjection()}
             >
-              <JudgingIcon name="live" /> Abrir proyección
+              <JudgingIcon name="live" />{" "}
+              {projectionOpen ? "Proyección abierta" : "Abrir proyección"}
             </button>
           )}
         </div>
       </header>
       {message && (
-        <p role={failed ? "alert" : "status"} className={styles.actionStatus}>
+        <p
+          role={failed ? "alert" : "status"}
+          className={!failed ? preparationStyles.toast : styles.actionStatus}
+        >
           {message}
         </p>
       )}
@@ -234,21 +289,6 @@ export function JudgingAdmin({
         <button disabled={busy} onClick={() => void act("prepare")}>
           Preparar juzgamiento
         </button>
-      )}
-      {secret && (
-        <aside className={styles.notice}>
-          <label>
-            {secret.label}
-            <input
-              readOnly
-              value={secret.value}
-              onFocus={(e) => e.target.select()}
-            />
-          </label>
-          <button className="secondary" onClick={() => setSecret(null)}>
-            Ocultar código
-          </button>
-        </aside>
       )}
       {view && admin && (
         <>
@@ -313,368 +353,311 @@ export function JudgingAdmin({
             )}
             {tab === "live" && (
               <>
-                <details
-                  className={styles.card}
-                  open={view.state === "preparing"}
-                >
-                  <summary>
-                    <strong>Panel de jueces</strong> · {admin.panel.length}/3
-                  </summary>
-                  <ul className={styles.list}>
-                    {admin.panel.map((p) => (
-                      <li key={p.id}>
-                        <strong>{p.name}</strong> ·{" "}
-                        {p.joined ? "Ingresó" : "Esperando ingreso"}
-                        {view.photo &&
-                          ` · ${p.voted ? "Voto confirmado" : "Voto pendiente"}`}
-                        <div className={styles.row}>
-                          {view.state !== "finished" && (
-                            <EventDialog
-                              id={`regenerate-${p.id}`}
-                              title="Regenerar código"
-                              triggerLabel="Nuevo código"
-                              busy={busy}
-                            >
-                              <p>
-                                Se cerrarán las sesiones de {p.name}. Sus votos
-                                se conservarán.
+                {preparing
+                  ? admin.preparation && (
+                      <JudgingPreparation
+                        view={view}
+                        judges={judges}
+                        busy={busy}
+                        projectionOpen={projectionOpen}
+                        secret={secret}
+                        act={act}
+                        onHideCode={() => setSecret(null)}
+                        notify={notify}
+                        errorMessage={failed ? message : ""}
+                      />
+                    )
+                  : null}
+                {!preparing && (
+                  <div className={preparationStyles.grid}>
+                    <div className={preparationStyles.right}>
+                      {view.state === "active" &&
+                        !view.monthly &&
+                        (!view.division ||
+                          admin.completed.includes(view.division)) && (
+                          <section className={styles.card}>
+                            <h2>Selecciona la división</h2>
+                            <div className={preparationStyles.divisionGrid}>
+                              {["Master", "A", "B", "C"].map((d) => {
+                                const count = admin.snapshot.filter(
+                                  (p) => p.division === d,
+                                ).length;
+                                return (
+                                  <EventDialog
+                                    key={d}
+                                    id={`division-${d}`}
+                                    title={`Iniciar división ${d}`}
+                                    triggerLabel={
+                                      admin.completed.includes(d)
+                                        ? `${d} · Finalizada`
+                                        : `${d} · ${count} fotos`
+                                    }
+                                    busy={busy || admin.completed.includes(d)}
+                                  >
+                                    <p>
+                                      {count === 1
+                                        ? "Esta única fotografía obtendrá el primer puesto automáticamente."
+                                        : count === 0
+                                          ? "No hay fotos elegibles. La división finalizará sin ganador."
+                                          : `Comenzará una ronda con ${count} fotografías.`}
+                                    </p>
+                                    <button
+                                      disabled={busy}
+                                      onClick={(e) => {
+                                        const dialog =
+                                          e.currentTarget.closest("dialog");
+                                        void act("division", {
+                                          division: d,
+                                          confirmSingle: count === 1,
+                                        }).then((saved) => {
+                                          if (saved) dialog?.close();
+                                        });
+                                      }}
+                                    >
+                                      Confirmar inicio
+                                    </button>
+                                  </EventDialog>
+                                );
+                              })}
+                              {official && (
+                                <button
+                                  disabled={busy || !admin.monthlyEligible}
+                                  onClick={() => void act("monthly-start")}
+                                >
+                                  Foto del mes
+                                </button>
+                              )}
+                            </div>
+                            {official && !admin.monthlyEligible && (
+                              <p className={styles.compact}>
+                                {admin.completed.length < 4
+                                  ? "Finaliza todas las divisiones para abrir Foto del mes."
+                                  : admin.snapshot.length === 0
+                                    ? "No hay fotografías participantes. El evento finalizará sin Foto del mes."
+                                    : "Revisa los primeros puestos de las divisiones con fotografías para abrir Foto del mes."}
                               </p>
-                              <button
-                                disabled={busy}
-                                onClick={(e) => {
-                                  const d = e.currentTarget.closest("dialog");
-                                  void act("regenerate", {
-                                    assignmentId: p.id,
-                                  }).then(() => d?.close());
-                                }}
-                              >
-                                Regenerar código
-                              </button>
-                            </EventDialog>
-                          )}
-
-                          {view.state === "preparing" && (
+                            )}
+                          </section>
+                        )}
+                      {view.monthly && (
+                        <MonthlySelection
+                          eventId={eventId}
+                          monthly={view.monthly}
+                          busy={busy}
+                          error={failed ? message : undefined}
+                          onAction={view.state === "active" ? act : undefined}
+                        />
+                      )}
+                      {view.photo && (
+                        <JudgingLivePhoto eventId={eventId} view={view} />
+                      )}
+                      {view.results && (
+                        <section
+                          className={styles.card}
+                          aria-label="Control de resultados proyectados"
+                        >
+                          <h2>Resultados en proyección</h2>
+                          <p>
+                            {view.results.decided
+                              ? "Resultado confirmado"
+                              : "Pendiente de decisión"}{" "}
+                            · {view.results.count} fotografías
+                          </p>
+                          <div className={styles.row}>
                             <button
                               className="secondary"
-                              disabled={busy}
+                              disabled={busy || view.results.page === 0}
                               onClick={() =>
-                                void act("remove", { assignmentId: p.id })
+                                void act("projection-page", {
+                                  roundId: view.round!.id,
+                                  page: view.results!.page - 1,
+                                })
                               }
                             >
-                              Quitar del evento
+                              Página anterior en proyección
                             </button>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  {view.state === "preparing" && admin.panel.length < 3 && (
-                    <form
-                      className={styles.row}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void act("assign", {
-                          judgeId: new FormData(e.currentTarget).get("judgeId"),
-                        });
-                      }}
-                    >
-                      <label>
-                        Juez
-                        <select name="judgeId" required>
-                          <option value="">Selecciona un juez</option>
-                          {judges
-                            .filter(
-                              (j) =>
-                                !admin.panel.some((p) => p.judgeId === j.id),
-                            )
-                            .map((j) => (
-                              <option value={j.id} key={j.id}>
-                                {j.firstName} {j.lastName}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                      <button disabled={busy}>Asignar y generar código</button>
-                    </form>
-                  )}
-                </details>
-                {view.state === "preparing" && (
-                  <button
-                    disabled={
-                      busy ||
-                      admin.panel.length !== 3 ||
-                      admin.panel.some((p) => !p.joined)
-                    }
-                    onClick={() => void act("start")}
-                  >
-                    Iniciar evento
-                  </button>
-                )}
-                {view.state === "active" &&
-                  !view.monthly &&
-                  (!view.division ||
-                    admin.completed.includes(view.division)) && (
-                    <section className={styles.card}>
-                      <h2>Selecciona la división</h2>
-                      <div className={styles.row}>
-                        {["Master", "A", "B", "C"].map((d) => {
-                          const count = admin.snapshot.filter(
-                            (p) => p.division === d,
-                          ).length;
-                          return (
-                            <EventDialog
-                              key={d}
-                              id={`division-${d}`}
-                              title={`Iniciar división ${d}`}
-                              triggerLabel={
-                                admin.completed.includes(d)
-                                  ? `${d} · Finalizada`
-                                  : `${d} · ${count} fotos`
+                            <span>
+                              Página {view.results.page + 1} de{" "}
+                              {view.results.pages}
+                            </span>
+                            <button
+                              className="secondary"
+                              disabled={
+                                busy ||
+                                view.results.page + 1 >= view.results.pages
                               }
-                              busy={busy || admin.completed.includes(d)}
+                              onClick={() =>
+                                void act("projection-page", {
+                                  roundId: view.round!.id,
+                                  page: view.results!.page + 1,
+                                })
+                              }
                             >
+                              Página siguiente en proyección
+                            </button>
+                          </div>
+                        </section>
+                      )}
+                      {currentClosed && (
+                        <section className={styles.card}>
+                          <h2>Ronda terminada</h2>
+                          <p>
+                            Revisa los resultados e inicia la siguiente etapa.
+                          </p>
+                          <RoundTotals view={view} />
+                          <button
+                            className="secondary"
+                            onClick={() => setTab("rounds")}
+                          >
+                            Ver tabla completa
+                          </button>
+                          {admin.summary?.cutoff !== null &&
+                            admin.summary?.cutoff !== undefined && (
                               <p>
-                                {count === 1
-                                  ? "Esta única fotografía obtendrá el primer puesto automáticamente."
-                                  : count === 0
-                                    ? "No hay fotos elegibles. La división finalizará sin ganador."
-                                    : `Comenzará una ronda con ${count} fotografías.`}
+                                Mediana: <strong>{admin.summary.cutoff}</strong>
+                                {admin.summary.medianDecision?.next &&
+                                  ` · Avanzarían ${admin.summary.medianDecision.next.entries.length} fotos`}
                               </p>
+                            )}
+                          {admin.summary?.medianError && (
+                            <p className="muted">{admin.summary.medianError}</p>
+                          )}
+                          {admin.summary?.decision.next?.kind === "tie" && (
+                            <p className={styles.notice}>
+                              Se necesita desempatar:{" "}
+                              {admin.summary.decision.next.entries
+                                .map(label)
+                                .join(", ")}
+                              .
+                            </p>
+                          )}
+                          {admin.summary?.decision.placed.map((p) => (
+                            <p key={p.id}>
+                              <strong>{p.place}.º</strong> · {label(p.id)}
+                            </p>
+                          ))}
+                          <div className={styles.row}>
+                            {view.round?.kind === "elimination" ? (
+                              <>
+                                <button
+                                  disabled={
+                                    busy || !admin.summary?.medianDecision
+                                  }
+                                  onClick={() =>
+                                    void act("next-round", { mode: "median" })
+                                  }
+                                >
+                                  Nueva ronda por mediana
+                                </button>
+                                <button
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void act("next-round", { mode: "top-five" })
+                                  }
+                                >
+                                  Seleccionar cinco finalistas
+                                </button>
+                              </>
+                            ) : (
                               <button
                                 disabled={busy}
-                                onClick={(e) => {
-                                  const dialog =
-                                    e.currentTarget.closest("dialog");
-                                  void act("division", {
-                                    division: d,
-                                    confirmSingle: count === 1,
-                                  }).then(() => dialog?.close());
-                                }}
+                                onClick={() =>
+                                  void act("next-round", { mode: "median" })
+                                }
                               >
-                                Confirmar inicio
+                                Confirmar resultado y continuar
                               </button>
-                            </EventDialog>
-                          );
-                        })}
-                        {official && (
-                          <button
-                            disabled={busy || !admin.monthlyEligible}
-                            onClick={() => void act("monthly-start")}
-                          >
-                            Foto del mes
-                          </button>
-                        )}
-                      </div>
-                      {official && !admin.monthlyEligible && (
-                        <p className={styles.compact}>
-                          {admin.completed.length < 4
-                            ? "Finaliza todas las divisiones para abrir Foto del mes."
-                            : admin.snapshot.length === 0
-                              ? "No hay fotografías participantes. El evento finalizará sin Foto del mes."
-                              : "Revisa los primeros puestos de las divisiones con fotografías para abrir Foto del mes."}
-                        </p>
+                            )}
+                          </div>
+                        </section>
                       )}
-                    </section>
-                  )}
-                {view.monthly && (
-                  <MonthlySelection
-                    eventId={eventId}
-                    monthly={view.monthly}
-                    busy={busy}
-                    error={failed ? message : undefined}
-                    onAction={view.state === "active" ? act : undefined}
-                  />
-                )}
-                {view.photo && (
-                  <div className={styles.layout}>
-                    <JudgingPhoto
-                      key={`${view.round?.id}-${view.photo.id}`}
-                      eventId={eventId}
-                      photo={view.photo}
-                      bubbles={view.bubbles}
-                    />
-                    <aside className={styles.card}>
-                      <h2>División {view.division}</h2>
-                      <p>
-                        Ronda {view.round?.number} · {stage(view.round?.kind)}
-                      </p>
-                      <p>
-                        Foto {view.round?.index} de {view.round?.count}
-                      </p>
-                      <ul className={styles.list}>
-                        {admin.panel.map((p) => (
-                          <li key={p.id}>
-                            {p.voted ? "✓" : "○"} {p.name}
-                            {p.score !== null ? ` · ${p.score} puntos` : ""}
-                          </li>
-                        ))}
-                      </ul>
-                      <button
-                        disabled={!canAdvance || busy}
-                        onClick={() => void act("advance")}
-                      >
-                        {busy
-                          ? "Actualizando…"
-                          : view.round?.state === "revealed"
-                            ? view.round.index === view.round.count
-                              ? "Terminar ronda"
-                              : "Siguiente foto"
-                            : "Avanzar · Mostrar punteos"}
-                      </button>
-                      <p className={styles.compact}>
-                        {view.confirmed}/3 votos confirmados · Total:{" "}
-                        {admin.currentTotal}
-                      </p>
-                    </aside>
+                      {view.state === "active" &&
+                        admin.completed.length === 4 &&
+                        (!official ||
+                          admin.snapshot.length === 0 ||
+                          view.monthly?.winnerId) && (
+                          <EventDialog
+                            id="finish-event"
+                            title="Finalizar juzgamiento"
+                            triggerLabel="Finalizar juzgamiento"
+                            busy={busy}
+                          >
+                            <p>
+                              Se cerrará el acceso de los jueces y de la
+                              proyección. Los resultados quedarán privados y
+                              conservados.
+                            </p>
+                            <p>
+                              {official
+                                ? view.monthly?.winnerId
+                                  ? "Se registrarán los puntos de participación, puestos y los cinco puntos de Foto del mes en la tabla privada."
+                                  : "No hay fotografías participantes. Se finalizará sin Foto del mes ni puntos de liga."
+                                : "Este encuentro es independiente y no sumará puntos de liga."}
+                            </p>
+                            <button
+                              disabled={busy}
+                              onClick={(e) => {
+                                const d = e.currentTarget.closest("dialog");
+                                void act("finish").then((saved) => {
+                                  if (saved) d?.close();
+                                });
+                              }}
+                            >
+                              Confirmar finalización
+                            </button>
+                          </EventDialog>
+                        )}
+                    </div>
+                    <div className={preparationStyles.right}>
+                      <JudgingJudgePanel
+                        view={view}
+                        judges={judges}
+                        busy={busy}
+                        secret={secret}
+                        act={act}
+                        onHideCode={() => setSecret(null)}
+                        notify={notify}
+                        errorMessage={failed ? message : ""}
+                      />
+                      {view.state !== "finished" && (
+                        <JudgingLiveProjection
+                          eventId={eventId}
+                          view={view}
+                          projectionOpen={projectionOpen}
+                          error={error}
+                        />
+                      )}
+                    </div>
                   </div>
                 )}
-                {view.results && (
-                  <section
-                    className={styles.card}
-                    aria-label="Control de resultados proyectados"
+                {view.photo && (
+                  <div
+                    className={preparationStyles.bar}
+                    aria-label="Control de la fotografía"
                   >
-                    <h2>Resultados en proyección</h2>
                     <p>
-                      {view.results.decided
-                        ? "Resultado confirmado"
-                        : "Pendiente de decisión"}{" "}
-                      · {view.results.count} fotografías
+                      <b>{view.confirmed}/3 votos confirmados.</b>{" "}
+                      {canAdvance
+                        ? view.round?.state === "revealed"
+                          ? "Puedes continuar con el juzgamiento."
+                          : "Todo listo para mostrar el total al público."
+                        : "Esperando los votos de los jueces."}
                     </p>
-                    <div className={styles.row}>
-                      <button
-                        className="secondary"
-                        disabled={busy || view.results.page === 0}
-                        onClick={() =>
-                          void act("projection-page", {
-                            roundId: view.round!.id,
-                            page: view.results!.page - 1,
-                          })
-                        }
-                      >
-                        Página anterior en proyección
-                      </button>
-                      <span>
-                        Página {view.results.page + 1} de {view.results.pages}
-                      </span>
-                      <button
-                        className="secondary"
-                        disabled={
-                          busy || view.results.page + 1 >= view.results.pages
-                        }
-                        onClick={() =>
-                          void act("projection-page", {
-                            roundId: view.round!.id,
-                            page: view.results!.page + 1,
-                          })
-                        }
-                      >
-                        Página siguiente en proyección
-                      </button>
-                    </div>
-                  </section>
-                )}
-                {currentClosed && (
-                  <section className={styles.card}>
-                    <h2>Ronda terminada</h2>
-                    <p>Revisa los resultados e inicia la siguiente etapa.</p>
-                    <RoundTotals view={view} />
                     <button
-                      className="secondary"
-                      onClick={() => setTab("rounds")}
+                      disabled={!canAdvance || busy}
+                      onClick={() => void act("advance")}
                     >
-                      Ver tabla completa
+                      <JudgingIcon name="live" />{" "}
+                      {busy
+                        ? "Actualizando…"
+                        : view.round?.state === "revealed"
+                          ? view.round.index === view.round.count
+                            ? "Terminar ronda"
+                            : "Siguiente foto"
+                          : "Avanzar · Mostrar punteos"}
                     </button>
-                    {admin.summary?.cutoff !== null &&
-                      admin.summary?.cutoff !== undefined && (
-                        <p>
-                          Mediana: <strong>{admin.summary.cutoff}</strong>
-                          {admin.summary.medianDecision?.next &&
-                            ` · Avanzarían ${admin.summary.medianDecision.next.entries.length} fotos`}
-                        </p>
-                      )}
-                    {admin.summary?.medianError && (
-                      <p className="muted">{admin.summary.medianError}</p>
-                    )}
-                    {admin.summary?.decision.next?.kind === "tie" && (
-                      <p className={styles.notice}>
-                        Se necesita desempatar:{" "}
-                        {admin.summary.decision.next.entries
-                          .map(label)
-                          .join(", ")}
-                        .
-                      </p>
-                    )}
-                    {admin.summary?.decision.placed.map((p) => (
-                      <p key={p.id}>
-                        <strong>{p.place}.º</strong> · {label(p.id)}
-                      </p>
-                    ))}
-                    <div className={styles.row}>
-                      {view.round?.kind === "elimination" ? (
-                        <>
-                          <button
-                            disabled={busy || !admin.summary?.medianDecision}
-                            onClick={() =>
-                              void act("next-round", { mode: "median" })
-                            }
-                          >
-                            Nueva ronda por mediana
-                          </button>
-                          <button
-                            disabled={busy}
-                            onClick={() =>
-                              void act("next-round", { mode: "top-five" })
-                            }
-                          >
-                            Seleccionar cinco finalistas
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            void act("next-round", { mode: "median" })
-                          }
-                        >
-                          Confirmar resultado y continuar
-                        </button>
-                      )}
-                    </div>
-                  </section>
+                  </div>
                 )}
-                {view.state === "active" &&
-                  admin.completed.length === 4 &&
-                  (!official ||
-                    admin.snapshot.length === 0 ||
-                    view.monthly?.winnerId) && (
-                    <EventDialog
-                      id="finish-event"
-                      title="Finalizar juzgamiento"
-                      triggerLabel="Finalizar juzgamiento"
-                      busy={busy}
-                    >
-                      <p>
-                        Se cerrará el acceso de los jueces y de la proyección.
-                        Los resultados quedarán privados y conservados.
-                      </p>
-                      <p>
-                        {official
-                          ? view.monthly?.winnerId
-                            ? "Se registrarán los puntos de participación, puestos y los cinco puntos de Foto del mes en la tabla privada."
-                            : "No hay fotografías participantes. Se finalizará sin Foto del mes ni puntos de liga."
-                          : "Este encuentro es independiente y no sumará puntos de liga."}
-                      </p>
-                      <button
-                        disabled={busy}
-                        onClick={(e) => {
-                          const d = e.currentTarget.closest("dialog");
-                          void act("finish").then(() => d?.close());
-                        }}
-                      >
-                        Confirmar finalización
-                      </button>
-                    </EventDialog>
-                  )}
               </>
             )}
           </div>
@@ -682,13 +665,6 @@ export function JudgingAdmin({
       )}
     </section>
   );
-}
-function stage(value: string | undefined) {
-  return value === "tie"
-    ? "Desempate"
-    : value === "placement"
-      ? "Definición de puestos"
-      : "Eliminación";
 }
 function RoundTotals({ view }: { view: JudgingView }) {
   const r = view.admin?.history.find((r) => r.id === view.round?.id);

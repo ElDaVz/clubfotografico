@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ActionIcon } from "./action-icon";
+import styles from "./publication-review.module.css";
 export function PublishResults({
   eventId,
   token,
@@ -12,12 +14,14 @@ export function PublishResults({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
   const router = useRouter();
   return (
-    <div>
+    <div className={styles.publish}>
       <button
         type="button"
-        disabled={busy || published}
+        disabled={busy || published || confirmed}
+        aria-busy={busy}
         onClick={async () => {
           setBusy(true);
           setError("");
@@ -33,6 +37,7 @@ export function PublishResults({
             );
             const body = await response.json();
             if (!response.ok) throw new Error(body.error);
+            setConfirmed(true);
             router.refresh();
           } catch (error) {
             setError(
@@ -45,7 +50,8 @@ export function PublishResults({
           }
         }}
       >
-        {published
+        <ActionIcon name={published || confirmed ? "check" : "globe"} />
+        {published || confirmed
           ? "Resultados publicados"
           : busy
             ? "Publicando…"

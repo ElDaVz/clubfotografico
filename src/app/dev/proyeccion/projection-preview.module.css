@@ -1,0 +1,54 @@
+.preview {
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--bg);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.75rem;
+}
+.controls nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.controls button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.75rem;
+}
+.controls button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--panel);
+}
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.controls select {
+  width: auto;
+  margin: 0;
+  padding: 0.3rem;
+  font-size: 0.75rem;
+}
+.note {
+  color: var(--muted);
+}
+.canvas {
+  min-width: 0;
+  min-height: 0;
+}
+.canvas > main {
+  height: 100%;
+}
