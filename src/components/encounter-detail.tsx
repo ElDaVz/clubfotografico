@@ -1,12 +1,29 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { publicEvents } from "../modules/competitions/service";
-import { categoryLabels, eventLabel, formatStart, statusLabels } from "../modules/competitions/rules";
+import {
+  categoryLabels,
+  eventLabel,
+  formatStart,
+  statusLabels,
+} from "../modules/competitions/rules";
 import styles from "../app/(public)/agenda/agenda.module.css";
 type Encounter = Awaited<ReturnType<typeof publicEvents>>[number];
-export function EncounterDetail({event, backHref, backLabel, action, children}: {
-  event: Omit<Encounter, "title" | "status"> & {title: string | null; status: "draft" | "announced" | "closed"};
-  backHref: string; backLabel: string; action?: ReactNode; children?: ReactNode;
+export function EncounterDetail({
+  event,
+  backHref,
+  backLabel,
+  action,
+  children,
+}: {
+  event: Omit<Encounter, "title" | "status"> & {
+    title: string | null;
+    status: "draft" | "announced" | "closed";
+  };
+  backHref: string;
+  backLabel: string;
+  action?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className={styles.detailPage}>
@@ -58,10 +75,11 @@ export function EncounterDetail({event, backHref, backLabel, action, children}: 
                     </span>
                     <h3>{division.theme || "Tema por anunciar"}</h3>
                     {division.category && (
-                      <span className={styles.categoryChip}>{categoryLabels[division.category]}</span>
+                      <span className={styles.categoryChip}>
+                        {categoryLabels[division.category]}
+                      </span>
                     )}
                   </article>
-      {children}
                 ))}
               </div>
             </section>
@@ -90,7 +108,14 @@ export function EncounterDetail({event, backHref, backLabel, action, children}: 
               )}
               <div>
                 <dt>Estado</dt>
-                <dd><span className={styles.statusChip} data-status={event.status}>{statusLabels[event.status]}</span></dd>
+                <dd>
+                  <span
+                    className={styles.statusChip}
+                    data-status={event.status}
+                  >
+                    {statusLabels[event.status]}
+                  </span>
+                </dd>
               </div>
             </dl>
             {action}
