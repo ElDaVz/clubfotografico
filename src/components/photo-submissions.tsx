@@ -639,6 +639,7 @@ export function PhotoSubmissions({
           <EventDialog
             key={administration ? event.id : owner}
             id={administration ? `subir-${event.id}` : `fotografias-${owner}`}
+            openFromHash={!administration}
             title={owners ? "Fotografías del socio" : "Mis fotografías"}
             triggerLabel={
               owners

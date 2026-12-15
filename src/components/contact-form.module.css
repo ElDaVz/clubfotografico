@@ -10,7 +10,7 @@
   font-weight: 700;
   font-size: clamp(26px, 3.4vw, 38px);
 }
-.form label {
+.form label:not(.trap) {
   margin-top: 1.25rem;
 }
 .form button {
@@ -18,15 +18,19 @@
   background: var(--accent-ink);
   border-color: var(--accent-ink);
 }
+.form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
 .note {
   color: var(--muted);
   font-size: 0.875rem;
 }
 .form [role="status"] {
+  min-height: 1.25rem;
   margin-bottom: 0;
   color: var(--accent-ink);
 }
-
 .form input {
   padding: 0.8125rem 0.9375rem;
   border: 1px solid var(--stone);
@@ -38,4 +42,12 @@
   outline: 0;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

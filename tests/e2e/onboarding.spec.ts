@@ -70,7 +70,9 @@ test("admin creates a member; activation, login, recovery and deactivation work"
       "Cuenta activada",
     );
     await login(memberPage, "persona.prueba");
-    await expect(memberPage.getByText("División:")).toContainText("C");
+    await expect(memberPage.getByText("División · C").first()).toContainText(
+      "C",
+    );
     const denied = await memberPage.evaluate(
       async () =>
         (

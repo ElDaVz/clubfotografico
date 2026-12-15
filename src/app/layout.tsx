@@ -34,6 +34,56 @@ const body = localFont({
   variable: "--font-body",
   display: "swap",
 });
+// Panel reference identity (specs/publishing.md): consumed only by pages
+// carrying the `.look` marker, so the public site keeps its current type.
+const display = localFont({
+  src: [
+    {
+      path: "../../public/fonts/Poppins-SemiBold.ttf",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/Poppins-Bold.ttf",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/Poppins-BoldItalic.ttf",
+      weight: "700",
+      style: "italic",
+    },
+  ],
+  variable: "--font-display",
+  display: "swap",
+});
+const alt = localFont({
+  src: [
+    {
+      path: "../../public/fonts/Inter.ttf",
+      weight: "100 900",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/Inter-Italic.ttf",
+      weight: "100 900",
+      style: "italic",
+    },
+  ],
+  variable: "--font-alt",
+  display: "swap",
+});
+const code = localFont({
+  src: [
+    {
+      path: "../../public/fonts/FiraCode.ttf",
+      weight: "300 700",
+      style: "normal",
+    },
+  ],
+  variable: "--font-code",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL ?? "http://localhost:3000"),
@@ -50,7 +100,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`${heading.variable} ${body.variable}`}>
+    <html
+      lang="es"
+      className={`${heading.variable} ${body.variable} ${display.variable} ${alt.variable} ${code.variable}`}
+    >
       <body>
         <a className="skip" href="#contenido">
           Ir al contenido

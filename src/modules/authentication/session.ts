@@ -9,15 +9,21 @@ export async function currentActor() {
   return session?.claims ? resolveActor(session.claims) : null;
 }
 
-export async function requireActor(returnTo?: string) {
-  const actor = await currentActor();
-  if (!actor)
+export async function requireSession(returnTo?: string) {
+  const session = await getServerSession(authOptions());
+  const claims = session?.claims;
+  const actor = claims ? await resolveActor(claims) : null;
+  if (!claims || !actor)
     redirect(
       returnTo
         ? `/ingresar?returnTo=${encodeURIComponent(eventReturnPath(returnTo))}`
         : "/ingresar",
     );
-  return actor;
+  return { claims, actor };
+}
+
+export async function requireActor(returnTo?: string) {
+  return (await requireSession(returnTo)).actor;
 }
 
 export async function requireAdmin() {

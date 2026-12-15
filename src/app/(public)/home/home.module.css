@@ -27,6 +27,117 @@
   font-size: 0.85rem;
   margin: 0;
 }
+.annualSpotlight {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(2rem, 7vw, 6rem);
+  min-height: 31rem;
+  padding: clamp(3.5rem, 7vw, 6rem) max(1.25rem, calc((100vw - 80rem) / 2));
+  overflow: hidden;
+  border-bottom: 3px solid var(--accent);
+  background: #1c1c1c;
+  color: #f7f5f1;
+}
+.annualCopy {
+  max-width: 25rem;
+  justify-self: end;
+}
+.annualCopy :global(.eyebrow) {
+  color: var(--accent);
+}
+.annualCopy h2 {
+  font-size: clamp(3rem, 6vw, 5rem);
+  line-height: 0.98;
+  margin: 0.75rem 0 1rem;
+}
+.annualCopy h2 em {
+  display: block;
+  color: var(--accent);
+}
+.annualCopy > p:not(:global(.eyebrow)) {
+  max-width: 20rem;
+  color: #c6c6c6;
+  line-height: 1.6;
+}
+.annualCopy > a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.55rem;
+  background: var(--accent);
+  color: #171717;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.annualCollage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 18rem;
+  color: inherit;
+  text-decoration: none;
+}
+.annualPrint {
+  position: relative;
+  z-index: 1;
+  width: clamp(5.5rem, 12vw, 10rem);
+  aspect-ratio: 0.68;
+  margin-left: -13%;
+  padding: 0.3rem;
+  background: #faf9f6;
+  box-shadow: 0 0.8rem 1.8rem #0008;
+  transform: rotate(var(--tilt, 0deg)) translateY(var(--lift, 0));
+}
+.annualPrint:first-child {
+  margin-left: 0;
+}
+.annualPrint[data-index="0"] {
+  --tilt: -11deg;
+  --lift: 0.4rem;
+}
+.annualPrint[data-index="1"] {
+  --tilt: -5deg;
+  --lift: -0.15rem;
+}
+.annualPrint[data-index="2"] {
+  --tilt: 0deg;
+  --lift: -0.6rem;
+  z-index: 2;
+}
+.annualPrint[data-index="3"] {
+  --tilt: 6deg;
+  --lift: -0.15rem;
+}
+.annualPrint[data-index="4"] {
+  --tilt: 12deg;
+  --lift: 0.4rem;
+}
+.annualPrint img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.annualYear {
+  position: absolute;
+  top: -3.2rem;
+  left: 50%;
+  color: transparent;
+  font-size: clamp(5rem, 11vw, 9rem);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  -webkit-text-stroke: 1px #737373;
+  opacity: 0.45;
+  transform: translateX(-50%);
+}
 .gallery {
   background: var(--panel);
 }
@@ -105,6 +216,15 @@
   font-size: 0.8125rem;
 }
 @media (hover: hover) and (pointer: fine) {
+  .annualCollage:hover .annualPrint,
+  .annualCollage:focus-visible .annualPrint {
+    margin-left: -9%;
+    transform: none;
+  }
+  .annualCollage:hover .annualPrint:first-child,
+  .annualCollage:focus-visible .annualPrint:first-child {
+    margin-left: 0;
+  }
   .activities li:hover {
     border-color: var(--accent);
     color: var(--accent-ink);
@@ -122,19 +242,6 @@
   .activities li:hover {
     transform: translateY(-3px);
   }
-}
-.contactPending {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 2rem;
-  border-radius: 1rem;
-}
-.contactPending h3 {
-  font-size: 2rem;
-}
-.demoNote {
-  font-size: 0.875rem;
-  color: var(--muted);
 }
 .galleryAction {
   text-align: center;
@@ -171,7 +278,7 @@
 }
 .aboutCopy em,
 .sectionHeading em {
-  color: var(--muted);
+  color: var(--accent-ink);
 }
 .winners .sectionHeading {
   display: block;
@@ -258,6 +365,9 @@
   color: var(--muted);
 }
 .winnerAction {
+  color: var(--accent-ink);
+}
+.winnerAction {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
@@ -310,6 +420,11 @@
       transform 350ms,
       margin-left 350ms;
   }
+  .annualPrint {
+    transition:
+      transform 350ms,
+      margin-left 350ms;
+  }
 }
 @media (prefers-reduced-motion: reduce), (pointer: coarse) {
   .fanCard {
@@ -324,6 +439,18 @@
   .aboutCopy h2 {
     max-width: 12ch;
   }
+  .annualSpotlight {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    min-height: unset;
+    padding-inline: clamp(1.25rem, 6vw, 3rem);
+  }
+  .annualCopy {
+    justify-self: start;
+  }
+  .annualCollage {
+    min-height: 14rem;
+  }
 }
 @media (max-width: 40rem) {
   .divisions {
@@ -333,6 +460,17 @@
   }
   .fan {
     min-height: 10rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .annualPrint {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .annualPrint {
+    transition: none;
   }
 }
 

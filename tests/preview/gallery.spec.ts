@@ -145,7 +145,7 @@ for (const width of [375, 834, 1280, 1440]) {
       exact: true,
     });
     await expect(winners.getByRole("article")).toHaveCount(4);
-    await expect(winners).toContainText("Ganadores de demostración");
+    await expect(winners).not.toContainText("Ganadores de demostración");
     const allIds = new Set<string>();
     for (const division of ["Master", "A", "B", "C"]) {
       const button = winners.getByRole("button", {

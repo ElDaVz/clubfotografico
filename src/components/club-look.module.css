@@ -1,0 +1,160 @@
+/*
+ * Scoped visual identity for the panel reference views.
+ *
+ * The account layout carries the literal `.look` marker, which switches the
+ * document tokens and shell geometry in globals.css and enables the shared
+ * reference primitives below.
+ */
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.hero > :global(span[data-division]) {
+  width: 76px;
+  height: 76px;
+  font-size: 26px;
+}
+.big {
+  font-size: 56px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.big span {
+  color: var(--accent-ink);
+  background: linear-gradient(transparent 82%, #e8702a55 82%);
+}
+.lead {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.grid {
+  display: grid;
+  gap: 16px;
+}
+.g4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+.kpis {
+  margin: 26px 0;
+}
+.card {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.card h2 {
+  font-size: 17px;
+  margin: 0 0 10px;
+}
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.kpi b {
+  display: block;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
+}
+.kpi span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tile {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--accent-ink);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.badgeOr {
+  background: #fde5d3;
+  color: var(--accent-ink);
+}
+.badgeGr {
+  background: #e0f0e5;
+  color: #2f7d4f;
+}
+.pend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.pend > div {
+  flex: 1;
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.adminLinks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--text);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.btn:hover {
+  background: var(--surface-soft);
+  text-decoration: none;
+}
+.btnQuiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-ink);
+}
+.btnQuiet:hover {
+  background: var(--accent-soft);
+}
+@media (max-width: 820px) {
+  .big {
+    font-size: 36px;
+  }
+  .g4 {
+    grid-template-columns: 1fr 1fr;
+  }
+}

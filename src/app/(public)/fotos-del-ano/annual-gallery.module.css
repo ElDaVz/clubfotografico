@@ -39,20 +39,6 @@
   color: var(--annual-muted);
   font-size: 1.1rem;
 }
-.demo {
-  border: 1px dashed var(--annual-line);
-  border-radius: 0.8rem;
-  padding: 1rem;
-  margin-top: 2rem;
-  font-size: 0.85rem;
-}
-.demo p {
-  margin: 0 0 0.6rem;
-}
-.demo a {
-  color: var(--annual-ink);
-  text-decoration: underline;
-}
 .cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

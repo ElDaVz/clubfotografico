@@ -193,9 +193,7 @@ for (const width of [375, 1280]) {
     }
     await expect(
       page.getByRole("region", { name: "Sigamos en contacto.", exact: true }),
-    ).toContainText(
-      "El canal de contacto del club estará disponible próximamente.",
-    );
+    ).toContainText("El formulario no está disponible en este momento.");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

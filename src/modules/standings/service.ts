@@ -104,6 +104,22 @@ export async function readMemberTable(
 }
 export type MemberTableView = Awaited<ReturnType<typeof readMemberTable>>;
 
+// Same calculation as the member's default league view, reduced to the one
+// number the account summary may show.
+export async function readMemberPoints(claims: Claims) {
+  return identityTransaction(async (tx) => {
+    const actor = await activeMember(claims, tx);
+    const data = await tableData(
+      tx,
+      parseFilters({ division: actor.division ?? undefined }),
+    );
+    const personal = data.rankings.find(
+      (row) => row.memberId === actor.memberId,
+    );
+    return { total: personal?.total ?? 0 };
+  });
+}
+
 export async function readMemberComments(claims: Claims, input: unknown) {
   return identityTransaction(async (tx) => {
     const actor = await activeMember(claims, tx);

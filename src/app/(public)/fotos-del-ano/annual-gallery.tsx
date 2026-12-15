@@ -53,20 +53,16 @@ function ApertureRing() {
 export function AnnualGallery({
   category,
   collections,
-  demonstration,
-  populated,
 }: {
   category: AnnualCategory;
   collections: Record<AnnualCategory, AnnualPhotograph[]>;
-  demonstration: boolean;
-  populated: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const viewer = useRef<PhotoViewerHandle>(null);
   const photos = collections[category];
   const [currentYear, setCurrentYear] = useState<number | null>(null);
   function href(next: AnnualCategory, anchor = "archivo") {
-    return `/fotos-del-ano?categoria=${next}${populated ? "&muestra=1" : ""}#${anchor}`;
+    return `/fotos-del-ano?categoria=${next}#${anchor}`;
   }
   useEffect(() => {
     const element = root.current;
@@ -126,24 +122,6 @@ export function AnnualGallery({
           Color, blanco y negro y Master Shot. Una mirada a las imágenes que
           marcaron cada temporada.
         </p>
-        {demonstration && (
-          <aside
-            className={styles.demo}
-            aria-label="Demostración del archivo anual"
-          >
-            <p>
-              Colección de demostración · Temporadas, premios, títulos y
-              créditos de ejemplo. Las fotografías ilustran el diseño.
-            </p>
-            <Link
-              href={`/fotos-del-ano?categoria=master-shot${populated ? "" : "&muestra=1"}#archivo`}
-            >
-              {populated
-                ? "Ver Master Shot sin fotografías de ejemplo"
-                : "Mostrar Master Shot con fotografías de ejemplo"}
-            </Link>
-          </aside>
-        )}
         <div className={styles.cards}>
           {annualCategories.map((key) => {
             const list = collections[key];
@@ -208,7 +186,7 @@ export function AnnualGallery({
             <p>
               {category === "master-shot"
                 ? "Aquí se revelará la primera Master Shot del club. Una sola imagen, la más destacada del año."
-                : "Las fotografías ganadoras se sumarán aquí cuando se publiquen los resultados anuales."}
+                : "Aún no hay fotografías en esta categoría."}
             </p>
           </div>
         ) : (

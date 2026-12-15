@@ -5,7 +5,6 @@ import {
   annualGallery,
   type AnnualCategory,
 } from "../../../shared/annual-gallery";
-import { demoGalleryEnabled } from "../../../shared/demo-gallery";
 
 export const metadata: Metadata = { title: "Fotos del año" };
 export const dynamic = "force-dynamic";
@@ -20,15 +19,11 @@ export default async function AnnualPage({
   )
     ? (query.categoria as AnnualCategory)
     : "color";
-  const demonstration = demoGalleryEnabled();
-  const populated = demonstration && query.muestra === "1";
   return (
     <AnnualGallery
-      key={`${category}:${populated}`}
+      key={category}
       category={category}
-      collections={annualGallery(populated)}
-      demonstration={demonstration}
-      populated={populated}
+      collections={annualGallery()}
     />
   );
 }

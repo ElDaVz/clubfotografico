@@ -5,7 +5,7 @@
   margin: 0;
 }
 .title em {
-  color: var(--muted);
+  color: var(--accent-ink);
 }
 .eyebrow {
   margin-bottom: 0.5rem;

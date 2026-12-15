@@ -375,6 +375,42 @@ export async function listSubmissions(
     return result;
   });
 }
+export type OwnEntry = {
+  eventId: string;
+  slot: number;
+  mediaId: string | null;
+  pendingId: string | null;
+  status: "processing" | "ready" | "error" | "empty";
+};
+// Owner-scoped projection for member pages: never exposes another member's
+// slots or judging data.
+export async function listOwnEntries(claims: Claims) {
+  return identityTransaction(async (tx) => {
+    const actor = await resolveActor(claims, tx);
+    if (!actor) throw new AppError("Ingresa con una cuenta activa.", 403);
+    if (!actor.memberId) return [];
+    const rows = await tx
+      .select()
+      .from(entries)
+      .where(eq(entries.memberId, actor.memberId))
+      .orderBy(entries.eventId, entries.slot);
+    return rows.map(
+      (entry): OwnEntry => ({
+        eventId: entry.eventId,
+        slot: entry.slot,
+        mediaId: entry.mediaId,
+        pendingId: entry.pendingId,
+        status: entry.pendingId
+          ? "processing"
+          : entry.mediaId
+            ? "ready"
+            : entry.error
+              ? "error"
+              : "empty",
+      }),
+    );
+  });
+}
 export async function authorizePhoto(claims: Claims, idInput: unknown) {
   const id = uuid(idInput);
   return identityTransaction(async (tx) => {

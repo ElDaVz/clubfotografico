@@ -10,11 +10,7 @@ for (const width of [375, 834, 1280]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Fotos del año.",
     );
-    await expect(
-      page.getByRole("complementary", {
-        name: "Demostración del archivo anual",
-      }),
-    ).toBeVisible();
+    await expect(page.getByRole("complementary")).toHaveCount(0);
     const categories = page.getByRole("navigation", {
       name: "Categorías de Fotos del año",
     });
@@ -25,28 +21,27 @@ for (const width of [375, 834, 1280]) {
       name: "Archivo · Color",
       exact: true,
     });
-    await expect(archive.getByRole("article")).toHaveCount(5);
+    await expect(archive.getByRole("article")).toHaveCount(8);
     expect(
       await archive
         .locator("[data-year]")
         .evaluateAll((items) =>
           items.map((item) => Number((item as HTMLElement).dataset.year)),
         ),
-    ).toEqual([2021, 2022, 2023, 2024, 2025]);
+    ).toEqual([2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
     const trigger = archive.getByRole("button", { name: /^Ampliar/ }).first();
     await trigger.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("Foto del año · Color · 2021");
+    await expect(dialog).toContainText("Foto del año · Color · 2019");
     if (width <= 860)
       await dialog
         .getByRole("button", { name: "Mostrar detalles", exact: true })
         .click();
-    await expect(dialog).toContainText("no son resultados oficiales");
     await dialog
       .getByRole("button", { name: "Foto siguiente", exact: true })
       .click();
-    await expect(dialog).toContainText("Foto del año · Color · 2022");
+    await expect(dialog).toContainText("Foto del año · Color · 2020");
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
     await expect(trigger).toBeFocused();
@@ -58,7 +53,7 @@ for (const width of [375, 834, 1280]) {
       page
         .getByRole("region", { name: "Archivo · Blanco y negro", exact: true })
         .getByRole("article"),
-    ).toHaveCount(5);
+    ).toHaveCount(8);
     await page.goBack();
     await expect(
       categories.getByRole("link", { name: "Color", exact: true }),
@@ -74,27 +69,16 @@ for (const width of [375, 834, 1280]) {
       name: "Archivo · Master Shot",
       exact: true,
     });
-    await expect(archive.getByRole("article")).toHaveCount(0);
-    await expect(archive).toContainText(
-      "Aquí se revelará la primera Master Shot",
-    );
+    await expect(archive.getByRole("article")).toHaveCount(1);
     await page.screenshot({
       path: testInfo.outputPath("master-shot-empty.png"),
     });
-    await page
-      .getByRole("link", {
-        name: "Mostrar Master Shot con fotografías de ejemplo",
-        exact: true,
-      })
-      .click();
-    await expect(page).toHaveURL(/muestra=1/);
-    await expect(archive.getByRole("article")).toHaveCount(3);
     await archive
       .getByRole("button", { name: /^Ampliar/ })
       .first()
       .click();
-    await expect(dialog).toContainText("Master Shot · 2021");
-    await expect(dialog.getByRole("button", { name: /^Ver / })).toHaveCount(3);
+    await expect(dialog).toContainText("Master Shot · 2026");
+    await expect(dialog.getByRole("button", { name: /^Ver / })).toHaveCount(1);
     const image = dialog
       .getByRole("group", { name: "Fotografía ampliada", exact: true })
       .getByRole("img");
@@ -114,14 +98,13 @@ for (const width of [375, 834, 1280]) {
       path: testInfo.outputPath("master-shot-populated.png"),
     });
     await page.reload();
-    await expect(archive.getByRole("article")).toHaveCount(3);
+    await expect(archive.getByRole("article")).toHaveCount(1);
   });
 }
 
-test("annual example images can fail while their title and season remain", async ({
+test("annual archive images can fail while their title and season remain", async ({
   page,
 }) => {
-  await page.route("**/api/demo/gallery/*", (route) => route.abort());
   await page.goto("/fotos-del-ano?categoria=blanco-y-negro");
   const archive = page.getByRole("region", {
     name: "Archivo · Blanco y negro",
@@ -132,7 +115,7 @@ test("annual example images can fail while their title and season remain", async
     .first()
     .click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Foto del año · Blanco y negro · 2021");
+  await expect(dialog).toContainText("Foto del año · Blanco y negro · 2019");
   await expect(dialog.getByRole("img")).toHaveAttribute(
     "aria-label",
     /fotografía no disponible/,
@@ -143,7 +126,7 @@ test("annual animation pauses when hidden and reduced motion reveals the full im
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/fotos-del-ano?categoria=master-shot&muestra=1");
+  await page.goto("/fotos-del-ano?categoria=master-shot");
   await page.addStyleTag({
     content: "[data-motion] img { animation-duration: 30s !important; }",
   });
@@ -185,7 +168,7 @@ test("annual category links and photographs remain available without JavaScript"
       name: "Archivo · Blanco y negro",
       exact: true,
     });
-    await expect(archive.getByRole("article")).toHaveCount(5);
+    await expect(archive.getByRole("article")).toHaveCount(8);
     const image = archive.getByRole("img").first();
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveCSS("opacity", "1");
@@ -194,10 +177,10 @@ test("annual category links and photographs remain available without JavaScript"
       .getByRole("link", { name: "Master Shot", exact: true })
       .click();
     await expect(
-      page.getByText("Aquí se revelará la primera Master Shot", {
-        exact: false,
-      }),
-    ).toBeVisible();
+      page
+        .getByRole("region", { name: "Archivo · Master Shot", exact: true })
+        .getByRole("article"),
+    ).toHaveCount(1);
   } finally {
     await context.close();
   }

@@ -2,8 +2,9 @@ import { currentPublication } from "../../../modules/publishing/service";
 import type { Metadata } from "next";
 import { publicationMonth } from "../../../modules/publishing/presentation";
 import Link from "next/link";
-import { DemoContactForm } from "../../../components/demo-contact-form";
-import { demoGallery, demoGalleryEnabled } from "../../../shared/demo-gallery";
+import Image from "next/image";
+import { ContactForm } from "../../../components/contact-form";
+import { demoGallery } from "../../../shared/demo-gallery";
 import { GalleryHeading } from "../../../components/gallery-heading";
 import { GalleryCollection } from "../../../components/gallery-collection";
 import { GalleryEmptyState } from "../../../components/gallery-empty-state";
@@ -132,12 +133,6 @@ export default async function HomePage() {
               de cada división.
             </p>
           </div>
-          {!publication && collection.length > 0 && (
-            <p className={styles.demoNote}>
-              Ganadores de demostración · Puestos y títulos simulados; créditos
-              de autor pendientes.
-            </p>
-          )}
           <DivisionCards photos={collection} />
         </section>
       </section>
@@ -182,6 +177,52 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+      <section
+        id="fotos-del-ano"
+        className={styles.annualSpotlight}
+        aria-labelledby="annual-title"
+      >
+        <div className={styles.annualCopy}>
+          <p className="eyebrow">El año en imágenes</p>
+          <h2 id="annual-title">
+            Fotos <em>del año</em>
+          </h2>
+          <p>
+            Las mejores fotografías de cada año, reunidas en una sola colección.
+            Un recorrido por la mirada del club durante todo el año.
+          </p>
+          <Link href="/fotos-del-ano">
+            Ver las fotos del año <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+        <Link
+          className={styles.annualCollage}
+          href="/fotos-del-ano"
+          aria-label="Explorar las fotos del año"
+        >
+          {[
+            "2024-pastoreo-en-la-nieve-color",
+            "2025-foto-del-ano-bn",
+            "2026-el-despertar-de-la-niebla-master-shot",
+            "2023-el-oro-en-la-cosecha-color",
+            "2026-los-momentos-contigo-color",
+          ].map((slug, index) => (
+            <span key={slug} className={styles.annualPrint} data-index={index}>
+              <Image
+                src={`/photographs/annual/${slug}.webp`}
+                alt=""
+                width={2400}
+                height={1600}
+                sizes="(max-width: 700px) 18vw, 15vw"
+                unoptimized
+              />
+            </span>
+          ))}
+          <span className={styles.annualYear} aria-hidden="true">
+            2026
+          </span>
+        </Link>
+      </section>
 
       <section className={styles.community} aria-labelledby="community-title">
         <div className={`container ${styles.sectionHeading}`}>
@@ -203,18 +244,13 @@ export default async function HomePage() {
             className={styles.contact}
             aria-labelledby="contact-title"
           >
-            {demoGalleryEnabled() ? (
-              <DemoContactForm />
-            ) : (
-              <div className={styles.contactPending}>
-                <p className="eyebrow">Quetzaltenango, Guatemala</p>
-                <h3 id="contact-title">Sigamos en contacto.</h3>
-                <p>
-                  El canal de contacto del club estará disponible próximamente.
-                </p>
-                <p>Nos dará gusto conocerte.</p>
-              </div>
-            )}
+            <ContactForm
+              enabled={Boolean(
+                process.env.RESEND_API_KEY &&
+                  process.env.CONTACT_INBOX_EMAIL &&
+                  process.env.CONTACT_FROM_EMAIL,
+              )}
+            />
           </section>{" "}
         </div>
       </section>

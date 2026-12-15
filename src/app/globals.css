@@ -150,6 +150,13 @@ main:focus {
   width: min(100% - 4rem, 78rem);
   margin-inline: auto;
 }
+.page {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.page > * {
+  min-width: 0;
+}
 .utility-bar {
   background: var(--text);
   color: #e4e4e7;
@@ -217,13 +224,13 @@ main:focus {
   padding-block: 1.8rem;
   border-bottom: 1px solid var(--line);
 }
-.account-header nav {
+.account-shell:not(.look) .account-header nav {
   display: flex;
   flex-wrap: wrap;
   gap: 1.25rem;
   font-size: 0.8rem;
 }
-.account-header nav a {
+.account-shell:not(.look) .account-header nav a {
   color: var(--muted);
 }
 .account-main {
@@ -343,7 +350,7 @@ code {
     flex-direction: column;
     gap: 1.25rem;
   }
-  .account-header nav {
+  .account-shell:not(.look) .account-header nav {
     gap: 1.5rem;
   }
   .account-footer {
@@ -401,4 +408,94 @@ select,
 time,
 table {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Scoped reference identity (specs/publishing.md): a page carrying the
+ * literal `.look` marker switches palette and typography. Every other route
+ * keeps the public identity asserted by tests/preview/identity.spec.ts.
+ */
+html:has(.look) {
+  color-scheme: light;
+  --bg: #fcfbf8;
+  --panel: #ffffff;
+  --surface-soft: #f4efe6;
+  --stone: #e6dfd0;
+  --gray: #a9a396;
+  --text: #1a1a1a;
+  --muted: #6b6b66;
+  --accent: #e8702a;
+  --accent-ink: #9a3412;
+  --accent-soft: #fde5d3;
+  --line: #e6dfd0;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  --font-body: var(--font-alt), system-ui, sans-serif;
+  --font-heading: var(--font-display), sans-serif;
+}
+html:has(.look) body {
+  font-size: 14px;
+  line-height: 1.45;
+}
+html:has(.look) ::selection {
+  background: #e8702a40;
+}
+html:has(.look) button {
+  min-height: 0;
+  border: 1px solid var(--text);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 14px;
+}
+html:has(.look) button:hover:not(:disabled) {
+  background: var(--surface-soft);
+  border-color: var(--text);
+  color: var(--text);
+}
+/* Division avatars adopt the reference palette inside the scoped pages. */
+html:has(.look) [data-division="Master"] {
+  background: #fde5d3;
+  color: #9a3412;
+}
+html:has(.look) [data-division="A"] {
+  background: #f6d9dd;
+  color: #a32635;
+}
+html:has(.look) [data-division="B"] {
+  background: #e1ebf7;
+  color: #2b5f9e;
+}
+html:has(.look) [data-division="C"] {
+  background: #f4efe6;
+  color: #6b6b66;
+  border: 0;
+}
+/*
+ * Reference shell geometry: 8vw side padding for the utility bar, header and
+ * main column, a 1000px content column (`.page`), and the mock's 30px/80px
+ * page padding. Scoped, so unmarked routes keep the current container.
+ */
+html:has(.look) .container {
+  width: calc(100% - 16vw);
+}
+html:has(.look) .utility-bar {
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  border-bottom: 1px solid var(--line);
+}
+html:has(.look) .utility-bar > div {
+  padding-block: 12px;
+}
+html:has(.look) .account-header {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-block: 16px;
+}
+html:has(.look) .account-main {
+  padding: 30px 0 80px;
 }

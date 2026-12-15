@@ -502,6 +502,8 @@ export async function publicEvents(id?: string) {
       kind,
       seasonYear,
       jornada,
+      status,
+      divisions,
     }) => ({
       id,
       title,
@@ -515,6 +517,12 @@ export async function publicEvents(id?: string) {
       kind,
       seasonYear,
       jornada,
+      status,
+      divisions: divisions.map(({ division, theme, category }) => ({
+        division,
+        theme,
+        category,
+      })),
     }),
   );
 }

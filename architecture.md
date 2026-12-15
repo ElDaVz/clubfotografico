@@ -1,6 +1,6 @@
 # Architecture
 
-Status: onboarding, event management, private uploads, division judging, Foto del mes and private league tables implemented; monthly results publication implemented; annual gala awards remain planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
+Status: onboarding, event management, private uploads, division judging, Foto del mes and private league tables implemented; monthly results publication implemented; a curated static 2019–2026 annual photo archive and Resend contact delivery are implemented. Annual judging and result publication remain planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
 
 ## Technical decisions
 

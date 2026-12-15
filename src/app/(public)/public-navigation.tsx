@@ -61,7 +61,12 @@ export function PublicNavigation() {
       key={href}
       href={href}
       className={href === "/ingresar" ? styles.login : undefined}
-      aria-current={pathname === href ? "page" : undefined}
+      aria-current={
+        pathname === href ||
+        (href === "/agenda" && pathname.startsWith("/agenda/"))
+          ? "page"
+          : undefined
+      }
       onClick={close}
     >
       {label}

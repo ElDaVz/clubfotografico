@@ -1,0 +1,21 @@
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  font-size: 12px;
+}
+.link {
+  color: var(--muted);
+  padding: 4px 0;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.25em;
+}
+.link:hover {
+  text-decoration-color: var(--accent);
+}
+.link[aria-current="page"] {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+}
