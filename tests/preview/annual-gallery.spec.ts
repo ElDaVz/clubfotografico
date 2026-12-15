@@ -102,6 +102,103 @@ for (const width of [375, 834, 1280]) {
   });
 }
 
+test("annual category changes preserve scroll and reveal the archive smoothly", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/fotos-del-ano");
+  const categories = page.getByRole("navigation", {
+    name: "Categorías de Fotos del año",
+  });
+  const blackAndWhite = categories.getByRole("link", {
+    name: "Blanco y negro",
+    exact: true,
+  });
+  await blackAndWhite.scrollIntoViewIfNeeded();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await blackAndWhite.click();
+  await expect(page).toHaveURL(/categoria=blanco-y-negro$/);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBe(scrollBefore);
+  const bwArchive = page.getByRole("region", {
+    name: "Archivo · Blanco y negro",
+    exact: true,
+  });
+  await expect(bwArchive.locator("[data-archive-content]")).not.toHaveCSS(
+    "animation-name",
+    "none",
+  );
+
+  await categories.getByRole("link", { name: "Color", exact: true }).click();
+  const colorArchive = page.getByRole("region", {
+    name: "Archivo · Color",
+    exact: true,
+  });
+  const year = colorArchive.locator("[data-year-label]");
+  await expect(year).toHaveCSS("background-image", /linear-gradient/);
+  await expect(colorArchive.locator("[data-annual-intro]")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  const ambient = colorArchive.locator("[data-ambient]").first();
+  await expect(ambient).toHaveCSS("filter", /blur\(120px\).*saturate\(2\.4\)/);
+  await expect
+    .poll(() =>
+      ambient.evaluate((element) =>
+        getComputedStyle(element).getPropertyValue("--palette-left"),
+      ),
+    )
+    .toMatch(/^hsl\(/);
+  await expect(colorArchive.locator("[data-ambient-separator]")).toHaveCount(8);
+  await expect(
+    colorArchive.locator("[data-ambient-separator]").first(),
+  ).toHaveCSS("background-image", /linear-gradient/);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await categories
+    .getByRole("link", { name: "Master Shot", exact: true })
+    .click();
+  const masterArchive = page.getByRole("region", {
+    name: "Archivo · Master Shot",
+    exact: true,
+  });
+  await expect(masterArchive.locator("[data-archive-content]")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+});
+
+test("monochrome years stay legible and Master Shot cover shines", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/fotos-del-ano?categoria=blanco-y-negro");
+  const firstEntry = page.getByRole("article").first();
+  await firstEntry.scrollIntoViewIfNeeded();
+  const year = firstEntry.locator("[data-year-label]");
+  await expect(year).toHaveText("2019");
+  await expect(year).toHaveCSS("color", "rgb(23, 23, 23)");
+  await expect(year).toHaveCSS("font-weight", "700");
+
+  await page.goto("/fotos-del-ano");
+  const masterCard = page.locator('a[data-kind="master-shot"]');
+  await expect
+    .poll(() =>
+      masterCard.evaluate(
+        (card) => getComputedStyle(card, "::before").animationName,
+      ),
+    )
+    .not.toBe("none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(
+    await masterCard.evaluate(
+      (card) => getComputedStyle(card, "::before").animationName,
+    ),
+  ).toBe("none");
+});
+
 test("annual archive images can fail while their title and season remain", async ({
   page,
 }) => {
