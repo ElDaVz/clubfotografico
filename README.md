@@ -195,9 +195,11 @@ Active members can open **Liga** or **Consultar mi liga** at `/tablas` to see th
 
 Aplica las migraciones con `npm run db:migrate` antes de iniciar esta versión. En administración, abre una jornada finalizada y **Revisar publicación de resultados**. Comprueba créditos, Foto del mes, podios e imágenes, y pulsa **Publicar resultados**. Inicio y galería mostrarán esa publicación; la siguiente la reemplaza. El cierre del evento no publica automáticamente.
 
-Para revisar: abre `/home` y `/galeria` en una ventana privada, entra al podio de una división y comprueba fotografías, autores y puestos. Una publicación reemplazada deja de servir sus imágenes públicas, pero conserva el historial privado. Si la revisión cambió o falta una imagen, corrige la causa y vuelve a revisar: la publicación anterior permanece. La descarga ZIP se entrega aparte. Consulta las [reglas de publicación](specs/publishing.md#monthly-results-publication).
+Para revisar: abre `/home` y `/galeria` en una ventana privada, entra al podio de una división y comprueba fotografías, autores y puestos. Una publicación reemplazada deja de servir sus imágenes públicas, pero conserva el historial privado. Si la revisión cambió o falta una imagen, corrige la causa y vuelve a revisar: la publicación anterior permanece.
 
-Verificación focalizada (solo en una base `_test` y un bucket `-test`): `npm run test:integration -- tests/integration/publishing.test.ts` y `npm run test:e2e -- tests/e2e/publishing.spec.ts`. El navegador requiere un build actualizado y sus variables aisladas; sigue el [procedimiento de entrega](specs/delivery.md). Las pruebas existentes de sitio/galería cubren el estado anterior a la primera publicación.
+Junto a **Publicar resultados**, **Descargar fotografías (ZIP)** entrega toda la galería aceptada una sola vez: los puestos 1.º a 5.º de cada división en alta resolución y el resto en 2048 px, con `LEEME.txt`. Funciona antes o después de publicar; si la jornada ya tiene publicación, usa su snapshot inmutable. Solo administración puede descargarlo. Si el paquete superara 4 GB, la descarga se rechaza con un mensaje claro. Consulta las [reglas de exportación](specs/publishing.md#administrator-gallery-export) y las [reglas de publicación](specs/publishing.md#monthly-results-publication).
+
+Verificación focalizada (solo en una base `_test` y un bucket `-test`): `npm run test:integration -- tests/integration/publishing.test.ts tests/integration/publishing-archive.test.ts` y `npm run test:e2e -- tests/e2e/publishing.spec.ts`. El navegador requiere un build actualizado y sus variables aisladas; sigue el [procedimiento de entrega](specs/delivery.md). Las pruebas existentes de sitio/galería cubren el estado anterior a la primera publicación.
 
 ## Fotos del año
 

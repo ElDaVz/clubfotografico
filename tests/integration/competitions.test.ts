@@ -674,6 +674,8 @@ it("PUB-34 publishes only informational event fields after announcement", async 
       "kind",
       "seasonYear",
       "jornada",
+      "status",
+      "divisions",
     ].sort(),
   );
 });

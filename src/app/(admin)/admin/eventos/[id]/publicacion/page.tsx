@@ -62,12 +62,26 @@ export default async function PublicationReview({
           </p>
           <h1>Publicar resultados</h1>
         </div>
-        <PublishResults
-          key={review.token}
-          eventId={id}
-          token={review.token}
-          published={review.published}
-        />
+        <div className={styles.headingActions}>
+          <PublishResults
+            key={review.token}
+            eventId={id}
+            token={review.token}
+            published={review.published}
+          />
+          <div className={styles.downloadAction}>
+            <a
+              className={styles.download}
+              href={`/api/admin/eventos/${id}/publicacion/fotografias`}
+            >
+              <ActionIcon name="download" />
+              Descargar fotografías (ZIP)
+            </a>
+            <p className={styles.muted}>
+              Podio en alta resolución; galería en 2048 px.
+            </p>
+          </div>
+        </div>
       </header>
       {review.currentTitle && !review.published && (
         <p className={styles.muted}>

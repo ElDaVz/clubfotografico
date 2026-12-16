@@ -1,6 +1,6 @@
 # Architecture
 
-Status: onboarding, event management, private uploads, division judging, Foto del mes and private league tables implemented; monthly results publication implemented; a curated static 2018–2026 annual photo archive and Resend contact delivery are implemented. Annual judging and result publication remain planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
+Status: onboarding, event management, private uploads, division judging, Foto del mes and private league tables implemented; monthly results publication and administrator gallery export implemented; a curated static 2018–2026 annual photo archive and Resend contact delivery are implemented. Annual judging and result publication remain planned. See the [specification index](specs/README.md) and [contributor guide](AGENTS.md).
 
 ## Technical decisions
 
@@ -110,6 +110,8 @@ The single everyday [demo command](README.md#local-demo), `npm run demo`, provis
 Publishing owns `publications`, an immutable JSON snapshot with an active flag, actor and publication timestamp. Its partial unique index permits only one active publication. It reads finalized judging, award, entry, media and roster facts without modifying their source tables. Administrator review and activation recheck current account authorization under the identity transaction; the reviewed hash includes source content and active publication identity. Storage checks occur outside the transaction, followed by a fresh source/hash check and atomic replacement with audit. Repeated requests for the active event do not create another record.
 
 `POST /api/admin/eventos/[id]/publicacion` uses the existing origin/JSON guard and accepts the reviewed token. Public pages receive an explicit DTO omitting member IDs, media IDs, judging codes and private scores/comments. `GET /api/publicaciones/[id]/fotos/[entryId]` resolves only photos in the active snapshot and streams sanitized previews with no-store caching; there are no public bucket permissions or original-image selectors. Database/storage failure never silently substitutes demo content for a published collection. Existing archival/demo fallback applies only when no publication exists. The [publishing rules](specs/publishing.md#monthly-results-publication) describe replacement, historical compatibility and display behavior.
+
+`GET /api/admin/eventos/[id]/publicacion/fotografias` rechecks administrator authorization, prefers the latest immutable publication snapshot for the event and otherwise reviews its current source. Publishing plans the archive from HEAD-checked derivatives: places one through five read the judging file, remaining gallery photos read the 2048 px preview, and `LEEME.txt` records the mapping. `shared/zip.ts` streams a classic store-only ZIP with data descriptors, exact offsets, CRCs and `Content-Length`; the response is private and no-store, and no object is pre-generated. Packages beyond 4 GB or 65,535 entries fail with 413 rather than emitting ZIP64. No public route or member access is added. See [administrator gallery export](specs/publishing.md#administrator-gallery-export).
 
 ## Annual archive UI
 

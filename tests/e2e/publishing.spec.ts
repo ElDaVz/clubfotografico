@@ -1,5 +1,8 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
+import { readZip } from "../zip";
 import { closeDatabase } from "../../src/shared/db";
 import {
   publicationActors,
@@ -36,6 +39,13 @@ for (const width of [375, 1280])
     ).toBeVisible();
     expect(
       (
+        await publicPage.request.get(
+          `/api/admin/eventos/${event.id}/publicacion/fotografias`,
+        )
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
         await publicPage.request.post(
           `/api/admin/eventos/${event.id}/publicacion`,
           {
@@ -63,6 +73,56 @@ for (const width of [375, 1280])
     await expect(
       page.getByRole("heading", { name: "Salón 1", exact: true }),
     ).toBeVisible();
+    const responseEvent = page.waitForResponse((response) =>
+      response
+        .url()
+        .includes(`/api/admin/eventos/${event.id}/publicacion/fotografias`),
+    );
+    const downloadEvent = page.waitForEvent("download");
+    await page
+      .getByRole("link", {
+        name: "Descargar fotografías (ZIP)",
+        exact: true,
+      })
+      .click();
+    const [download, response] = await Promise.all([
+      downloadEvent,
+      responseEvent,
+    ]);
+    expect(response.status()).toBe(200);
+    const headers = response.headers();
+    expect(headers["content-type"]).toBe("application/zip");
+    expect(headers["content-disposition"]).toContain(
+      'filename="galeria-2026-jornada-1.zip"',
+    );
+    expect(headers["cache-control"]).toBe("private, no-store");
+    expect(download.suggestedFilename()).toBe("galeria-2026-jornada-1.zip");
+    const archivePath = await download.path();
+    if (!archivePath) throw new Error("La descarga ZIP no produjo un archivo.");
+    const archive = await readFile(archivePath);
+    expect(Number(headers["content-length"])).toBe(archive.byteLength);
+    const entries = readZip(archive);
+    expect([...entries.keys()]).toEqual([
+      "LEEME.txt",
+      "Master/1-primer-lugar.jpg",
+      "Master/2-segundo-lugar.jpg",
+      "Master/3-tercer-lugar.jpg",
+      "Master/4-cuarto-lugar.jpg",
+      "Master/5-quinto-lugar.jpg",
+      "Master/obra-1-5-autor-1-5.jpg",
+      "Master/obra-1-6-autor-1-6.jpg",
+    ]);
+    expect(entries.get("LEEME.txt")!.bytes.toString("utf8")).toContain(
+      "Fotografías: 7 · Podio: 5 · Galería: 2",
+    );
+    expect(
+      await sharp(entries.get("Master/1-primer-lugar.jpg")!.bytes).metadata(),
+    ).toMatchObject({ width: 160, height: 100 });
+    expect(
+      await sharp(
+        entries.get("Master/obra-1-5-autor-1-5.jpg")!.bytes,
+      ).metadata(),
+    ).toMatchObject({ width: 120, height: 80 });
     const photos = page.getByRole("region", {
       name: "Fotografías y créditos",
       exact: true,
@@ -136,6 +196,12 @@ for (const width of [375, 1280])
     await expect(
       page.getByRole("button", { name: "Resultados publicados" }),
     ).toBeDisabled();
+    await expect(
+      page.getByRole("link", {
+        name: "Descargar fotografías (ZIP)",
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(
       page.getByRole("region", { name: "Resumen de publicación", exact: true }),
     ).toContainText("Fotos y créditos publicados en ambos espacios.");

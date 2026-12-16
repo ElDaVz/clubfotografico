@@ -1,6 +1,6 @@
 # Publishing, Administration, and UI
 
-Status: capabilities, Spanish interface, initial visual baseline, and monthly gallery behavior confirmed; administrator UX redesign required. Visual design may evolve through the discovery and review process below. Monthly results publication is implemented; batch export and remaining access operations are pending. See the [index](README.md), [awards](awards.md), and [architecture](../architecture.md).
+Status: capabilities, Spanish interface, initial visual baseline, and monthly gallery behavior confirmed; administrator UX redesign required. Visual design may evolve through the discovery and review process below. Monthly results publication and the administrator gallery ZIP export are implemented; remaining access operations are pending. See the [index](README.md), [awards](awards.md), and [architecture](../architecture.md).
 
 ## Club identity and administrator overview
 
@@ -251,7 +251,15 @@ One immutable publication snapshot is active. It freezes titles, author names, d
 
 Public image routes authorize against the active publication on every request and serve sanitized previews only, with no-store caching. On replacement, prior image URLs return 404; already downloaded files cannot be recalled. Private historical photographs, judging and league records remain intact. The administrator can replace the current publication; there is no withdrawal action or public monthly archive. A finalized legacy event without a monthly award can publish its recorded division results, displaying the missing monthly award honestly. A present but unresolved award or an empty/mismatched photo collection blocks publication.
 
-Before the first publication, production retains the credited archival highlight and empty gallery/podium; development/demo retain explicitly labelled fixtures. Actual published photos take precedence over fixtures. After publication, the public viewer uses real credits/category and optional supplied technical values, without simulated notices. Event promotional banners remain independent. The admin-only high-resolution winners ZIP is the next reviewed increment, not part of this delivery. See [publication architecture](../architecture.md#monthly-publication).
+Before the first publication, production retains the credited archival highlight and empty gallery/podium; development/demo retain explicitly labelled fixtures. Actual published photos take precedence over fixtures. After publication, the public viewer uses real credits/category and optional supplied technical values, without simulated notices. Event promotional banners remain independent. See [publication architecture](../architecture.md#monthly-publication).
+
+## Administrator gallery export
+
+The results review header offers **Descargar fotografías (ZIP)** beside **Publicar resultados**. It is administrator-only and works for any finalized league jornada, whether or not it is already published. When the jornada has a publication, active or replaced, the archive uses its latest immutable snapshot; otherwise it uses the current review snapshot.
+
+The streamed archive contains every accepted photograph exactly once, grouped in `Master/`, `A/`, `B/` and `C/` folders. Recorded places one through five use the full-resolution judging derivative and the names `1-primer-lugar.jpg` through `5-quinto-lugar.jpg`. Other photographs use the 2048 px preview and a sanitized `<title>-<author>.jpg` name, with numeric suffixes for collisions. `LEEME.txt` maps each file to its division, place, title, author, category, theme and quality; titles and credits remain exact UTF-8 text there. The archive never contains originals, rejected or withdrawn photos, scores or judge data, and there is no public or member download.
+
+The API revalidates administrator access and checks every derivative before sending headers. `Content-Length` is exact and the response is `private, no-store`; the file is named `galeria-<season>-jornada-<n>.zip`. Files stream from storage without buffering the whole archive or pre-generating an object. The writer emits a classic store-only ZIP: a package beyond 4 GB or 65,535 entries is rejected with a clear 413 response instead of producing ZIP64 or a partial archive. Interrupted downloads restart from the beginning.
 
 ## Annual archive presentation
 

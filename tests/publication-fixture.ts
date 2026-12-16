@@ -69,8 +69,13 @@ export async function publicationEvent(
         category: "color" as const,
       })),
     );
-  const image = await sharp({
+  const preview = await sharp({
     create: { width: 120, height: 80, channels: 3, background: "#7a5240" },
+  })
+    .jpeg()
+    .toBuffer();
+  const judging = await sharp({
+    create: { width: 160, height: 100, channels: 3, background: "#2f6b4f" },
   })
     .jpeg()
     .toBuffer();
@@ -107,7 +112,10 @@ export async function publicationEvent(
         title: `Obra ${jornada}-${index}`,
       })
       .returning();
-    if (store) await putFile(mediaId, image, image.length, true);
+    if (store) {
+      await putFile(mediaId, preview, preview.length, true);
+      await putFile(mediaId, judging, judging.length, "judging");
+    }
     photos.push(photo);
   }
   await database()

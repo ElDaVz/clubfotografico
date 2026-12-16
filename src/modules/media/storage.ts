@@ -2,6 +2,7 @@ import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import type { Readable } from "node:stream";
@@ -72,6 +73,17 @@ export async function putFile(
     },
   );
 }
+function readFailure(error: unknown): never {
+  if (error instanceof AppError) throw error;
+  const diagnostic = mediaDiagnostic(error);
+  console.error(`Media read: ${diagnostic.category} [${diagnostic.code}].`);
+  if (["NoSuchKey", "NotFound"].includes(diagnostic.code))
+    throw new AppError("El archivo de la fotografía no está disponible.", 404);
+  throw new AppError(
+    "El almacenamiento de fotografías no está disponible. Intenta más tarde.",
+    503,
+  );
+}
 export async function openFile(
   id: string,
   preview: boolean | "judging" = false,
@@ -84,20 +96,7 @@ export async function openFile(
       }),
       { abortSignal: AbortSignal.timeout(30_000) },
     )
-    .catch((error: unknown) => {
-      if (error instanceof AppError) throw error;
-      const diagnostic = mediaDiagnostic(error);
-      console.error(`Media read: ${diagnostic.category} [${diagnostic.code}].`);
-      if (["NoSuchKey", "NotFound"].includes(diagnostic.code))
-        throw new AppError(
-          "El archivo de la fotografía no está disponible.",
-          404,
-        );
-      throw new AppError(
-        "El almacenamiento de fotografías no está disponible. Intenta más tarde.",
-        503,
-      );
-    });
+    .catch(readFailure);
   if (
     !response.Body ||
     (response.ContentLength ?? 100_000_001) >
@@ -105,6 +104,24 @@ export async function openFile(
   )
     throw new Error("Invalid storage object size");
   return { body: response.Body as Readable, bytes: response.ContentLength! };
+}
+export async function headFile(
+  id: string,
+  preview: boolean | "judging" = false,
+) {
+  const response = await storageClient()
+    .send(
+      new HeadObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: objectKey(id, preview),
+      }),
+      { abortSignal: AbortSignal.timeout(30_000) },
+    )
+    .catch(readFailure);
+  const bytes = response.ContentLength;
+  if (!bytes || bytes > (preview === "judging" ? 100_000_000 : MAX_BYTES))
+    throw new Error("Invalid storage object size");
+  return bytes;
 }
 export async function getFile(
   id: string,
