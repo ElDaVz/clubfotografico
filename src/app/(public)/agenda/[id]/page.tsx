@@ -18,6 +18,21 @@ export default async function PublicEvent({
   });
   if (!event) notFound();
 
-  return <EncounterDetail event={event} backHref="/agenda" backLabel="Volver a la agenda"
-    action={event.status === "announced" ? <Link className={styles.primaryAction} href={`/eventos/${event.id}#fotografias`}>Participar <span aria-hidden="true">↗</span></Link> : undefined} />;
+  return (
+    <EncounterDetail
+      event={event}
+      backHref="/agenda"
+      backLabel="Volver a la agenda"
+      action={
+        event.status === "announced" ? (
+          <Link
+            className={styles.primaryAction}
+            href={`/eventos/${event.id}#fotografias`}
+          >
+            Participar <span aria-hidden="true">↗</span>
+          </Link>
+        ) : undefined
+      }
+    />
+  );
 }

@@ -535,4 +535,6 @@
   }
 }
 
-.photoSurface[data-variant="result"] .background { display: none; }
+.photoSurface[data-variant="result"] .background {
+  display: none;
+}

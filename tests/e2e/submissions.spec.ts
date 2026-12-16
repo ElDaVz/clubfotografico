@@ -96,7 +96,10 @@ for (const width of [375, 1280])
       name: "Ver mis fotografías",
       exact: true,
     });
-    await trigger.click();
+    await page
+      .getByRole("link", { name: "Subir fotografías", exact: true })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`#fotografias-${ownerId}$`));
     const gallery = page.getByRole("dialog", {
       name: "Mis fotografías",
       exact: true,
@@ -138,6 +141,7 @@ for (const width of [375, 1280])
     );
     await page.keyboard.press("Escape");
     await expect(gallery).toBeHidden();
+    await expect(page).not.toHaveURL(/#fotografias/);
     await expect(trigger).toBeFocused();
     await trigger.click();
     await expect(slot.getByLabel("Título de la fotografía")).toHaveValue(
@@ -264,6 +268,24 @@ for (const width of [375, 1280])
       ).status(),
     ).toBe(404);
   });
+
+test("member opens the photo dialog from the event list", async ({ page }) => {
+  await page.goto("/ingresar");
+  await page.getByLabel("Usuario", { exact: true }).fill("socio.fotos");
+  await page.getByLabel("Contraseña", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click();
+  await expect(page).toHaveURL(/\/mi-cuenta$/);
+  await page.goto("/eventos");
+  await page
+    .getByRole("link", { name: "Subir fotografías", exact: true })
+    .click();
+  await expect(page).toHaveURL(
+    new RegExp(`/eventos/${eventId}#fotografias-${ownerId}$`),
+  );
+  await expect(
+    page.getByRole("dialog", { name: "Mis fotografías", exact: true }),
+  ).toBeVisible();
+});
 
 test("administrator uploads for an unactivated member and filters entries", async ({
   page,

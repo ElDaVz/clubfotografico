@@ -170,16 +170,20 @@ export function MemberEventList({
                     </div>
                   )}
                   <div className={styles.actions}>
-                    {memberId && <Link className={styles.action} href={photoHref}>
-                      <ActionIcon
-                        name={event.status === "closed" ? "inspect" : "upload"}
-                      />
-                      {memberId
-                        ? event.status === "closed"
+                    {memberId && (
+                      // Native fragment anchor: Next's router writes hash URLs
+                      // without emitting the hashchange the photo dialog listens for.
+                      <a className={styles.action} href={photoHref}>
+                        <ActionIcon
+                          name={
+                            event.status === "closed" ? "inspect" : "upload"
+                          }
+                        />
+                        {event.status === "closed"
                           ? "Ver mis fotos"
-                          : "Subir fotografías"
-                        : "Ver evento"}
-                    </Link>}
+                          : "Subir fotografías"}
+                      </a>
+                    )}
                     <Link className={styles.details} href={detailsHref}>
                       Ver encuentro <span aria-hidden="true">→</span>
                     </Link>

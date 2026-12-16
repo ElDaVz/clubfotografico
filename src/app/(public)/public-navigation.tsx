@@ -17,7 +17,11 @@ const links = [
   ["Contacto", "/home#contacto"],
 ];
 
-export function PublicNavigation({account}: {account?: {name: string; division?: string}}) {
+export function PublicNavigation({
+  account,
+}: {
+  account?: { name: string; division?: string };
+}) {
   const container = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const pathname = usePathname();
@@ -80,7 +84,19 @@ export function PublicNavigation({account}: {account?: {name: string; division?:
         aria-label="Navegación principal"
       >
         {navigationLinks}
-        {account ? <Link href="/mi-cuenta" aria-label={`Mi cuenta: ${account.name}`} onClick={close}><InitialsAvatar name={account.name} division={account.division} /></Link> : <Link href="/ingresar" className={styles.login} onClick={close}>Ingresar</Link>}
+        {account ? (
+          <Link
+            href="/mi-cuenta"
+            aria-label={`Mi cuenta: ${account.name}`}
+            onClick={close}
+          >
+            <InitialsAvatar name={account.name} division={account.division} />
+          </Link>
+        ) : (
+          <Link href="/ingresar" className={styles.login} onClick={close}>
+            Ingresar
+          </Link>
+        )}
       </nav>
       <details ref={container} className={styles.menu}>
         <summary
@@ -109,7 +125,19 @@ export function PublicNavigation({account}: {account?: {name: string; division?:
           aria-label="Navegación principal"
         >
           {navigationLinks}
-        {account ? <Link href="/mi-cuenta" aria-label={`Mi cuenta: ${account.name}`} onClick={close}><InitialsAvatar name={account.name} division={account.division} /></Link> : <Link href="/ingresar" className={styles.login} onClick={close}>Ingresar</Link>}
+          {account ? (
+            <Link
+              href="/mi-cuenta"
+              aria-label={`Mi cuenta: ${account.name}`}
+              onClick={close}
+            >
+              <InitialsAvatar name={account.name} division={account.division} />
+            </Link>
+          ) : (
+            <Link href="/ingresar" className={styles.login} onClick={close}>
+              Ingresar
+            </Link>
+          )}
         </nav>
       </details>
     </>

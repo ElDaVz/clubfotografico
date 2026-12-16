@@ -13,7 +13,13 @@ export default async function PublicLayout({
       <header className={styles.header}>
         <div className={styles.masthead}>
           <SiteBrand />
-          <PublicNavigation account={actor ? { name: actor.name, division: actor.division ?? undefined } : undefined} />
+          <PublicNavigation
+            account={
+              actor
+                ? { name: actor.name, division: actor.division ?? undefined }
+                : undefined
+            }
+          />
         </div>
       </header>
       <main id="contenido" tabIndex={-1}>

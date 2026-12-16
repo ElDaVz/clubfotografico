@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActor } from "../../../../modules/authentication/session";
 import { eventDetails } from "../../../../modules/competitions/service";
@@ -27,8 +26,22 @@ export default async function MemberEvent({
     throw error;
   });
   return (
-    <EncounterDetail event={event} backHref="/eventos" backLabel="Volver a encuentros"
-      action={actor.memberId ? <Link className={styles.primaryAction} href={`#fotografias-${actor.memberId}`}>{event.status === "closed" ? "Ver mis fotos" : "Subir fotografías"}</Link> : undefined}>
+    <EncounterDetail
+      event={event}
+      backHref="/eventos"
+      backLabel="Volver a encuentros"
+      action={
+        actor.memberId ? (
+          // Native fragment anchor: the photo dialog opens from hashchange.
+          <a
+            className={styles.primaryAction}
+            href={`#fotografias-${actor.memberId}`}
+          >
+            {event.status === "closed" ? "Ver mis fotos" : "Subir fotografías"}
+          </a>
+        ) : undefined
+      }
+    >
       <div id="fotografias" />
       {actor.memberId && (
         <PhotoSubmissions
