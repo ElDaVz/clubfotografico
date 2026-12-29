@@ -115,6 +115,9 @@ it("recovers an old demo, builds once, starts the app without HMR and cleans up 
   children[1].emit("close", 0);
   await vi.waitFor(() => expect(children).toHaveLength(4));
   expect(showInfo).toHaveBeenCalledOnce();
+  // A child reading the terminal could capture Ctrl+C.
+  for (const call of vi.mocked(spawn).mock.calls)
+    expect(call[2]?.stdio).toEqual(["ignore", "inherit", "inherit"]);
   expect(writeFile).toHaveBeenCalledWith(
     "next-env.d.ts",
     "// existing development type imports\n",
@@ -261,4 +264,33 @@ it("forces a stuck runtime service to stop before deleting the sandbox", async (
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("lets a later Ctrl+C force the exit when cleanup hangs, keeping the sandbox for recovery", async () => {
+  const previousInt = new Set(process.listeners("SIGINT"));
+  const running = runDemoSession(vi.fn());
+  await vi.waitFor(() => expect(children).toHaveLength(1));
+  const interrupt = process
+    .listeners("SIGINT")
+    .find((listener) => !previousInt.has(listener))!;
+  let releaseCleanup!: () => void;
+  vi.mocked(removeDemo).mockImplementation(
+    () => new Promise<void>((resolve) => (releaseCleanup = resolve)),
+  );
+  const exit = vi
+    .spyOn(process, "exit")
+    .mockImplementation((() => undefined) as never);
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  interrupt("SIGINT");
+  interrupt("SIGINT");
+  expect(exit).not.toHaveBeenCalled();
+  clock.mockReturnValue(now + 10_000);
+  interrupt("SIGINT");
+  expect(exit).toHaveBeenCalledWith(130);
+  expect(exists).toBe(true);
+  clock.mockRestore();
+  await vi.waitFor(() => expect(releaseCleanup).toBeDefined());
+  releaseCleanup();
+  await running;
 });

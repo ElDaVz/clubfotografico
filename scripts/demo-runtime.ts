@@ -20,6 +20,7 @@ export async function runDemoSession(
   demoOrigin(undefined, "3000");
   await checkPort();
   let stopping = false;
+  let stoppedAt = 0;
   let cleanupNewDemo = false;
   let forceStop: ReturnType<typeof setTimeout> | undefined;
   let signalFailed = false;
@@ -49,17 +50,31 @@ export async function runDemoSession(
   function stop() {
     if (stopping) return;
     stopping = true;
+    stoppedAt = Date.now();
     console.log("Cerrando la demo y sus procesos…");
     signalChildren("SIGTERM");
     forceStop = setTimeout(() => signalChildren("SIGKILL"), 5000);
     forceStop.unref();
+  }
+  // One Ctrl+C can arrive twice (terminal and npm), so only a later one forces
+  // the exit. The manifest stays, and the next start removes the leftovers.
+  function interrupt() {
+    if (!stopping) return stop();
+    if (Date.now() - stoppedAt < 10_000) return;
+    signalChildren("SIGKILL");
+    console.error(
+      "Cierre forzado. El siguiente npm run demo eliminará los datos temporales pendientes.",
+    );
+    process.exit(130);
   }
   function run(args: string[], env: NodeJS.ProcessEnv, persistent = false) {
     if (stopping) return Promise.resolve();
     const task = new Promise<void>((done, reject) => {
       const child = spawn(process.execPath, args, {
         env,
-        stdio: "inherit",
+        // Never share the keyboard: Next.js may open an interactive upgrade menu
+        // in raw mode, which swallows Ctrl+C and holds the build open.
+        stdio: ["ignore", "inherit", "inherit"],
         // Runtime services must receive terminal Ctrl+C even if npm/supervisor exits.
         // Short preparation commands retain their own groups for bounded cancellation.
         detached: !persistent && process.platform !== "win32",
@@ -89,7 +104,7 @@ export async function runDemoSession(
     );
     return task;
   }
-  process.on("SIGINT", stop);
+  process.on("SIGINT", interrupt);
   process.on("SIGTERM", stop);
   async function operate() {
     console.log(
@@ -169,7 +184,7 @@ export async function runDemoSession(
     failure = error;
   } finally {
     // Keep handling repeated Ctrl+C until resource cleanup has actually finished.
-    process.off("SIGINT", stop);
+    process.off("SIGINT", interrupt);
     process.off("SIGTERM", stop);
   }
   if (failure) throw failure;
