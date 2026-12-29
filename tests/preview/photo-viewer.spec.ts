@@ -118,11 +118,15 @@ test("home preview and Foto del mes open their own photo collections", async ({
     name: "Galería del mes",
     exact: true,
   });
-  await preview
-    .getByRole("button", { name: /^Abrir / })
-    .first()
-    .click();
   const viewer = page.getByRole("dialog");
+  // A click before the page becomes interactive is lost, so try until it opens.
+  await expect(async () => {
+    await preview
+      .getByRole("button", { name: /^Abrir / })
+      .first()
+      .click({ timeout: 1000 });
+    await expect(viewer).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await expect(
     viewer
       .getByRole("group", { name: "Miniaturas de la selección" })
