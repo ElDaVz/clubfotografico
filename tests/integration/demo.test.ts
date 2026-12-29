@@ -157,10 +157,14 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
       ).toBe(1);
       const annual = (
         await demo.query(
-          "SELECT e.id FROM events e JOIN judging_events j ON j.event_id=e.id WHERE e.kind='annual' AND j.state='preparing'",
+          "SELECT e.id FROM events e JOIN judging_events j ON j.event_id=e.id WHERE e.kind='annual' AND j.state='finished' AND jsonb_array_length(j.completed)=3",
         )
       ).rows;
+      // The gala is judged and waits for the administrator to publish it.
       expect(annual).toHaveLength(1);
+      expect(
+        (await demo.query("SELECT event_id FROM annual_publications")).rows,
+      ).toEqual([]);
       const open = (
         await demo.query(
           "SELECT e.id,e.starts_at FROM events e JOIN judging_events j ON j.event_id=e.id WHERE e.kind='league' AND j.state='preparing'",

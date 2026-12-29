@@ -16,6 +16,7 @@ import {
   monthlyAwards,
 } from "../src/shared/db/schema";
 import { postFinishedEvent } from "../src/modules/standings/posting";
+import { annualReadiness } from "../src/modules/awards/annual";
 import { MONTHLY_RULE_VERSION } from "../src/modules/awards/rules";
 import { recordAudit } from "../src/shared/audit";
 import {
@@ -172,7 +173,7 @@ export async function seedDemo(environment: DemoEnvironment) {
       members.push({ name: person.name, username, division: person.division });
     }
     await createMember(admin, "Demo Iris");
-    const judges = [];
+    const judges: NonNullable<Awaited<ReturnType<typeof manageJudge>>>[] = [];
     for (const firstName of ["Alba", "Benito", "Clara"]) {
       const judge = await manageJudge(admin, {
         action: "save",
@@ -307,6 +308,62 @@ export async function seedDemo(environment: DemoEnvironment) {
         ...extra,
       });
     }
+    async function joinPanel(eventId: string) {
+      const panel = [];
+      for (const judge of judges) {
+        const { code } = await act(eventId, "assign", { judgeId: judge.id });
+        const [assignment] = await database()
+          .update(judgeAssignments)
+          .set({ joinedAt: new Date() })
+          .where(eq(judgeAssignments.codeHash, tokenHash(code!)))
+          .returning();
+        panel.push({
+          claims: { id: assignment.id, version: assignment.version },
+          name: `${judge.firstName} ${judge.lastName}`,
+          code: code!,
+        });
+      }
+      return panel;
+    }
+    // Real rounds, votes and decisions; only the scores are synthetic.
+    async function judgeCompetition(
+      eventId: string,
+      panel: Awaited<ReturnType<typeof joinPanel>>,
+      competition: string,
+      finalists: "top-one" | "top-three" | "top-five",
+      score: (entryId: string) => number,
+    ) {
+      await act(eventId, "division", { division: competition });
+      while (true) {
+        const view = await readJudging(eventId, {
+          kind: "admin",
+          claims: admin,
+        });
+        if (view.admin!.completed.includes(competition)) break;
+        if (view.round?.state === "closed") {
+          await act(eventId, "next-round", {
+            // Tied losing scores keep every photo at the median: pick directly.
+            mode:
+              finalists !== "top-one" && view.admin!.summary?.medianDecision
+                ? "median"
+                : finalists,
+          });
+          continue;
+        }
+        await Promise.all(
+          panel.map(({ claims }) =>
+            confirmVote(claims, eventId, {
+              roundId: view.round!.id,
+              entryId: view.photo!.id,
+              score: score(view.photo!.id),
+              comment: "",
+            }),
+          ),
+        );
+        await act(eventId, "advance");
+        await act(eventId, "advance");
+      }
+    }
     for (const stage of ["finished", "deliberation"] as const) {
       const month = stage === "finished" ? 1 : 2;
       const title =
@@ -344,63 +401,23 @@ export async function seedDemo(environment: DemoEnvironment) {
         })
         .where(eq(events.id, event.id));
       await prepareJudging(admin, event.id);
-      const panel = [];
-      for (const judge of judges) {
-        const { code } = await act(event.id, "assign", { judgeId: judge.id });
-        const [assignment] = await database()
-          .select()
-          .from(judgeAssignments)
-          .where(eq(judgeAssignments.codeHash, tokenHash(code!)));
-        await database()
-          .update(judgeAssignments)
-          .set({ joinedAt: new Date() })
-          .where(eq(judgeAssignments.id, assignment.id));
-        panel.push({ id: assignment.id, version: assignment.version });
-        if (stage === "deliberation") {
-          info.deliberation ??= {
-            eventId: event.id,
-            judges: [],
-            projectionPath: "",
-          };
-          info.deliberation.judges.push({
-            name: `${judge.firstName} ${judge.lastName}`,
-            code: code!,
-          });
-        }
-      }
+      const panel = await joinPanel(event.id);
+      if (stage === "deliberation")
+        info.deliberation = {
+          eventId: event.id,
+          judges: panel.map(({ name, code }) => ({ name, code })),
+          projectionPath: "",
+        };
       await act(event.id, "start");
       for (const division of divisions) {
-        await act(event.id, "division", { division });
-        while (true) {
-          const view = await readJudging(event.id, {
-            kind: "admin",
-            claims: admin,
-          });
-          if (view.admin!.completed.includes(division)) break;
-          if (view.round?.state === "closed") {
-            const nextMode = view.admin!.summary?.medianDecision
-              ? "median"
-              : division === "Master"
-                ? "top-three"
-                : "top-five";
-            await act(event.id, "next-round", { mode: nextMode });
-          } else {
-            const order = sourceEntries.filter((p) => p.division === division);
-            const score = 5 - order.findIndex((p) => p.id === view.photo!.id);
-            await Promise.all(
-              panel.map((claims) =>
-                confirmVote(claims, event.id, {
-                  roundId: view.round!.id,
-                  entryId: view.photo!.id,
-                  score,
-                  comment: "",
-                }),
-              ),
-            );
-            await act(event.id, "advance");
-            await act(event.id, "advance");
-          }
-        }
+        const order = sourceEntries.filter((p) => p.division === division);
+        await judgeCompetition(
+          event.id,
+          panel,
+          division,
+          division === "Master" ? "top-three" : "top-five",
+          (id) => 5 - order.findIndex((p) => p.id === id),
+        );
       }
       await act(event.id, "monthly-start");
       if (stage === "finished") {
@@ -610,18 +627,39 @@ export async function seedDemo(environment: DemoEnvironment) {
       id: annualEvent.id,
       revision: await addBanner(annualEvent.id, 0),
     });
+    await database()
+      .update(events)
+      .set({
+        startsAt: new Date(Date.now() - day),
+        announcedAt: new Date(Date.now() - 2 * day),
+      })
+      .where(eq(events.id, annualEvent.id));
     await prepareJudging(admin, annualEvent.id);
-    for (const judge of judges) {
-      await act(annualEvent.id, "assign", { judgeId: judge.id });
-    }
+    const annualPanel = await joinPanel(annualEvent.id);
+    await act(annualEvent.id, "start");
+    // Finished but unpublished: publishing stays available to try in the demo.
+    const readiness = await annualReadiness(database(), prevYear);
+    for (const [competition, candidates] of [
+      ["master_shot", readiness.masterShot],
+      ["annual_color", readiness.annualColor],
+      ["annual_bw", readiness.annualBw],
+    ] as const)
+      await judgeCompetition(
+        annualEvent.id,
+        annualPanel,
+        competition,
+        "top-one",
+        (id) => (id === candidates[0].entryId ? 5 : 3),
+      );
+    await act(annualEvent.id, "finish");
     info.events.push(
       {
         title: `Demo · Jornada anual ${prevYear} (admin)`,
         path: `/admin/eventos/${annualEvent.id}`,
       },
       {
-        title: `Demo · Juzgamiento gala anual ${prevYear}`,
-        path: `/admin/eventos/${annualEvent.id}/juzgamiento`,
+        title: `Demo · Publicar resultados anuales ${prevYear}`,
+        path: `/admin/eventos/${annualEvent.id}/publicacion`,
       },
       {
         title: `Demo · Jornada anual ${prevYear} (socio)`,
