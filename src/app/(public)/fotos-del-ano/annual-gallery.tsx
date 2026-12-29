@@ -13,7 +13,37 @@ import {
   type AnnualCategory,
   type AnnualPhotograph,
 } from "../../../shared/annual-gallery";
+import {
+  dominantTone,
+  lightenPixels,
+  type Tone,
+} from "../../../shared/dominant-tone";
 import styles from "./annual-gallery.module.css";
+
+type Ambience = { tone: Tone | null; wash: string };
+
+/** Every year keeps its own hue; lightness is fixed so text stays readable. */
+function toneStyle(tone: Tone | null | undefined) {
+  if (!tone?.chroma) return {};
+  const { hue, chroma } = tone;
+  return {
+    "--tone": `oklch(0.44 ${Math.min(chroma, 0.11).toFixed(3)} ${hue})`,
+    "--tone-soft": `oklch(0.6 ${Math.min(chroma, 0.12).toFixed(3)} ${hue})`,
+  } as CSSProperties;
+}
+
+function readAmbience(image: HTMLImageElement): Ambience | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 48;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.drawImage(image, 0, 0, 48, 48);
+  const sample = context.getImageData(0, 0, 48, 48);
+  const tone = dominantTone(sample.data);
+  lightenPixels(sample.data);
+  context.putImageData(sample, 0, 0);
+  return { tone, wash: canvas.toDataURL() };
+}
 
 function ApertureRing() {
   return (
@@ -64,6 +94,7 @@ export function AnnualGallery({
   const activeYear = photos.some((photo) => photo.seasonYear === currentYear)
     ? currentYear
     : photos[0]?.seasonYear;
+  const [ambiences, setAmbiences] = useState<Record<string, Ambience>>({});
   function href(next: AnnualCategory) {
     return `/fotos-del-ano?categoria=${next}`;
   }
@@ -120,6 +151,19 @@ export function AnnualGallery({
       root.current?.querySelector<HTMLElement>("[data-timeline]");
     if (!timeline) return;
     const entries = [...timeline.querySelectorAll<HTMLElement>("[data-year]")];
+    // Loaded photographs provide their own colors; unreadable ones stay neutral.
+    const sample = (image: HTMLImageElement) => {
+      const id = image.closest<HTMLElement>("[data-photo]")?.dataset.photo;
+      if (!id || !image.naturalWidth) return;
+      const ambience = readAmbience(image);
+      if (ambience) setAmbiences((current) => ({ ...current, [id]: ambience }));
+    };
+    const loaded = (event: Event) => {
+      if (event.target instanceof HTMLImageElement) sample(event.target);
+    };
+    timeline.addEventListener("load", loaded, true);
+    for (const image of timeline.querySelectorAll("img"))
+      if (image.complete) sample(image);
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -129,6 +173,13 @@ export function AnnualGallery({
       timeline.style.setProperty(
         "--progress",
         String(Math.min(1, Math.max(0, value))),
+      );
+      // The veil arrives and leaves with the timeline instead of having edges.
+      const inside = Math.min(midpoint - box.top, box.bottom - midpoint);
+      const reach = Math.min(1, Math.max(0, inside / (midpoint * 0.8)));
+      root.current?.style.setProperty(
+        "--presence",
+        (reach * reach * (3 - 2 * reach)).toFixed(3),
       );
       let closest: HTMLElement | undefined;
       let distance = Infinity;
@@ -153,6 +204,7 @@ export function AnnualGallery({
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      timeline.removeEventListener("load", loaded, true);
       resize.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
@@ -162,6 +214,28 @@ export function AnnualGallery({
 
   return (
     <div ref={root} className={styles.page} data-category={category}>
+      {category === "color" && photos.length > 0 && (
+        <div className={styles.veilFrame} aria-hidden="true">
+          <div
+            className={styles.veil}
+            data-backdrop
+            data-backdrop-year={activeYear}
+          >
+            {photos.map(({ id, seasonYear }) => (
+              <div
+                key={id}
+                className={styles.wash}
+                data-on={seasonYear === activeYear}
+                style={
+                  ambiences[id] && {
+                    backgroundImage: `url(${ambiences[id].wash})`,
+                  }
+                }
+              />
+            ))}
+          </div>
+        </div>
+      )}
       <header className={styles.hero}>
         <p className="eyebrow">Archivo del club</p>
         <h1>
@@ -247,23 +321,6 @@ export function AnnualGallery({
             </div>
           ) : (
             <>
-              {category === "color" && (
-                <div
-                  className={styles.backdrop}
-                  data-backdrop
-                  aria-hidden="true"
-                >
-                  {photos.map((photo) => (
-                    <div
-                      key={photo.id}
-                      className={styles.layer}
-                      data-on={photo.seasonYear === activeYear}
-                      data-backdrop-year={photo.seasonYear}
-                      style={{ backgroundImage: `url("${photo.src}")` }}
-                    />
-                  ))}
-                </div>
-              )}
               <div className={styles.intro} data-annual-intro>
                 {category === "master-shot" && <ApertureRing />}
                 <p className="eyebrow">
@@ -299,6 +356,7 @@ export function AnnualGallery({
                     className={styles.entry}
                     data-motion
                     data-year={photo.seasonYear}
+                    data-photo={photo.id}
                     data-current={photo.seasonYear === activeYear}
                     data-orientation={
                       photo.width > photo.height
@@ -308,7 +366,11 @@ export function AnnualGallery({
                           : "square"
                     }
                     style={
-                      { "--ratio": photo.width / photo.height } as CSSProperties
+                      {
+                        "--ratio": photo.width / photo.height,
+                        ...(category === "color" &&
+                          toneStyle(ambiences[photo.id]?.tone)),
+                      } as CSSProperties
                     }
                   >
                     {category === "master-shot" && (
@@ -346,15 +408,6 @@ export function AnnualGallery({
                       >
                         <GalleryPhoto photo={photo} />
                       </button>
-                      {category === "color" && (
-                        <span
-                          className={styles.node}
-                          data-photo-number
-                          aria-hidden="true"
-                        >
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                      )}
                     </figure>
                     <div className={styles.caption}>
                       <p className={styles.year} data-year-label>

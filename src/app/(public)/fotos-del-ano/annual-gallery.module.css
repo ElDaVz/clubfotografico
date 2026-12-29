@@ -194,37 +194,54 @@
   position: relative;
   overflow: clip;
 }
-.page[data-category="color"] .toolbar {
-  background: color-mix(in srgb, var(--annual-bg) 86%, transparent);
-  backdrop-filter: blur(12px);
-}
-.page[data-category="color"] .archiveContent {
+/* Each photograph, lightened and blurred, washes the whole view in turn. The
+   layers are larger than the screen, so no edge is ever visible. */
+.page[data-category="color"] {
+  position: relative;
   isolation: isolate;
 }
-.page[data-category="color"] .archiveContent > :not(.backdrop) {
+.page[data-category="color"] > :is(.hero, .archive) {
   position: relative;
   z-index: 1;
 }
-.backdrop {
-  position: sticky;
-  top: 0;
-  z-index: 0;
-  height: 100svh;
-  margin-bottom: -100svh;
-  overflow: hidden;
-  pointer-events: none;
-  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+.page[data-category="color"] .toolbar {
+  background: none;
+  border-color: transparent;
 }
-.layer {
+.page[data-category="color"] .toolbar > * {
+  backdrop-filter: blur(16px);
+}
+.page[data-category="color"] .toolbar > :last-child {
+  border-radius: 2rem;
+  padding: 0.5rem 0.9rem;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+}
+.page[data-category="color"] .categories {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+}
+.veilFrame {
   position: absolute;
-  inset: -14%;
-  background: center / cover no-repeat;
-  filter: blur(80px) saturate(1.7);
-  opacity: 0;
-  transform: scale(1.15);
+  inset: 0;
+  z-index: 0;
+  clip-path: inset(0);
+  pointer-events: none;
 }
-.layer[data-on="true"] {
-  opacity: 0.4;
+.veil {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  opacity: var(--presence, 0);
+}
+.wash {
+  position: absolute;
+  inset: -16%;
+  background: center / 100% 100% no-repeat;
+  filter: blur(56px) saturate(1.15);
+  opacity: 0;
+}
+.wash[data-on="true"] {
+  opacity: 1;
 }
 .empty {
   display: grid;
@@ -245,18 +262,6 @@
   max-width: 80rem;
   margin: auto;
   padding: 3rem clamp(1.25rem, 5vw, 4rem) 0;
-}
-.page[data-category="color"] .intro::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 -100vw -3rem;
-  background: linear-gradient(
-    to bottom,
-    var(--annual-bg) calc(100% - 3rem),
-    transparent
-  );
-  pointer-events: none;
 }
 .intro h2 {
   font-size: clamp(2rem, 6vw, 3.6rem);
@@ -282,10 +287,19 @@
   position: absolute;
   top: 2rem;
   left: calc(clamp(1.25rem, 5vw, 4rem) + 1.5rem);
-  width: 2px;
+  width: 1px;
   height: calc((100% - 2rem) * var(--progress, 0));
-  translate: -0.5px 0;
-  background: var(--accent);
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--annual-text) 45%, transparent) 6rem
+  );
+}
+.page[data-category="color"] .timeline::before {
+  background: linear-gradient(
+    transparent,
+    var(--annual-line) 6rem calc(100% - 6rem),
+    transparent
+  );
 }
 .entry {
   position: relative;
@@ -315,19 +329,12 @@
 .page[data-category="color"] .entry {
   z-index: 1;
 }
-.page[data-category="color"] .node {
-  z-index: 1;
-}
-.page[data-category="color"] .entry[data-current="true"] .node {
-  border-color: var(--accent);
-  color: var(--annual-ink);
-  scale: 1.1;
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent);
-}
 .page[data-category="color"] .artwork button {
+  border-radius: 1.25rem;
+  background: transparent;
   box-shadow:
-    0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 30px 60px -28px #29292988;
+    0 2px 6px #2929290f,
+    0 28px 56px -24px #2929294d;
 }
 .artwork {
   grid-area: shot;
@@ -391,19 +398,18 @@
 }
 .page[data-category="color"] .caption .year {
   background: linear-gradient(
-    105deg,
-    #9a3412 2%,
-    #e8702a 20%,
-    #bd3b75 39%,
-    #6246a8 58%,
-    #247a78 77%,
-    #9a3412 98%
+    100deg,
+    var(--tone, var(--annual-text)),
+    var(--tone-soft, var(--annual-muted))
   );
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
-  -webkit-text-stroke: 1px rgb(33 30 29 / 32%);
-  text-shadow: 0 1px 1px rgb(255 255 255 / 22%);
+  -webkit-text-stroke: 0;
+  width: fit-content;
+  font-weight: 600;
+  font-size: clamp(3.25rem, 8vw, 6rem);
+  letter-spacing: -0.04em;
 }
 .backYear {
   display: none;
@@ -533,13 +539,8 @@
     left: 50%;
     translate: -50% -50%;
   }
-  .page[data-category="color"] .artwork {
-    position: relative;
-  }
-  .page[data-category="color"] .artwork .node {
-    top: calc(100% + 1.25rem);
-    left: 50%;
-    translate: -50% 0;
+  .page[data-category="color"] .entry:nth-child(even) .caption .year {
+    margin-left: auto;
   }
   .page[data-category="master-shot"] .entry .caption {
     text-align: left;
@@ -576,6 +577,15 @@
     background: currentColor;
   }
 }
+@media (max-width: 55.99rem) {
+  .page[data-category="color"] .timeline::before,
+  .page[data-category="color"] .timeline::after {
+    left: clamp(1.25rem, 5vw, 4rem);
+  }
+  .page[data-category="color"] .entry {
+    padding-left: 1.5rem;
+  }
+}
 @media (max-width: 44rem) {
   .cards {
     grid-auto-flow: column;
@@ -609,24 +619,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .layer {
-    transition: opacity 1.4s ease;
-  }
-  .page[data-category="color"] .node {
-    transition:
-      border-color 0.5s,
-      color 0.5s,
-      scale 0.5s,
-      box-shadow 0.5s;
-  }
-  .page[data-category="color"] .caption .year {
-    transition: -webkit-text-stroke-color 0.8s;
-  }
-  .page[data-category="color"][data-enhanced]
-    .entry[data-entered]
-    .artwork
-    img {
-    animation: reveal-color-active 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  .wash {
+    transition: opacity 1.8s ease-in-out;
   }
   .card[data-kind="master-shot"]::before {
     animation: master-shine 6.4s ease-in-out infinite;
@@ -643,7 +637,10 @@
   .page[data-enhanced] .entry[data-entered] .artwork img {
     animation: reveal-color 1.6s ease-out both;
   }
-  .page[data-category="blanco-y-negro"][data-enhanced]
+  .page:is(
+      [data-category="color"],
+      [data-category="blanco-y-negro"]
+    )[data-enhanced]
     .entry[data-entered]
     .artwork
     img {
@@ -742,20 +739,6 @@
     translate: 0 0;
   }
 }
-
-@keyframes reveal-color-active {
-  from {
-    opacity: 0;
-    filter: grayscale(1) blur(14px) brightness(0.6);
-    transform: scale(1.08);
-  }
-  55% {
-    opacity: 1;
-    filter: grayscale(0) saturate(1.6) blur(0) brightness(1.05);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: none;
-  }
+.page[data-category="color"] .caption :global(.eyebrow) {
+  color: var(--tone, var(--annual-ink));
 }

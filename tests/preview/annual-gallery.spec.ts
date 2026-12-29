@@ -29,20 +29,8 @@ for (const width of [375, 834, 1280]) {
           items.map((item) => Number((item as HTMLElement).dataset.year)),
         ),
     ).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
-    if (width >= 896) {
-      for (const entry of await archive.getByRole("article").all()) {
-        const photo = await entry
-          .getByRole("button", { name: /^Ampliar/ })
-          .boundingBox();
-        const number = await entry.locator("[data-photo-number]").boundingBox();
-        expect(photo).not.toBeNull();
-        expect(number).not.toBeNull();
-        expect(number!.y).toBeGreaterThan(photo!.y + photo!.height);
-        expect(
-          Math.abs(number!.x + number!.width / 2 - photo!.x - photo!.width / 2),
-        ).toBeLessThan(1);
-      }
-    }
+    // Color photographs carry only their year, never a sequence number.
+    await expect(archive.getByText(/^0\d$/)).toHaveCount(0);
     const trigger = archive.getByRole("button", { name: /^Ampliar/ }).first();
     await trigger.click();
     const dialog = page.getByRole("dialog");
@@ -155,19 +143,16 @@ test("annual category changes preserve scroll and reveal the archive smoothly", 
     name: "Archivo · Color",
     exact: true,
   });
-  const backdrop = colorArchive.locator("[data-backdrop]");
+  const backdrop = page.locator("[data-backdrop]");
   await expect(backdrop).toHaveCount(1);
-  await expect(backdrop).toHaveCSS("position", "sticky");
+  await expect(backdrop).toHaveCSS("position", "fixed");
   const firstEntry = colorArchive.getByRole("article").first();
   await firstEntry.scrollIntoViewIfNeeded();
   await expect(firstEntry).toHaveAttribute("data-current", "true");
   const firstYear = firstEntry.locator("[data-year-label]");
   await expect(firstYear).toHaveCSS("color", "rgba(0, 0, 0, 0)");
   await expect(firstYear).toHaveCSS("background-image", /linear-gradient/);
-  await expect(backdrop.locator('[data-on="true"]')).toHaveAttribute(
-    "data-backdrop-year",
-    "2018",
-  );
+  await expect(backdrop).toHaveAttribute("data-backdrop-year", "2018");
   const timeline = colorArchive.locator("[data-timeline]");
   const progressBefore = await timeline.evaluate((element) =>
     Number(element.style.getPropertyValue("--progress")),
@@ -175,10 +160,7 @@ test("annual category changes preserve scroll and reveal the archive smoothly", 
   const thirdEntry = colorArchive.getByRole("article").nth(2);
   await thirdEntry.scrollIntoViewIfNeeded();
   await expect(thirdEntry).toHaveAttribute("data-current", "true");
-  await expect(backdrop.locator('[data-on="true"]')).toHaveAttribute(
-    "data-backdrop-year",
-    "2020",
-  );
+  await expect(backdrop).toHaveAttribute("data-backdrop-year", "2020");
   await expect
     .poll(() =>
       timeline.evaluate((element) =>
@@ -209,6 +191,45 @@ test("annual category changes preserve scroll and reveal the archive smoothly", 
     "animation-name",
     "none",
   );
+});
+
+test("each color year washes the page with its own photograph and develops like black and white", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/fotos-del-ano?categoria=color");
+  const veil = page.locator("[data-backdrop]");
+  await expect(veil).toHaveCount(1);
+  const tones = new Set<string>();
+  for (const article of await page.getByRole("article").all()) {
+    await article.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        article.evaluate((node) => node.style.getPropertyValue("--tone")),
+      )
+      .toMatch(/^oklch/);
+    tones.add(
+      await article.evaluate((node) => node.style.getPropertyValue("--tone")),
+    );
+    await expect(article.getByRole("img")).toHaveCSS(
+      "animation-name",
+      /reveal-mono/,
+    );
+  }
+  expect(tones.size).toBe(9);
+  const washes = await veil
+    .locator("[data-on]")
+    .evaluateAll((layers) =>
+      layers.map((layer) => getComputedStyle(layer).backgroundImage),
+    );
+  expect(new Set(washes).size).toBe(9);
+  expect(washes.every((wash) => wash.startsWith('url("data:image/'))).toBe(
+    true,
+  );
+  await expect(veil.locator('[data-on="true"]')).toHaveCSS("opacity", "1");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(veil).toHaveCSS("opacity", "0");
 });
 
 test("monochrome years stay legible and Master Shot cover shines", async ({
