@@ -40,7 +40,7 @@ for (const width of [375, 1280]) {
     await page.clock.install({ time: new Date("2026-12-01T00:00:00Z") });
     await page.clock.pauseAt(new Date("2026-12-01T00:00:01Z"));
     const trigger = page.getByRole("button", {
-      name: "Ver podio de División Master",
+      name: "Ver podio de División A",
       exact: true,
     });
     await trigger.click();
@@ -110,7 +110,7 @@ test("podium pauses on hiding and tolerates unavailable photographs", async ({
   await page.route("**/api/publicaciones/*/fotos/*", (route) => route.abort());
   await page.goto("/home");
   await page
-    .getByRole("button", { name: "Ver podio de División Master", exact: true })
+    .getByRole("button", { name: "Ver podio de División A", exact: true })
     .click();
   const viewer = page.getByRole("dialog");
   await expect(
@@ -165,7 +165,7 @@ test("podium with a single awarded photo stays still and keeps empty places disa
   );
   await page.goto("/home");
   await page
-    .getByRole("button", { name: "Ver podio de División Master", exact: true })
+    .getByRole("button", { name: "Ver podio de División A", exact: true })
     .click();
   const viewer = page.getByRole("dialog");
   await expect(viewer.getByRole("heading")).toHaveText("Obra 1-0");
