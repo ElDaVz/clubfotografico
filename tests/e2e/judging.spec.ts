@@ -31,6 +31,7 @@ import {
   judgeVotes,
 } from "../../src/shared/db/schema";
 import {
+  confirmVote,
   adminAction,
   manageJudge,
   prepareJudging,
@@ -2158,3 +2159,45 @@ for (const width of [375, 1280]) {
     ).toBeEnabled();
   });
 }
+
+test("round results warn when the median would eliminate nobody", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { eventId, assignmentIds } = await readyJudge(page, baseURL!);
+  for (let index = 0; index < 2; index++) {
+    const current = await readJudging(eventId, {
+      kind: "admin",
+      claims: admin,
+    });
+    for (const id of assignmentIds)
+      await confirmVote({ id, version: 1 }, eventId, {
+        roundId: current.round!.id,
+        entryId: current.photo!.id,
+        score: 3,
+        comment: "",
+      });
+    await action(eventId, "advance");
+    await action(eventId, "advance");
+  }
+  // The rule itself is covered with six photographs in the integration suite.
+  let keepsAll = true;
+  await page.route(`**/api/judging/${eventId}`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (body.admin?.summary) body.admin.summary.medianKeepsAll = keepsAll;
+    await route.fulfill({ response, json: body });
+  });
+  await adminLogin(page);
+  await page.goto(`/admin/eventos/${eventId}/juzgamiento`);
+  await expect(
+    page.getByRole("heading", { name: "Ronda terminada", exact: true }),
+  ).toBeVisible();
+  const notice = page.getByText(
+    "Ninguna foto quedaría eliminada con una nueva ronda por mediana.",
+  );
+  await expect(notice).toBeVisible();
+  keepsAll = false;
+  await expect(notice).toHaveCount(0);
+});

@@ -655,6 +655,8 @@ function summarize(round: Round) {
         : null,
     medianDecision,
     medianError,
+    medianKeepsAll:
+      medianDecision?.next?.entries.length === round.plan.entries.length,
     decision: decide(
       round.plan,
       round.totals,

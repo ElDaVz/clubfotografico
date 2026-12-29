@@ -1202,3 +1202,34 @@ it("monthly migration preserves a v1 award and enables partial v2 awards", async
     await tx.execute(sql`DROP SCHEMA monthly_upgrade CASCADE`);
   });
 });
+it("JDG-15 warns when a median round would retain every photo", async () => {
+  await setupPanel();
+  const [second] = await database()
+    .insert(members)
+    .values({ name: "Otra autora", nameKey: "otra autora" })
+    .returning();
+  const firstOwner = ownerId;
+  for (let index = 0; index < 6; index++) {
+    ownerId = index < 4 ? firstOwner : second.id;
+    await photo((index % 4) + 1);
+  }
+  await act("start");
+  await act("division", { division: "C" });
+  async function round(scores: number[]) {
+    for (const score of scores) {
+      await voteAll([score, score, score]);
+      await act("advance");
+      await act("advance");
+    }
+    const view = await readJudging(eventId, { kind: "admin", claims: admin });
+    return view.admin!.summary!;
+  }
+  // One clear favourite and five photos sharing the lowest total.
+  const tied = await round([5, 3, 3, 3, 3, 3]);
+  expect(tied.medianDecision!.next!.entries).toHaveLength(6);
+  expect(tied.medianKeepsAll).toBe(true);
+  await act("next-round", { mode: "median" });
+  const narrowed = await round([1, 3, 3, 3, 3, 3]);
+  expect(narrowed.medianDecision!.next!.entries).toHaveLength(5);
+  expect(narrowed.medianKeepsAll).toBe(false);
+});

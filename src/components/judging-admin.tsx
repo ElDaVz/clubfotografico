@@ -540,6 +540,12 @@ export function JudgingAdmin({
                                   ` · Avanzarían ${admin.summary.medianDecision.next.entries.length} fotos`}
                               </p>
                             )}
+                          {admin.summary?.medianKeepsAll && (
+                            <p className={styles.notice}>
+                              Ninguna foto quedaría eliminada con una nueva
+                              ronda por mediana.
+                            </p>
+                          )}
                           {admin.summary?.medianError && (
                             <p className="muted">{admin.summary.medianError}</p>
                           )}
