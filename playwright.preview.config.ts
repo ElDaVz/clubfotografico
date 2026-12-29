@@ -19,6 +19,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
+      // Sign-in and uploads reject any origin other than this address.
+      NEXTAUTH_URL: baseURL,
       NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? ".next-verification",
       NEXT_TELEMETRY_DISABLED: "1",
       // Enables the contact form; tests intercept every submission.
