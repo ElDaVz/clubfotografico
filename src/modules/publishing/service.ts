@@ -15,7 +15,7 @@ import { mediaFiles } from "../media/schema";
 import { judgingResult } from "../judging/results";
 import { monthlyAwards } from "../awards/schema";
 import { openFile } from "../media/storage";
-import { publications } from "./schema";
+import { annualPublications, publications } from "./schema";
 import type { PublicationSnapshot, PublishedPhoto } from "./types";
 
 export function selectCover(photos: PublishedPhoto[]) {
@@ -247,6 +247,14 @@ export async function eventPublicationStatus(claims: Claims, eventId: string) {
     .select({ active: publications.active })
     .from(publications)
     .where(eq(publications.eventId, eventId));
+  if (!rows.length) {
+    const [annual] = await database()
+      .select({ id: annualPublications.id })
+      .from(annualPublications)
+      .where(eq(annualPublications.eventId, eventId));
+    // Annual publications accumulate, so a published season stays current.
+    if (annual) return { published: true, current: true };
+  }
   return {
     published: rows.length > 0,
     current: rows.some((row) => row.active),

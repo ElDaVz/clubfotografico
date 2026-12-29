@@ -6,6 +6,9 @@ import styles from "../../../(public)/agenda/agenda.module.css";
 import { AppError } from "../../../../shared/errors";
 
 import { PhotoSubmissions } from "../../../../components/photo-submissions";
+import { AnnualCandidates } from "../../../../components/annual-candidates";
+import { listMemberAnnualEntries } from "../../../../modules/awards/annual";
+import { database } from "../../../../shared/db";
 import { listSubmissions } from "../../../../modules/competitions/submissions";
 import { storageConfigured } from "../../../../modules/media/storage";
 
@@ -25,13 +28,22 @@ export default async function MemberEvent({
       notFound();
     throw error;
   });
+  const isAnnual = event.kind === "annual";
+  const annualPhotos =
+    isAnnual && actor.memberId
+      ? await listMemberAnnualEntries(
+          database(),
+          event.seasonYear ?? event.year,
+          actor.memberId,
+        )
+      : [];
   return (
     <EncounterDetail
       event={event}
       backHref="/eventos"
       backLabel="Volver a encuentros"
       action={
-        actor.memberId ? (
+        !isAnnual && actor.memberId ? (
           // Native fragment anchor: the photo dialog opens from hashchange.
           <a
             className={styles.primaryAction}
@@ -43,14 +55,22 @@ export default async function MemberEvent({
       }
     >
       <div id="fotografias" />
-      {actor.memberId && (
-        <PhotoSubmissions
-          event={event}
-          initial={await listSubmissions(actor, id)}
-          memberId={actor.memberId}
-          memberDivision={actor.division ?? undefined}
-          enabled={storageConfigured()}
+      {isAnnual ? (
+        <AnnualCandidates
+          candidates={annualPhotos}
+          title="Tus fotografías clasificadas"
+          emptyMessage="Ninguna de tus fotografías clasificó a la jornada anual de esta temporada."
         />
+      ) : (
+        actor.memberId && (
+          <PhotoSubmissions
+            event={event}
+            initial={await listSubmissions(actor, id)}
+            memberId={actor.memberId}
+            memberDivision={actor.division ?? undefined}
+            enabled={storageConfigured()}
+          />
+        )
       )}
     </EncounterDetail>
   );

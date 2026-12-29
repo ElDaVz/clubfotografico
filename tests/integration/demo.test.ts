@@ -96,18 +96,20 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
       expect(
         (await demo.query("SELECT count(*)::int AS count FROM entries")).rows[0]
           .count,
-      ).toBe(32);
+      ).toBe(164);
       expect(
         (
           await demo.query(
             "SELECT count(*)::int AS count FROM media_files WHERE state='accepted' AND judging_ready",
           )
         ).rows[0].count,
-      ).toBe(35);
+      ).toBe(168);
       const banners = (
-        await demo.query("SELECT id,banner_id FROM events ORDER BY id")
+        await demo.query(
+          "SELECT id,banner_id FROM events WHERE banner_id IS NOT NULL ORDER BY id",
+        )
       ).rows as { id: string; banner_id: string }[];
-      expect(banners).toHaveLength(3);
+      expect(banners).toHaveLength(4);
       expect(banners.every((e) => e.banner_id)).toBe(true);
       const history = (
         await demo.query("SELECT * FROM judging_events ORDER BY event_id")
@@ -123,7 +125,10 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
         upgraded.code === 0 ? undefined : upgraded.output,
       ).toBe(0);
       const after = (
-        await demo.query("SELECT id,banner_id FROM events ORDER BY id")
+        await demo.query(
+          "SELECT id,banner_id FROM events WHERE id = ANY($1::uuid[]) ORDER BY id",
+          [banners.map((e) => e.id)],
+        )
       ).rows;
       expect(after[0].banner_id).not.toBe(banners[0].banner_id);
       expect(after.slice(1)).toEqual(banners.slice(1));
@@ -135,14 +140,14 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
       expect(
         (await demo.query("SELECT count(*)::int AS count FROM media_files"))
           .rows[0].count,
-      ).toBe(36);
+      ).toBe(169); // Only the cleared manifest event is backfilled, not past jornadas.
       expect(
         (
           await demo.query(
             "SELECT count(*)::int AS count FROM point_movements WHERE kind='monthly'",
           )
         ).rows[0].count,
-      ).toBe(1);
+      ).toBe(12);
       expect(
         (
           await demo.query(
@@ -150,9 +155,15 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
           )
         ).rows[0].count,
       ).toBe(1);
+      const annual = (
+        await demo.query(
+          "SELECT e.id FROM events e JOIN judging_events j ON j.event_id=e.id WHERE e.kind='annual' AND j.state='preparing'",
+        )
+      ).rows;
+      expect(annual).toHaveLength(1);
       const open = (
         await demo.query(
-          "SELECT e.id,e.starts_at FROM events e JOIN judging_events j ON j.event_id=e.id WHERE j.state='preparing'",
+          "SELECT e.id,e.starts_at FROM events e JOIN judging_events j ON j.event_id=e.id WHERE e.kind='league' AND j.state='preparing'",
         )
       ).rows;
       expect(open).toHaveLength(1);
@@ -276,14 +287,14 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
     try {
       expect(
         (await finishedDemo.query("SELECT event_id FROM league_postings")).rows,
-      ).toHaveLength(2);
+      ).toHaveLength(13); // 11 past jornadas, jornada 1 and this deliberation.
       expect(
         (
           await finishedDemo.query(
             "SELECT id FROM point_movements WHERE kind='monthly'",
           )
         ).rows,
-      ).toHaveLength(2);
+      ).toHaveLength(13); // 11 past jornadas, jornada 1 and this deliberation.
     } finally {
       await finishedDemo.end();
     }
@@ -330,13 +341,16 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
     expect(fresh.tag).not.toBe(configuration.tag);
     expect(fresh.sessionSecret).not.toBe(configuration.sessionSecret);
     expect(fresh.info?.password).not.toBe(configuration.info?.password);
+    // Three current jornadas and the previous season's annual jornada.
     expect(
       new Set(
-        fresh.info?.events.map((event) =>
-          event.path.split("/").find((part) => /^[a-f0-9-]{36}$/.test(part)),
-        ),
+        fresh.info?.events
+          .map((event) =>
+            event.path.split("/").find((part) => /^[a-f0-9-]{36}$/.test(part)),
+          )
+          .filter(Boolean),
       ).size,
-    ).toBe(3);
+    ).toBe(4);
   } finally {
     await cleanup();
   }

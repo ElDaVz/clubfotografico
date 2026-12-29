@@ -113,7 +113,7 @@ export default async function Agenda() {
               {featured.description && (
                 <p className={styles.description}>{featured.description}</p>
               )}
-              <DivisionTags event={featured} />
+              {featured.kind !== "annual" && <DivisionTags event={featured} />}
               <div className={styles.featuredActions}>
                 <Link
                   className={styles.primaryAction}

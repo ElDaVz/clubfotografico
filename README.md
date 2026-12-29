@@ -4,7 +4,7 @@ A platform for Club Fotográfico Quetzaltenango, Guatemala, developed in Next.js
 
 ## Current implementation
 
-The [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and account screens. The [public UI](specs/publishing.md) adds `/home` and redirects `/` there, with the approved cream mockup palette, interim club logo, “Compartiendo lo que nuestros ojos ven.” typographic introduction, briefly opened archival Foto del Mes composition, and Ganadores del mes section. The account screens share its light styling. The home gallery preview links to `/galeria`; production gallery views and public winner sections show empty states until the first monthly publication; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions add four member slots, administrator assistance, original preservation, and background validation. [Division judging](specs/judging.md), [private Foto del mes deliberation](specs/awards.md) and [private league standings](specs/standings.md) are implemented. Annual gala awards, public profiles, and hosting remain deferred.
+The [onboarding milestone](specs/onboarding.md) implements private accounts, administrator-managed membership, one-time activation/recovery invitations, CSV preview/import, and account screens. The [public UI](specs/publishing.md) adds `/home` and redirects `/` there, with the approved cream mockup palette, interim club logo, “Compartiendo lo que nuestros ojos ven.” typographic introduction, briefly opened archival Foto del Mes composition, and Ganadores del mes section. The account screens share its light styling. The home gallery preview links to `/galeria`; production gallery views and public winner sections show empty states until the first monthly publication; contact handling remains pending. Fonts and licenses are bundled locally. Monthly [event management](specs/competitions.md) supports private drafts, member announcements, four division themes, and audited rescheduling. Private photo submissions add four member slots, administrator assistance, original preservation, and background validation. [Division judging](specs/judging.md), [private Foto del mes deliberation](specs/awards.md) and [private league standings](specs/standings.md) are implemented, as is the [annual jornada](#fotos-del-año) with its own judging and publication. Season closing, public profiles, and hosting remain deferred.
 
 ## Local setup
 
@@ -15,7 +15,7 @@ cp .env.example .env
 openssl rand -base64 32
 ```
 
-Put the generated value in `.env` as `NEXTAUTH_SECRET`. Keep it private. Set `NEXTAUTH_URL` to the exact browser origin. Local PostgreSQL credentials in Compose are development-only.
+Put the generated value in `.env` as `NEXTAUTH_SECRET`. Keep it private. Set `NEXTAUTH_URL` to the exact browser origin. Generate `POSTGRES_PASSWORD` with `openssl rand -hex 24` and repeat it in `DATABASE_URL`; Compose reads these values from `.env` and refuses to start without them. They initialize a new volume only, so changing them later does not alter an existing database.
 
 ```sh
 docker compose up -d
@@ -31,7 +31,7 @@ The committed `package-lock.json` supports reproducible installation with `npm c
 
 After signing in at `/ingresar`, choose Resumen general in Mi cuenta or open `/admin`. The overview shows real member/event totals, active members awaiting account activation, draft competitions, the next announced event, and recent administrative actions. Private audit metadata is never displayed. Socios combines name/username search with division, membership, and activation filters; Eventos combines year and status filters. These controls do not alter records.
 
-The sidebar links to working administrator sections, including Tabla de liga at `/admin/tablas`. Event detail opens division judging and private Foto del mes selection; annual gala awards and results publication remain pending. See the [private league workflow](#private-league-standings) and [monthly selection](#foto-del-mes).
+The sidebar links to working administrator sections, including Tabla de liga at `/admin/tablas`. Event detail opens division judging, private Foto del mes selection and results publication. See the [private league workflow](#private-league-standings) and [monthly selection](#foto-del-mes).
 
 ## Member workflow
 
@@ -72,9 +72,9 @@ This suite saves desktop and phone home-page screenshots under the ignored `test
 For integration/browser tests, create a separate empty database whose name ends in `_test`. The test harness truncates its tables. It refuses to run without an explicit `TEST_DATABASE_URL` ending in `_test`; never point it at real data.
 
 ```sh
-docker compose exec postgres createdb -U club clubfotografico_test
-TEST_DATABASE_URL=postgresql://club:club@localhost:5432/clubfotografico_test npm run test:integration
-TEST_DATABASE_URL=postgresql://club:club@localhost:5432/clubfotografico_test npm run test:e2e
+docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" clubfotografico_test'
+TEST_DATABASE_URL=postgresql://club:YOUR_PASSWORD@localhost:5432/clubfotografico_test npm run test:integration
+TEST_DATABASE_URL=postgresql://club:YOUR_PASSWORD@localhost:5432/clubfotografico_test npm run test:e2e
 ```
 
 The browser suite starts the production build on port 3000; stop the development server first. PostgreSQL tests apply the actual Drizzle SQL migrations and exercise concurrent operations. CI requires all checks through the `Required checks` job; that job must be configured as required in GitHub branch protection separately.
@@ -159,7 +159,7 @@ The launcher requires local provisioning permissions to create its restricted Po
 
 Apply `npm run db:migrate` before using this delivery with existing development data. Migration `0010_league_jornadas` preserves event IDs, existing dates, photos, judging, awards and ledger values. Historical official year/month pairs become season/jornada pairs with the same values; historical non-official events remain independent. Database column names and old service inputs remain compatibility aliases, not a second calendar.
 
-At `/admin/eventos`, select the season and prepare any of its eleven jornadas. A saved draft reserves its slot; selecting it again continues the same encounter. There is no official-event replacement action. Delete an unannounced draft to release its slot. Configure the date and Guatemala time independently, including December or the following year. Rescheduling preserves the jornada and season and retains the existing cutoff/reason rules. Additional encounters use **Crear encuentro independiente** and never contribute league points or annual qualification. Table filters and CSV use season/jornada; old `year`/`month` table links remain valid. Classification opens in Master with division tabs; choose General explicitly to combine divisions. Jornada/category changes apply automatically, and valid season edits apply after 400 ms or Enter. The table keeps all point and tiebreak columns visible, with fixed position/member columns and horizontal scrolling on small screens. General includes each member’s historical divisions within the filtered results. The annual gala’s agreed design is documented in [awards](specs/awards.md); annual screens and judging are not part of this delivery.
+At `/admin/eventos`, select the season and prepare any of its eleven jornadas. A saved draft reserves its slot; selecting it again continues the same encounter. There is no official-event replacement action. Delete an unannounced draft to release its slot. Configure the date and Guatemala time independently, including December or the following year. Rescheduling preserves the jornada and season and retains the existing cutoff/reason rules. Additional encounters use **Crear encuentro independiente** and never contribute league points or annual qualification. Table filters and CSV use season/jornada; old `year`/`month` table links remain valid. Classification opens in Master with division tabs; choose General explicitly to combine divisions. Jornada/category changes apply automatically, and valid season edits apply after 400 ms or Enter. The table keeps all point and tiebreak columns visible, with fixed position/member columns and horizontal scrolling on small screens. General includes each member’s historical divisions within the filtered results. The annual jornada is prepared from the same screen once the eleven jornadas are finalized; see [Fotos del año](#fotos-del-año).
 
 ## Isolated verification
 
@@ -185,7 +185,7 @@ Use **Anterior candidata**, **Siguiente candidata** or a candidate thumbnail lab
 
 After the judges agree, choose **Elegir como Foto del mes**, review the pictured candidate and explicitly confirm. The decision is definitive in this delivery. **Finalizar juzgamiento** then records participation, placement and the winner's five-point bonus atomically, before revoking judge/projection access. A failed posting leaves finalization retryable without duplicate points. Selection never publishes results.
 
-Previously finished events are not reopened by this migration. If a division has no winner, monthly selection stays unavailable and division finalization still works; incomplete-field award policy remains unresolved. Master Shot and the two Foto del año categories are not implemented and will receive a separately reviewed gala experience. See [award rules](specs/awards.md).
+Previously finished events are not reopened by this migration. If a division has no winner, monthly selection stays unavailable and division finalization still works; incomplete-field award policy remains unresolved. Master Shot and the two Foto del año categories are judged in the [annual jornada](#fotos-del-año). See [award rules](specs/awards.md).
 
 ## Private member league
 
@@ -203,11 +203,13 @@ Verificación focalizada (solo en una base `_test` y un bucket `-test`): `npm ru
 
 ## Fotos del año
 
-Abre `/fotos-del-ano` desde la navegación pública. Color y Blanco y negro muestran una línea de tiempo por temporada; Master Shot tiene una presentación oscura y un estado vacío propio. El selector mantiene la categoría en la URL y funciona sin JavaScript. Esta entrega es de UI: selección y publicación de ganadoras anuales siguen pendientes. Consulta las [reglas del archivo anual](specs/awards.md#public-annual-archive-presentation).
+Abre `/fotos-del-ano` desde la navegación pública. Color y Blanco y negro muestran una línea de tiempo por temporada; Master Shot tiene una presentación oscura y un estado vacío propio. El selector mantiene la categoría en la URL y funciona sin JavaScript. Consulta las [reglas del archivo anual](specs/awards.md#public-annual-archive-presentation).
 
-En `npm run dev` y `npm run demo`, la colección está identificada como demostración. El enlace **Mostrar Master Shot con fotografías de ejemplo** permite revisar la presentación poblada; otra pulsación vuelve al estado vacío. Producción no muestra esas fotografías ni habilita ejemplos por parámetros de URL. Para revisión manual, cambia categoría, abre y cierra una fotografía, navega atrás/adelante y repite en móvil. Las ganadoras reales se conectarán mediante una publicación anual posterior.
+En `npm run dev` y `npm run demo`, la colección está identificada como demostración. El enlace **Mostrar Master Shot con fotografías de ejemplo** permite revisar la presentación poblada; otra pulsación vuelve al estado vacío. Producción no muestra esas fotografías ni habilita ejemplos por parámetros de URL. Para revisión manual, cambia categoría, abre y cierra una fotografía, navega atrás/adelante y repite en móvil.
 
-Pruebas focalizadas, para ejecutar con la configuración aislada descrita en [verificación](#isolated-verification): `npm run test:e2e -- tests/e2e/annual-gallery.spec.ts` comprueba los estados de producción y `npm run test:preview -- tests/preview/annual-gallery.spec.ts` comprueba los ejemplos y la exhibición. El build de producción debe estar actualizado; las pruebas de preview requieren una base `_test` explícita. La validación visual y automatizada de esta entrega queda a cargo del usuario, según lo acordado.
+Para publicar una temporada, aplica `npm run db:migrate` (migraciones `0013` y `0014`). Con las once jornadas finalizadas, prepara la **Jornada anual** en `/admin/eventos`, anúnciala y juzga Master Shot, Color y Blanco y negro. Al finalizar, abre **Publicar resultados anuales** en el detalle, revisa las ganadoras y confirma. Se agregan a `/fotos-del-ano` y solo sustituyen la misma temporada y categoría del archivo. La publicación es definitiva en esta versión: no hay despublicación ni corrección desde la interfaz.
+
+Pruebas focalizadas, para ejecutar con la configuración aislada descrita en [verificación](#isolated-verification): `npm run test:e2e -- tests/e2e/annual-gallery.spec.ts` comprueba los estados de producción y `npm run test:preview -- tests/preview/annual-gallery.spec.ts` comprueba los ejemplos y la exhibición. `tests/integration/annual.test.ts` y `tests/e2e/annual-publishing.spec.ts` cubren el juzgamiento anual y su publicación. El build de producción debe estar actualizado; las pruebas de preview requieren una base `_test` explícita. La validación visual y automatizada de esta entrega queda a cargo del usuario, según lo acordado.
 
 ## Visor de fotografías
 

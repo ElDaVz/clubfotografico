@@ -16,7 +16,7 @@ export function CreateEventDialog({
 }: {
   seasonYear?: number;
   jornada?: number;
-  kind?: "league" | "independent";
+  kind?: "league" | "independent" | "annual";
   defaultDate: string;
   id: string;
   label: string;
@@ -29,7 +29,9 @@ export function CreateEventDialog({
       title={
         kind === "league"
           ? `Preparar jornada ${jornada} · Liga ${seasonYear}`
-          : "Crear encuentro independiente"
+          : kind === "annual"
+            ? `Preparar jornada anual · Liga ${seasonYear}`
+            : "Crear encuentro independiente"
       }
       triggerLabel={label}
       triggerIcon={<ActionIcon name="plus" />}

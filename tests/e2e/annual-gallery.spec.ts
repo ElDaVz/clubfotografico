@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const width of [375, 1041, 1280])
+for (const width of [375, 1201, 1280])
   test(`the real annual archive is available at ${width}px`, async ({
     page,
   }) => {

@@ -32,14 +32,17 @@ export function DivisionCards({
           const demo =
             divisionPhotos.length > 0 &&
             divisionPhotos.every((photo) => photo.demonstration);
+          const maxPlace = division === "Master" ? 3 : 5;
           const podium = demo
             ? divisionPhotos
-                .slice(0, 5)
+                .slice(0, maxPlace)
                 .map((photo, index) => ({ ...photo, place: index + 1 }))
             : divisionPhotos
                 .filter(
                   (photo) =>
-                    photo.place != null && photo.place >= 1 && photo.place <= 5,
+                    photo.place != null &&
+                    photo.place >= 1 &&
+                    photo.place <= maxPlace,
                 )
                 .sort((left, right) => left.place! - right.place!);
           const first = podium.find((photo) => photo.place === 1);

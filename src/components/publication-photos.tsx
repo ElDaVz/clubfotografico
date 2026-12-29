@@ -90,13 +90,14 @@ export function PublicationPhotos({
         <h2 id="publication-podiums">Podios</h2>
         <div className={styles.podiums}>
           {divisions.map((item) => {
+            const maxPlace = item === "Master" ? 3 : 5;
             const podium = photos
               .filter(
                 (photo) =>
                   photo.division === item &&
                   photo.place != null &&
                   photo.place >= 1 &&
-                  photo.place <= 5,
+                  photo.place <= maxPlace,
               )
               .sort((a, b) => a.place! - b.place!);
             return (

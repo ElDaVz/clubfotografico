@@ -11,7 +11,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { events } from "../competitions/schema";
-import { divisionEnum } from "../membership/schema";
 import type { Plan, Scored, Decision } from "./rules";
 
 export const judges = pgTable("judges", {
@@ -20,36 +19,45 @@ export const judges = pgTable("judges", {
   lastName: text("last_name").notNull(),
   archived: boolean("archived").notNull().default(false),
 });
-export const judgingEvents = pgTable("judging_events", {
-  eventId: uuid("event_id")
-    .primaryKey()
-    .references(() => events.id),
-  state: text("state", { enum: ["preparing", "active", "finished"] })
-    .notNull()
-    .default("preparing"),
-  revision: integer("revision").notNull().default(1),
-  projectionHash: text("projection_hash"),
-  projectionPage: integer("projection_page").notNull().default(0),
-  activeDivision: divisionEnum("active_division"),
-  snapshot: jsonb("snapshot")
-    .$type<
-      {
-        id: string;
-        mediaId: string;
-        division: "Master" | "A" | "B" | "C";
-        label: string;
-        title: string;
-        code: string;
-      }[]
-    >()
-    .notNull()
-    .default([]),
-  completed: jsonb("completed").$type<string[]>().notNull().default([]),
-  placements: jsonb("placements")
-    .$type<{ id: string; division: string; place: number }[]>()
-    .notNull()
-    .default([]),
-});
+export const judgingEvents = pgTable(
+  "judging_events",
+  {
+    eventId: uuid("event_id")
+      .primaryKey()
+      .references(() => events.id),
+    state: text("state", { enum: ["preparing", "active", "finished"] })
+      .notNull()
+      .default("preparing"),
+    revision: integer("revision").notNull().default(1),
+    projectionHash: text("projection_hash"),
+    projectionPage: integer("projection_page").notNull().default(0),
+    activeDivision: text("active_division"),
+    snapshot: jsonb("snapshot")
+      .$type<
+        {
+          id: string;
+          mediaId: string;
+          division: string;
+          label: string;
+          title: string;
+          code: string;
+        }[]
+      >()
+      .notNull()
+      .default([]),
+    completed: jsonb("completed").$type<string[]>().notNull().default([]),
+    placements: jsonb("placements")
+      .$type<{ id: string; division: string; place: number }[]>()
+      .notNull()
+      .default([]),
+  },
+  (t) => [
+    check(
+      "judging_events_active_division_check",
+      sql`${t.activeDivision} IS NULL OR ${t.activeDivision} IN ('Master', 'A', 'B', 'C', 'master_shot', 'annual_color', 'annual_bw')`,
+    ),
+  ],
+);
 export const judgeAssignments = pgTable(
   "judge_assignments",
   {
@@ -75,7 +83,7 @@ export const judgingRounds = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => judgingEvents.eventId),
-    division: divisionEnum("division").notNull(),
+    division: text("division").notNull(),
     number: integer("number").notNull(),
     ruleVersion: text("rule_version").notNull(),
     plan: jsonb("plan").$type<Plan>().notNull(),
@@ -86,7 +94,13 @@ export const judgingRounds = pgTable(
     totals: jsonb("totals").$type<Scored[]>().notNull().default([]),
     decision: jsonb("decision").$type<Decision>(),
   },
-  (t) => [unique("round_number_unique").on(t.eventId, t.division, t.number)],
+  (t) => [
+    unique("round_number_unique").on(t.eventId, t.division, t.number),
+    check(
+      "judging_rounds_division_check",
+      sql`${t.division} IN ('Master', 'A', 'B', 'C', 'master_shot', 'annual_color', 'annual_bw')`,
+    ),
+  ],
 );
 export const judgeVotes = pgTable(
   "judge_votes",

@@ -81,10 +81,17 @@ it("separates league identity from December and following-year encounter dates",
       year: 2026,
       month: 11,
       official: true,
+      kind: "league",
     });
   expect(
     eventIdentity({ kind: "independent" }, parseStart("2026-12-04T18:00")),
-  ).toEqual({ year: 2026, month: 12, official: false });
+  ).toEqual({ year: 2026, month: 12, official: false, kind: "independent" });
+  expect(
+    eventIdentity(
+      { kind: "annual", seasonYear: 2026 },
+      parseStart("2027-01-15T19:00"),
+    ),
+  ).toEqual({ year: 2026, month: 12, official: false, kind: "annual" });
   expect(() => eventIdentity({ ...identity, jornada: 12 }, new Date())).toThrow(
     /jornada/,
   );
@@ -97,6 +104,9 @@ it("separates league identity from December and following-year encounter dates",
   expect(eventLabel({ year: 2026, month: 12, official: false })).toBe(
     "Encuentro independiente",
   );
+  expect(
+    eventLabel({ year: 2026, month: 12, official: false, kind: "annual" }),
+  ).toBe("Jornada anual · Liga 2026");
   expect(eventLabel({ year: 2026, month: 11, official: true })).toBe(
     "Jornada 11 · Liga 2026",
   );

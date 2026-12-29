@@ -169,7 +169,12 @@ test("admin prepares and announces an event; members see themes and rescheduling
     ).toBe(true);
 
     await member.goto("/eventos");
-    await member.getByRole("link", { name: /Jornada 1/i }).click();
+    await expect(member.getByRole("main")).toContainText(
+      `Jornada 1 · Liga ${year}`,
+    );
+    await member
+      .getByRole("link", { name: "Miradas del club", exact: true })
+      .click();
     await expect(member).toHaveURL(new RegExp(`/eventos/${id}$`));
     for (const division of divisions)
       await expect(
@@ -321,7 +326,9 @@ test("expired announced events display a closed deadline and cannot be reopened"
   ).toHaveCount(0);
   await page.goto(`/eventos/${id}`);
   await expect(
-    page.getByText("Convocatoria cerrada", { exact: true }),
+    page
+      .getByRole("complementary", { name: "Detalles del encuentro" })
+      .getByText("Convocatoria cerrada", { exact: true }),
   ).toBeVisible();
 });
 
@@ -876,9 +883,9 @@ test("PUB-34 event banner and information become public on announcement without 
       page.getByText("Una tarde para compartir miradas.", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText("Lugar: Casa de la Cultura, Quetzaltenango", {
-        exact: true,
-      }),
+      page
+        .getByRole("complementary", { name: "Detalles del encuentro" })
+        .getByText("Casa de la Cultura, Quetzaltenango", { exact: true }),
     ).toBeVisible();
     await page.setViewportSize({ width: 375, height: 900 });
     expect(

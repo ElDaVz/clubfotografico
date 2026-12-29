@@ -7,6 +7,7 @@ import {
 } from "../../shared/db";
 import { judgingEvents } from "../judging/schema";
 import { retireFiles } from "../media/service";
+import { annualMissingMessage, annualReadiness } from "../awards/annual";
 import { recordAudit } from "../../shared/audit";
 import { AppError, text, uuid } from "../../shared/errors";
 import {
@@ -34,7 +35,7 @@ export type EventView = {
   title: string | null;
   /** Compatibility membership flag, not a replaceable official-event selection. */
   official: boolean;
-  kind: "league" | "independent";
+  kind: "league" | "independent" | "annual";
   seasonYear: number | null;
   jornada: number | null;
   judgingState: "preparing" | "active" | "finished" | null;
@@ -59,6 +60,7 @@ async function readEvents(where?: SQL): Promise<EventView[]> {
       month: events.month,
       title: events.title,
       official: events.official,
+      kind: events.kind,
       description: events.description,
       location: events.location,
       bannerId: events.bannerId,
@@ -95,9 +97,10 @@ async function readEvents(where?: SQL): Promise<EventView[]> {
         month: row.month,
         title: row.title,
         official: row.official,
-        kind: row.official ? "league" : "independent",
-        seasonYear: row.official ? row.year : null,
-        jornada: row.official ? row.month : null,
+        kind: row.kind,
+        seasonYear:
+          row.kind === "league" || row.kind === "annual" ? row.year : null,
+        jornada: row.kind === "league" ? row.month : null,
         judgingState: row.judgingState,
         description: row.description,
         location: row.location,
@@ -211,6 +214,20 @@ export async function createEvent(claims: Claims, input: DraftInput) {
     const actor = await assertAdmin(claims, tx);
     const id = randomUUID();
     await reserveJornada(tx, draft);
+    if (draft.kind === "annual") {
+      const [existingAnnual] = await tx
+        .select({ id: events.id })
+        .from(events)
+        .where(and(eq(events.year, draft.year), eq(events.kind, "annual")));
+      if (existingAnnual)
+        throw new AppError(
+          `Ya existe una jornada anual para la temporada ${draft.year}. Ábrela para continuar.`,
+          409,
+        );
+      const readiness = await annualReadiness(tx, draft.year);
+      if (!readiness.ready)
+        throw new AppError(annualMissingMessage(readiness), 409);
+    }
     const official = draft.official;
     const [created] = await tx
       .insert(events)
@@ -222,6 +239,7 @@ export async function createEvent(claims: Claims, input: DraftInput) {
         description: draft.description,
         location: draft.location,
         official,
+        kind: draft.kind,
         startsAt: draft.startsAt,
         createdBy: actor.id,
         scheduleChanged: false,
@@ -237,6 +255,7 @@ export async function createEvent(claims: Claims, input: DraftInput) {
       month: draft.month,
       title: draft.title,
       official: created.official,
+      kind: created.kind,
       startsAt: draft.startsAt.toISOString(),
       revision: 1,
     });
@@ -257,8 +276,9 @@ export async function updateDraft(
         409,
       );
     if (
+      existing.kind !== draft.kind ||
       existing.official !== draft.official ||
-      (existing.official &&
+      ((existing.official || existing.kind === "annual") &&
         (existing.year !== draft.year || existing.month !== draft.month))
     )
       throw new AppError(
@@ -340,12 +360,18 @@ export async function announceEvent(
       .where(eq(eventDivisions.eventId, event.id));
     if (
       !event.title?.trim() ||
-      configs.length !== 4 ||
-      configs.some((config) => !config.theme.trim() || !config.category)
+      (event.kind !== "annual" &&
+        (configs.length !== 4 ||
+          configs.some((config) => !config.theme.trim() || !config.category)))
     )
       throw new AppError(
         "Completa el título y las cuatro temáticas y categorías antes de anunciar.",
       );
+    if (event.kind === "annual") {
+      const readiness = await annualReadiness(tx, event.year);
+      if (!readiness.ready)
+        throw new AppError(annualMissingMessage(readiness), 409);
+    }
     const now = await clock(tx);
     if (event.startsAt <= now)
       throw new AppError("El inicio debe estar en el futuro para anunciar.");

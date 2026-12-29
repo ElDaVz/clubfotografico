@@ -101,10 +101,8 @@ test("anonymous visitors reach the public home with an archival highlight and no
         .evaluate((image: HTMLImageElement) => image.naturalWidth),
     )
     .toBe(720);
-  await expect(page.locator("#galeria + section")).toHaveAttribute(
-    "id",
-    "sobre-nosotros",
-  );
+  await expect(page.locator("#sobre-nosotros + #galeria")).toHaveCount(1);
+  await expect(page.locator("#galeria + #fotos-del-ano")).toHaveCount(1);
   await expect(page.locator("#sobre-nosotros")).toHaveCount(1);
   await expect(page.locator("#sobre-nosotros")).toContainText(
     "sin fines de lucro que reúne amantes de la fotografía",

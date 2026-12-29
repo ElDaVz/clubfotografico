@@ -32,11 +32,18 @@ Master Shot awards one first place across color and B&W. Foto del año awards on
 - Withdrawal/disqualification, missing months, and annual eligibility recalculation after result corrections.
 - Which photo version is used at the gala, annual scheduling, and whether annual results affect league points.
 
-## Agreed annual gala design (not implemented)
+## Annual jornada implementation
 
-Each season has a separate annual gala, outside its eleven jornadas. Preparation will define title, date/time, venue and jury and group three competitions: Master Shot, Foto del año · Color, and Foto del año · Blanco y negro. There is no calendar-month gate. Classified photos come from finalized league results; no manual re-upload or independent-event qualification is introduced.
+Each season supports one annual jornada (`events.kind = 'annual'`, `month = 12`, `official = false`) visible in `/admin/eventos` and `/eventos`. Creation, announcement and judging start require all eleven league jornadas of that season to be finalized (`judging_events.state = 'finished'`). Manual member or administrator photo uploads are blocked in both UI and API. Qualified photos derive automatically from finalized results:
 
-The intended flow is prepare gala → review classified photos → confirm the participant snapshot → judge each competition → finalize gala. A draft may be prepared while the league is running; the participant snapshot must be confirmed before judging and cannot change during projection. Master Shot receives the eleven possible Foto del mes winners; Foto del año receives the first three photos in each division/jornada, excluding those Master Shot entries, split by recorded category. With all places present, there are 11 Master Shot and 121 Foto del año entries. Actual incomplete fields stay incomplete. Each competition awards one winner. Jury assignment, elimination sequence, result corrections and annual effects on league points still require agreement before implementing annual judging. See [judging](judging.md).
+- **Master Shot** (`master_shot`): the monthly winners (`monthly_awards.winner_id`) across the eleven jornadas, combining Color and B&W.
+- **Foto del año · Color** (`annual_color`) and **Foto del año · Blanco y negro** (`annual_bw`): first through third places across divisions Master, A, B and C, excluding monthly winners, split by the recorded division category.
+
+Members see event information and only their own qualified photos in `/eventos/[id]`, without upload controls. Annual judging reuses the guided judging workspace, three-judge panel, anonymous voting and projection for the three annual competitions, using winner-only selection (`top-one`) with dedicated tie rounds and without posting league points or monthly bonuses.
+
+Migration `0014_annual_publications` adds `annual_publications` to persist immutable per-season annual snapshots published through `/admin/eventos/[id]/publicacion`. Unlike monthly publications (which replace the active collection), annual publications accumulate chronologically in `/fotos-del-ano` alongside the curated 2018–2026 static archive, replacing only a matching season year. Published images stream through `/api/publicaciones/anual/[id]/fotos/[entryId]`, preserving natural horizontal/vertical aspect ratios, photo specifications, titles, authors and the color-derived backdrop for color winners.
+
+Migration `0013_annual_jornada` adds `events.kind`, its unique-per-season partial index for `annual`, and widens `judging_events.active_division` and `judging_rounds.division` to checked text columns so existing division rows are preserved unchanged.
 
 ## Partial monthly fields
 

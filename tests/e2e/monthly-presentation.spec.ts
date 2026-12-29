@@ -18,6 +18,8 @@ for (const count of [1, 2, 3, 4]) {
       eventId,
       state: "active",
       revision: 1,
+      isAnnual: false,
+      competitions: ["Master", "A", "B", "C"],
       division: null,
       theme: "",
       category: null,

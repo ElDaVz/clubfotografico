@@ -358,6 +358,16 @@
   grid-area: caption;
   min-width: 0;
 }
+.specs {
+  margin: 0.45rem 0 0;
+  color: var(--annual-muted);
+  font:
+    0.78rem var(--font-mono),
+    monospace;
+}
+.entry[data-orientation="portrait"] .artwork {
+  width: min(100%, calc(72svh * var(--ratio)));
+}
 .caption p {
   color: var(--annual-muted);
 }

@@ -27,6 +27,9 @@ export const events = pgTable(
     month: integer("month").notNull(),
     title: text("title"),
     official: boolean("official").notNull().default(true),
+    kind: text("kind", { enum: ["league", "independent", "annual"] })
+      .notNull()
+      .default("league"),
     description: text("description").notNull().default(""),
     location: text("location").notNull().default(""),
     bannerId: uuid("banner_id").references(() => mediaFiles.id),
@@ -47,6 +50,13 @@ export const events = pgTable(
     uniqueIndex("events_official_period_unique")
       .on(table.year, table.month)
       .where(sql`${table.official}`),
+    uniqueIndex("events_annual_season_unique")
+      .on(table.year)
+      .where(sql`${table.kind} = 'annual'`),
+    check(
+      "events_kind_check",
+      sql`${table.kind} IN ('league', 'independent', 'annual')`,
+    ),
     check(
       "events_presentation_check",
       sql`length(${table.description}) <= 2000 AND length(${table.location}) <= 300`,
@@ -58,7 +68,7 @@ export const events = pgTable(
     check("events_year_check", sql`${table.year} BETWEEN 2000 AND 9999`),
     check(
       "events_month_check",
-      sql`${table.month} BETWEEN 1 AND 12 AND (NOT ${table.official} OR ${table.month} <= 11)`,
+      sql`${table.month} BETWEEN 1 AND 12 AND (NOT ${table.official} OR ${table.month} <= 11) AND (${table.kind} <> 'annual' OR (${table.month} = 12 AND NOT ${table.official})) AND (${table.kind} <> 'league' OR ${table.official})`,
     ),
     check("events_revision_check", sql`${table.revision} > 0`),
     check(

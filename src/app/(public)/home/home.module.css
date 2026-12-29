@@ -126,6 +126,8 @@
   object-fit: cover;
 }
 .annualYear {
+  /* Decorative: must not cover the link above it on narrow screens. */
+  pointer-events: none;
   position: absolute;
   top: -3.2rem;
   left: 50%;

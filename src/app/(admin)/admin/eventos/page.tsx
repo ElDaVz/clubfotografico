@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "../../../../modules/authentication/session";
 import { listEvents } from "../../../../modules/competitions/service";
+import { annualReadiness } from "../../../../modules/awards/annual";
+import { database } from "../../../../shared/db";
 import {
   localStart,
   statusLabels,
@@ -29,9 +31,15 @@ export default async function AdminEvents({
     0,
     10,
   );
-  const events = await listEvents(actor, true);
+  const [events, annualInfo] = await Promise.all([
+    listEvents(actor, true),
+    annualReadiness(database(), seasonYear),
+  ]);
   const league = events.filter(
     (event) => event.kind === "league" && event.seasonYear === seasonYear,
+  );
+  const annualEvent = events.find(
+    (event) => event.kind === "annual" && event.seasonYear === seasonYear,
   );
   const next = Array.from({ length: 11 }, (_, i) => i + 1).find(
     (jornada) => !league.some((event) => event.jornada === jornada),
@@ -162,6 +170,91 @@ export default async function AdminEvents({
               </article>
             );
           })}
+          <article
+            className={`${styles.card} ${styles.jornada}`}
+            aria-label={`Jornada anual ${seasonYear}`}
+          >
+            <div className={styles.toolbar}>
+              <h3>Jornada anual</h3>
+              <span className={styles.tile}>
+                <ActionIcon name="trophy" />
+              </span>
+            </div>
+            <span
+              className={styles.badge}
+              data-state={
+                annualEvent?.judgingState === "finished"
+                  ? "Finalizada"
+                  : annualEvent?.judgingState === "active"
+                    ? "En juzgamiento"
+                    : annualEvent
+                      ? statusLabels[annualEvent.status]
+                      : annualInfo.ready
+                        ? "Lista"
+                        : "Bloqueada"
+              }
+            >
+              <ActionIcon
+                name={
+                  annualEvent?.judgingState === "finished"
+                    ? "check"
+                    : annualEvent?.judgingState === "active"
+                      ? "play"
+                      : annualInfo.ready
+                        ? "trophy"
+                        : "lock"
+                }
+              />
+              {annualEvent?.judgingState === "finished"
+                ? "Finalizada"
+                : annualEvent?.judgingState === "active"
+                  ? "En juzgamiento"
+                  : annualEvent
+                    ? statusLabels[annualEvent.status]
+                    : `${annualInfo.completedCount}/11 finalizadas`}
+            </span>
+            {annualEvent ? (
+              <>
+                <Link href={`/admin/eventos/${annualEvent.id}`}>
+                  {annualEvent.title ?? "Jornada anual"}
+                </Link>
+                <div className={styles.actions}>
+                  <Link
+                    className={styles.button}
+                    href={`/admin/eventos/${annualEvent.id}`}
+                  >
+                    <ActionIcon name="sliders" />
+                    Gestionar
+                  </Link>
+                  {annualEvent.announcedAt && (
+                    <Link
+                      className={styles.button}
+                      href={`/admin/eventos/${annualEvent.id}/juzgamiento`}
+                    >
+                      <ActionIcon name="play" />
+                      {annualEvent.judgingState === "finished"
+                        ? "Resultados"
+                        : "Juzgar"}
+                    </Link>
+                  )}
+                </div>
+              </>
+            ) : annualInfo.ready ? (
+              <CreateEventDialog
+                id={`preparar-anual-${seasonYear}`}
+                kind="annual"
+                seasonYear={seasonYear}
+                defaultDate={defaultDate}
+                label="Preparar jornada anual"
+                triggerClassName={styles.primary}
+              />
+            ) : (
+              <p className="muted">
+                Requiere las 11 jornadas finalizadas (
+                {annualInfo.completedCount}/11).
+              </p>
+            )}
+          </article>
         </div>
       </section>
       <section className="stack" aria-labelledby="independent-title">

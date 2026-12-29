@@ -1,6 +1,16 @@
 import { AppError } from "../../shared/errors";
 
 export const RULE_VERSION = "median-placements-immutable-v1";
+export function podiumLimit(division: string): 1 | 3 | 5 {
+  if (
+    division === "master_shot" ||
+    division === "annual_color" ||
+    division === "annual_bw"
+  )
+    return 1;
+  return division === "Master" ? 3 : 5;
+}
+export type AdvanceMode = "median" | "top-one" | "top-three" | "top-five";
 export type Scored = { id: string; total: number };
 export type Plan = {
   kind: "elimination" | "placement" | "tie";
@@ -63,17 +73,23 @@ function awardLast(base: Scored[], id: string): Decision {
         placed: [{ id, place: base.length }],
       };
 }
-function selectFive(base: Scored[]): Decision {
-  if (base.length <= 5) return placeLast(base);
+function selectTop(base: Scored[], limit: number): Decision {
+  if (base.length === 1)
+    return { next: null, placed: [{ id: base[0].id, place: 1 }] };
+  if (base.length <= limit) return placeLast(base);
   const sorted = [...base].sort((a, b) => b.total - a.total);
-  const cutoff = sorted[4].total;
+  const cutoff = sorted[limit - 1].total;
   const retained = base.filter((p) => p.total > cutoff).map((p) => p.id);
   const tied = base.filter((p) => p.total === cutoff).map((p) => p.id);
-  const slots = 5 - retained.length;
-  if (tied.length === slots)
-    return placeLast(
-      base.filter((p) => retained.includes(p.id) || tied.includes(p.id)),
+  const slots = limit - retained.length;
+  if (tied.length === slots) {
+    const winners = base.filter(
+      (p) => retained.includes(p.id) || tied.includes(p.id),
     );
+    if (limit === 1)
+      return { next: null, placed: [{ id: winners[0].id, place: 1 }] };
+    return placeLast(winners);
+  }
   return {
     next: {
       kind: "tie",
@@ -86,7 +102,8 @@ function selectFive(base: Scored[]): Decision {
 export function decide(
   plan: Plan,
   totals: Scored[],
-  mode: "median" | "top-five" = "median",
+  mode: AdvanceMode = "median",
+  limit = 5,
 ): Decision {
   if (
     totals.length !== plan.entries.length ||
@@ -98,15 +115,23 @@ export function decide(
     throw new AppError("La ronda no tiene resultados completos.", 409);
   if (plan.kind === "placement") return placeLast(totals);
   if (plan.kind === "elimination") {
-    if (mode === "top-five") return selectFive(totals);
+    if (mode === "top-one" || mode === "top-three" || mode === "top-five")
+      return selectTop(totals, limit);
     const cutoff = median(totals.map((p) => p.total));
     const entries = totals.filter((p) => p.total >= cutoff).map((p) => p.id);
-    // Do not discard placements when median would leave fewer than five.
-    if (entries.length < 5 && entries.length !== totals.length)
+    // Do not discard placements when median would leave fewer finalists than the podium.
+    if (entries.length < limit && entries.length !== totals.length)
       throw new AppError(
-        "Selecciona los cinco finalistas para conservar los puestos disponibles.",
+        limit === 1
+          ? "Selecciona la ganadora para conservar el primer lugar."
+          : limit === 3
+            ? "Selecciona los tres finalistas para conservar los puestos disponibles."
+            : "Selecciona los cinco finalistas para conservar los puestos disponibles.",
         409,
       );
+    // Winner-only competitions end once a single photo survives the median.
+    if (limit === 1 && entries.length === 1)
+      return { next: null, placed: [{ id: entries[0], place: 1 }] };
     return { next: { kind: "elimination", entries }, placed: [] };
   }
   const tie = plan.tie;
@@ -132,7 +157,8 @@ export function decide(
       placed: [],
     };
   const selected = [...tie.retained, ...better, ...boundary];
-  return tie.purpose === "last"
-    ? awardLast(tie.base, selected[0])
-    : placeLast(tie.base.filter((p) => selected.includes(p.id)));
+  if (tie.purpose === "last") return awardLast(tie.base, selected[0]);
+  if (selected.length === 1)
+    return { next: null, placed: [{ id: selected[0], place: 1 }] };
+  return placeLast(tie.base.filter((p) => selected.includes(p.id)));
 }

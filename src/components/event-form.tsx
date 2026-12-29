@@ -22,7 +22,7 @@ export function EventForm({
   event?: EventView;
   seasonYear?: number;
   jornada?: number;
-  kind?: "league" | "independent";
+  kind?: "league" | "independent" | "annual";
   defaultDate?: string;
   onBusyChange?: (busy: boolean) => void;
   onAnnounced?: () => void;
@@ -56,9 +56,9 @@ export function EventForm({
   const scheduleChanged = Boolean(
     event && `${date}T${time}` !== localStart(event.startsAt),
   );
-  const complete = event?.divisions.every(
-    (config) => config.theme && config.category,
-  );
+  const complete =
+    identity.kind === "annual" ||
+    event?.divisions.every((config) => config.theme && config.category);
 
   async function submit(input: FormEvent<HTMLFormElement>) {
     input.preventDefault();
@@ -81,8 +81,12 @@ export function EventForm({
         reason: data.get("reason"),
         divisions: divisions.map((division) => ({
           division,
-          theme: data.get(`theme-${division}`),
-          category: data.get(`${formId}-category-${division}`) || null,
+          theme:
+            identity.kind === "annual" ? "" : data.get(`theme-${division}`),
+          category:
+            identity.kind === "annual"
+              ? null
+              : data.get(`${formId}-category-${division}`) || null,
         })),
       });
       const eventId = event?.id ?? response.result.id;
@@ -275,8 +279,9 @@ export function EventForm({
           </label>
         </div>
         <p className="muted">
-          La fecha y hora del encuentro son el límite de recepción de
-          fotografías.
+          {identity.kind === "annual"
+            ? "La jornada anual reúne automáticamente las fotos ganadoras de la temporada; no acepta cargas de socios."
+            : "La fecha y hora del encuentro son el límite de recepción de fotografías."}
           {identity.kind === "league" &&
             " Reprogramar conserva la jornada y la temporada."}
         </p>
@@ -298,40 +303,41 @@ export function EventForm({
             </small>
           </div>
         )}
-        {divisions.map((division) => {
-          const config = event?.divisions.find(
-            (item) => item.division === division,
-          );
-          return (
-            <fieldset key={division} className={styles.divisionFields}>
-              <legend>División {division}</legend>
-              <label>
-                Temática de {division}
-                <input
-                  disabled={busy}
-                  name={`theme-${division}`}
-                  defaultValue={config?.theme ?? ""}
-                  maxLength={200}
-                />
-              </label>
-              <div>
-                <label htmlFor={`${formId}-category-${division}`}>
-                  Categoría de {division}
+        {identity.kind !== "annual" &&
+          divisions.map((division) => {
+            const config = event?.divisions.find(
+              (item) => item.division === division,
+            );
+            return (
+              <fieldset key={division} className={styles.divisionFields}>
+                <legend>División {division}</legend>
+                <label>
+                  Temática de {division}
+                  <input
+                    disabled={busy}
+                    name={`theme-${division}`}
+                    defaultValue={config?.theme ?? ""}
+                    maxLength={200}
+                  />
                 </label>
-                <select
-                  id={`${formId}-category-${division}`}
-                  disabled={busy}
-                  name={`${formId}-category-${division}`}
-                  defaultValue={config?.category ?? ""}
-                >
-                  <option value="">Por definir</option>
-                  <option value="bw">Blanco y negro</option>
-                  <option value="color">Color</option>
-                </select>
-              </div>
-            </fieldset>
-          );
-        })}
+                <div>
+                  <label htmlFor={`${formId}-category-${division}`}>
+                    Categoría de {division}
+                  </label>
+                  <select
+                    id={`${formId}-category-${division}`}
+                    disabled={busy}
+                    name={`${formId}-category-${division}`}
+                    defaultValue={config?.category ?? ""}
+                  >
+                    <option value="">Por definir</option>
+                    <option value="bw">Blanco y negro</option>
+                    <option value="color">Color</option>
+                  </select>
+                </div>
+              </fieldset>
+            );
+          })}
         <p className="muted">
           El borrador solo es visible para administradores. Puedes guardar
           temáticas pendientes.

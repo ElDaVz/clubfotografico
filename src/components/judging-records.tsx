@@ -2,15 +2,21 @@
 import { useState } from "react";
 import type { JudgingView } from "../modules/judging/service";
 import { roundOutcome } from "../modules/judging/presentation";
+import {
+  competitionLabel,
+  isAnnualCompetition,
+} from "../modules/awards/annual";
 import { EventDialog } from "./event-dialog";
 import { JudgingPhoto } from "./judging-shared";
 import styles from "./judging.module.css";
 
 type Admin = NonNullable<JudgingView["admin"]>;
 function DivisionFilter({
+  competitions,
   value,
   onChange,
 }: {
+  competitions: string[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -23,8 +29,10 @@ function DivisionFilter({
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">Todas</option>
-        {["Master", "A", "B", "C"].map((d) => (
-          <option key={d}>{d}</option>
+        {competitions.map((d) => (
+          <option key={d} value={d}>
+            {isAnnualCompetition(d) ? competitionLabel(d) : d}
+          </option>
         ))}
       </select>
     </label>
@@ -64,9 +72,11 @@ function Pagination({
 export function JudgingPlaces({
   eventId,
   admin,
+  competitions,
 }: {
   eventId: string;
   admin: Admin;
+  competitions: string[];
 }) {
   const [division, setDivision] = useState("");
   const [page, setPage] = useState(0);
@@ -85,6 +95,7 @@ export function JudgingPlaces({
           <h2>Puestos confirmados</h2>
         </div>
         <DivisionFilter
+          competitions={competitions}
           value={division}
           onChange={(value) => {
             setDivision(value);
@@ -131,8 +142,10 @@ export function JudgingPlaces({
 export function JudgingHistory({
   admin,
   activeRoundId,
+  competitions,
 }: {
   admin: Admin;
+  competitions: string[];
   activeRoundId?: string;
 }) {
   const [division, setDivision] = useState("");
@@ -162,6 +175,7 @@ export function JudgingHistory({
       </header>
       <div className={styles.filters}>
         <DivisionFilter
+          competitions={competitions}
           value={division}
           onChange={(v) => {
             setDivision(v);
@@ -254,9 +268,11 @@ export function JudgingHistory({
 export function JudgingComments({
   eventId,
   admin,
+  competitions,
 }: {
   eventId: string;
   admin: Admin;
+  competitions: string[];
 }) {
   const [division, setDivision] = useState("");
   const [judge, setJudge] = useState("");
@@ -282,6 +298,7 @@ export function JudgingComments({
       </header>
       <div className={styles.filters}>
         <DivisionFilter
+          competitions={competitions}
           value={division}
           onChange={(v) => {
             setDivision(v);

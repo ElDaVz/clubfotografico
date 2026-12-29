@@ -25,7 +25,14 @@ import {
   judgingRounds,
   judgeVotes,
 } from "./schema";
-import { decide, median, score, RULE_VERSION, type Plan } from "./rules";
+import {
+  decide,
+  median,
+  podiumLimit,
+  score,
+  RULE_VERSION,
+  type Plan,
+} from "./rules";
 import type { JudgeClaims } from "./access";
 import {
   readMonthlyAward,
@@ -34,10 +41,19 @@ import {
   selectMonthlyWinner,
 } from "../awards/monthly";
 import { monthlyCandidates } from "../awards/rules";
+import {
+  annualCompetitionKeys,
+  annualMissingMessage,
+  annualReadiness,
+  annualSnapshotEntries,
+} from "../awards/annual";
 
 type Event = typeof judgingEvents.$inferSelect;
 type Round = typeof judgingRounds.$inferSelect;
 export const DIVISIONS = ["Master", "A", "B", "C"] as const;
+function competitionsFor(kind: string): readonly string[] {
+  return kind === "annual" ? annualCompetitionKeys : DIVISIONS;
+}
 async function lockEvent(tx: Transaction, id: string) {
   const [event] = await tx
     .select()
@@ -327,9 +343,24 @@ export async function adminAction(
       const clock = await tx.execute<{ now: Date }>(
         sql`select clock_timestamp() as now`,
       );
-      if (!source.announcedAt || source.startsAt > new Date(clock.rows[0].now))
-        throw new AppError("Espera al cierre de inscripciones.", 409);
-      const photos = await judgingEntries(tx, id);
+      if (!source.announcedAt)
+        throw new AppError("El evento debe estar anunciado.", 409);
+      let photos: {
+        id: string;
+        mediaId: string;
+        division: string;
+        title: string;
+      }[];
+      if (source.kind === "annual") {
+        const readiness = await annualReadiness(tx, source.year);
+        if (!readiness.ready)
+          throw new AppError(annualMissingMessage(readiness), 409);
+        photos = annualSnapshotEntries(readiness);
+      } else {
+        if (source.startsAt > new Date(clock.rows[0].now))
+          throw new AppError("Espera al cierre de inscripciones.", 409);
+        photos = await judgingEntries(tx, id);
+      }
       for (let i = photos.length - 1; i > 0; i--) {
         const j = randomInt(i + 1);
         [photos[i], photos[j]] = [photos[j], photos[i]];
@@ -382,7 +413,12 @@ export async function adminAction(
           "Deben ingresar los tres jueces antes de iniciar una categoría.",
           409,
         );
-      const division = DIVISIONS.find((d) => d === body.division);
+      const [sourceEvent] = await tx
+        .select({ kind: events.kind })
+        .from(events)
+        .where(eq(events.id, id));
+      const allowedCompetitions = competitionsFor(sourceEvent.kind);
+      const division = allowedCompetitions.find((d) => d === body.division);
       if (
         event.state !== "active" ||
         !division ||
@@ -409,11 +445,13 @@ export async function adminAction(
             : event.placements,
         });
       else {
+        const limit = podiumLimit(division);
         await newRound(
           tx,
           { ...event, activeDivision: division },
           {
-            kind: photos.length <= 5 ? "placement" : "elimination",
+            kind:
+              limit > 1 && photos.length <= limit ? "placement" : "elimination",
             entries: photos,
           },
           1,
@@ -433,9 +471,17 @@ export async function adminAction(
       const round = await latest(tx, event);
       if (!round || round.state !== "closed")
         throw new AppError("Primero termina la ronda actual.", 409);
-      if (body.mode !== "median" && body.mode !== "top-five")
-        throw new AppError("Selecciona la siguiente etapa.");
-      const decision = decide(round.plan, round.totals, body.mode);
+      const limit = podiumLimit(round.division);
+      const finalistMode =
+        limit === 1 ? "top-one" : limit === 3 ? "top-three" : "top-five";
+      const mode =
+        body.mode === "median"
+          ? "median"
+          : body.mode === finalistMode
+            ? finalistMode
+            : null;
+      if (!mode) throw new AppError("Selecciona la siguiente etapa.");
+      const decision = decide(round.plan, round.totals, mode, limit);
       await tx
         .update(judgingRounds)
         .set({ state: "decided", decision })
@@ -451,20 +497,27 @@ export async function adminAction(
       else patch.completed = [...event.completed, round.division];
       await saveEvent(tx, event, patch);
       await recordAudit(tx, actor.id, "judging.round_decided", round.id, {
-        mode: body.mode,
+        mode,
         ruleVersion: RULE_VERSION,
       });
       return result;
     } else if (body.action === "finish") {
-      if (
-        event.state !== "active" ||
-        !DIVISIONS.every((d) => event.completed.includes(d))
-      )
-        throw new AppError("Termina todas las divisiones.", 409);
       const [sourceEvent] = await tx
-        .select({ official: events.official })
+        .select({ official: events.official, kind: events.kind })
         .from(events)
         .where(eq(events.id, id));
+      if (
+        event.state !== "active" ||
+        !competitionsFor(sourceEvent.kind).every((d) =>
+          event.completed.includes(d),
+        )
+      )
+        throw new AppError(
+          sourceEvent.kind === "annual"
+            ? "Termina las tres competencias anuales."
+            : "Termina todas las divisiones.",
+          409,
+        );
       const monthly = await readMonthlyAward(tx, id);
       if (
         sourceEvent.official &&
@@ -582,11 +635,14 @@ export async function confirmVote(
 }
 
 function summarize(round: Round) {
+  const limit = podiumLimit(round.division);
+  const finalistMode =
+    limit === 1 ? "top-one" : limit === 3 ? "top-three" : "top-five";
   let medianDecision: ReturnType<typeof decide> | null = null;
   let medianError = "";
   if (round.plan.kind === "elimination") {
     try {
-      medianDecision = decide(round.plan, round.totals, "median");
+      medianDecision = decide(round.plan, round.totals, "median", limit);
     } catch (error) {
       if (!(error instanceof AppError)) throw error;
       medianError = error.message;
@@ -602,7 +658,8 @@ function summarize(round: Round) {
     decision: decide(
       round.plan,
       round.totals,
-      round.plan.kind === "elimination" ? "top-five" : "median",
+      round.plan.kind === "elimination" ? finalistMode : "median",
+      limit,
     ),
   };
 }
@@ -627,9 +684,35 @@ export async function readJudging(id: string, viewer: Viewer) {
       (d) => d.division === event.activeDivision,
     );
     const panel = viewer.kind === "admin" ? await assignments(tx, id) : [];
+    const [sourceEvent] = await tx
+      .select({
+        kind: events.kind,
+        year: events.year,
+        official: events.official,
+      })
+      .from(events)
+      .where(eq(events.id, id));
+    const isAnnual = sourceEvent?.kind === "annual";
+    const annualInfo =
+      viewer.kind === "admin" && isAnnual && event.state === "preparing"
+        ? await annualReadiness(tx, sourceEvent.year)
+        : null;
+    const annualPhotoCount = annualInfo
+      ? annualInfo.masterShot.length +
+        annualInfo.annualColor.length +
+        annualInfo.annualBw.length
+      : 0;
     const preparation =
       viewer.kind === "admin" && event.state === "preparing"
-        ? await judgingPreparation(tx, id)
+        ? annualInfo
+          ? {
+              submissionClosed: annualInfo.ready,
+              photoCount: annualPhotoCount,
+              readyCount: annualPhotoCount,
+              pendingCount: 0,
+              canStart: annualInfo.ready,
+            }
+          : await judgingPreparation(tx, id)
         : null;
     const historyVotes =
       viewer.kind === "admin"
@@ -683,6 +766,8 @@ export async function readJudging(id: string, viewer: Viewer) {
       eventId: id,
       state: event.state,
       revision: event.revision,
+      isAnnual,
+      competitions: [...competitionsFor(sourceEvent?.kind ?? "league")],
       division: event.activeDivision,
       theme: divisionInfo?.theme ?? "",
       category: divisionInfo?.category ?? null,
@@ -777,14 +862,7 @@ export async function readJudging(id: string, viewer: Viewer) {
               monthlyEligible:
                 event.state === "active" &&
                 monthlyCandidates(event).length > 0 &&
-                Boolean(
-                  (
-                    await tx
-                      .select({ official: events.official })
-                      .from(events)
-                      .where(eq(events.id, id))
-                  )[0]?.official,
-                ),
+                Boolean(sourceEvent?.official),
               placements: event.placements,
               snapshot: event.snapshot.map((p) => ({
                 id: p.id,

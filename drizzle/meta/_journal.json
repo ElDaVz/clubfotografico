@@ -92,6 +92,20 @@
       "when": 1796010000000,
       "tag": "0012_publications",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796011000000,
+      "tag": "0013_annual_jornada",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796012000000,
+      "tag": "0014_annual_publications",
+      "breakpoints": true
     }
   ]
 }

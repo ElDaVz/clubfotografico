@@ -89,6 +89,7 @@ async function source(input: {
       announcedAt: new Date("2026-01-01"),
       createdBy: admin.id,
       official: input.official ?? true,
+      kind: (input.official ?? true) ? "league" : "independent",
     })
     .returning();
   await database()

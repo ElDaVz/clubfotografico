@@ -8,10 +8,15 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { database, closeDatabase, identityTransaction } from "../src/shared/db";
 import {
   events,
+  eventDivisions,
   entries,
   judgeAssignments,
+  judgingEvents,
   mediaFiles,
+  monthlyAwards,
 } from "../src/shared/db/schema";
+import { postFinishedEvent } from "../src/modules/standings/posting";
+import { MONTHLY_RULE_VERSION } from "../src/modules/awards/rules";
 import { recordAudit } from "../src/shared/audit";
 import {
   bootstrapAdmin,
@@ -372,9 +377,14 @@ export async function seedDemo(environment: DemoEnvironment) {
             claims: admin,
           });
           if (view.admin!.completed.includes(division)) break;
-          if (view.round?.state === "closed")
-            await act(event.id, "next-round", { mode: "median" });
-          else {
+          if (view.round?.state === "closed") {
+            const nextMode = view.admin!.summary?.medianDecision
+              ? "median"
+              : division === "Master"
+                ? "top-three"
+                : "top-five";
+            await act(event.id, "next-round", { mode: nextMode });
+          } else {
             const order = sourceEntries.filter((p) => p.division === division);
             const score = 5 - order.findIndex((p) => p.id === view.photo!.id);
             await Promise.all(
@@ -445,6 +455,181 @@ export async function seedDemo(environment: DemoEnvironment) {
       {
         title: "Demo · Juzgamiento",
         path: `/admin/eventos/${open.id}/juzgamiento`,
+      },
+    );
+
+    // Seed a complete previous season (11 finished jornadas + annual gala)
+    // so administrators and members can verify annual eligibility and judging.
+    const prevYear = year - 1;
+    const decodedPool = await Promise.all(
+      images.map((bytes) => decodePhoto(bytes)),
+    );
+    const createdBy = admin.id;
+    for (let jornada = 1; jornada <= 11; jornada++) {
+      const eventId = randomUUID();
+      const eventDate = new Date(Date.UTC(prevYear, jornada - 1, 20, 23, 0, 0));
+      await database()
+        .insert(events)
+        .values({
+          id: eventId,
+          year: prevYear,
+          month: jornada,
+          title: `Demo ${prevYear} · Jornada ${jornada}`,
+          description: `Jornada histórica ${jornada} de la temporada ${prevYear} para validar la gala anual.`,
+          location: "Quetzaltenango",
+          official: true,
+          kind: "league",
+          startsAt: eventDate,
+          announcedAt: new Date(eventDate.getTime() - 10 * day),
+          createdBy,
+          scheduleChanged: false,
+        });
+      await database()
+        .insert(eventDivisions)
+        .values(
+          divisions.map((division, idx) => ({
+            eventId,
+            division,
+            theme: `Tema jornada ${jornada}`,
+            category: idx % 2 ? ("bw" as const) : ("color" as const),
+          })),
+        );
+      const snapshot: {
+        id: string;
+        mediaId: string;
+        division: string;
+        label: string;
+        title: string;
+        code: string;
+      }[] = [];
+      const placements: { id: string; division: string; place: number }[] = [];
+      const firstPlaces: string[] = [];
+      let photoSeq = 0;
+      for (const [dIdx, division] of divisions.entries()) {
+        const divMembers = people.filter((p) => p.division === division);
+        for (let place = 1; place <= 3; place++) {
+          photoSeq++;
+          const owner = divMembers[(place - 1) % divMembers.length];
+          const entryId = randomUUID();
+          const mediaId = randomUUID();
+          const sampleIndex = (jornada + dIdx * 3 + place) % images.length;
+          const decoded = decodedPool[sampleIndex];
+          const rawBytes = images[sampleIndex];
+          await Promise.all([
+            putFile(mediaId, rawBytes, rawBytes.length),
+            putFile(mediaId, decoded.preview, decoded.preview.length, true),
+            putFile(
+              mediaId,
+              decoded.judging,
+              decoded.judging.length,
+              "judging",
+            ),
+          ]);
+          const title = `J${jornada} ${division} · Puesto ${place}`;
+          await database()
+            .insert(mediaFiles)
+            .values({
+              id: mediaId,
+              state: "accepted",
+              judgingReady: true,
+              title,
+              technical: { camera: "Cámara sintética", lens: "50 mm" },
+              width: decoded.width,
+              height: decoded.height,
+              bytes: rawBytes.length,
+              hash: createHash("sha256")
+                .update(rawBytes)
+                .update(mediaId)
+                .digest("hex"),
+              receivedAt: new Date(
+                eventDate.getTime() - (20 - photoSeq) * 60_000,
+              ),
+            });
+          await database()
+            .insert(entries)
+            .values({
+              id: entryId,
+              eventId,
+              memberId: owner.id,
+              division,
+              slot: place,
+              mediaId,
+              title,
+              technical: { camera: "Cámara sintética", lens: "50 mm" },
+            });
+          snapshot.push({
+            id: entryId,
+            mediaId,
+            division,
+            label: `Foto ${String(photoSeq).padStart(3, "0")}`,
+            title,
+            code: `${division}-${entryId.replaceAll("-", "").slice(0, 8).toUpperCase()}`,
+          });
+          placements.push({ id: entryId, division, place });
+          if (place === 1) firstPlaces.push(entryId);
+        }
+      }
+      const winnerId = firstPlaces[(jornada - 1) % firstPlaces.length];
+      await database()
+        .insert(judgingEvents)
+        .values({
+          eventId,
+          state: "finished",
+          completed: [...divisions],
+          snapshot,
+          placements,
+        });
+      await database().insert(monthlyAwards).values({
+        eventId,
+        candidates: firstPlaces,
+        focusedId: winnerId,
+        inspecting: true,
+        ruleVersion: MONTHLY_RULE_VERSION,
+        winnerId,
+        selectedBy: createdBy,
+        selectedAt: eventDate,
+      });
+      await identityTransaction(async (tx) => {
+        await postFinishedEvent(tx, eventId, createdBy);
+      });
+    }
+    const annualEvent = await createEvent(admin, {
+      kind: "annual",
+      seasonYear: prevYear,
+      title: `Demo · Gala Anual ${prevYear}`,
+      description: `Simulación de la jornada anual con las 11 jornadas finalizadas de ${prevYear} (11 en Master Shot y 121 en Foto del año).`,
+      location: "Teatro Municipal, Quetzaltenango",
+      startsAt: futureInput,
+      divisions: divisions.map((division) => ({
+        division,
+        theme: "",
+        category: null,
+      })),
+    });
+    await announceEvent(admin, {
+      id: annualEvent.id,
+      revision: await addBanner(annualEvent.id, 0),
+    });
+    await prepareJudging(admin, annualEvent.id);
+    for (const judge of judges) {
+      await act(annualEvent.id, "assign", { judgeId: judge.id });
+    }
+    info.events.push(
+      {
+        title: `Demo · Jornada anual ${prevYear} (admin)`,
+        path: `/admin/eventos/${annualEvent.id}`,
+      },
+      {
+        title: `Demo · Juzgamiento gala anual ${prevYear}`,
+        path: `/admin/eventos/${annualEvent.id}/juzgamiento`,
+      },
+      {
+        title: `Demo · Jornada anual ${prevYear} (socio)`,
+        path: `/eventos/${annualEvent.id}`,
+      },
+      {
+        title: `Demo · Temporada ${prevYear} (11 jornadas + anual)`,
+        path: `/admin/eventos?seasonYear=${prevYear}`,
       },
     );
     return info;

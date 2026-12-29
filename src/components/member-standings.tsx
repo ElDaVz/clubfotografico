@@ -54,6 +54,11 @@ function MemberResults({ view }: { view: MemberTableView }) {
   const groups = new Map<number, MemberTableView["photos"]>();
   for (const photo of view.photos)
     groups.set(photo.month, [...(groups.get(photo.month) ?? []), photo]);
+  const hasLowerPlaces = view.rankings.some(
+    (row) => row.places[3] > 0 || row.places[4] > 0,
+  );
+  const placeColumns =
+    view.filters.division === "Master" && !hasLowerPlaces ? 3 : 5;
   return (
     <div className={styles.sections}>
       <section className={styles.hero} aria-label="Mi posición">
@@ -210,7 +215,10 @@ function MemberResults({ view }: { view: MemberTableView }) {
                     {showTiebreak && (
                       <>
                         <th scope="col">Victorias del mes</th>
-                        {[1, 2, 3, 4, 5].map((place) => (
+                        {Array.from(
+                          { length: placeColumns },
+                          (_, i) => i + 1,
+                        ).map((place) => (
                           <th scope="col" key={place}>
                             {place}.º
                           </th>
@@ -257,9 +265,11 @@ function MemberResults({ view }: { view: MemberTableView }) {
                         {showTiebreak && (
                           <>
                             <td>{row.monthlyWins}</td>
-                            {row.places.map((count, i) => (
-                              <td key={i}>{count}</td>
-                            ))}
+                            {row.places
+                              .slice(0, placeColumns)
+                              .map((count, i) => (
+                                <td key={i}>{count}</td>
+                              ))}
                           </>
                         )}
                       </tr>
@@ -301,12 +311,13 @@ function MemberResults({ view }: { view: MemberTableView }) {
         triggerLabel="Cómo se calculan los puntos"
       >
         <p>
-          Participación: 1 punto por foto. Puestos del primero al quinto: 20,
-          15, 10, 5 y 3 puntos. Foto del mes: 5 puntos adicionales.
+          Participación: 1 punto por foto. Puestos en Master del primero al
+          tercero: 20, 15 y 10 puntos. En divisiones A a C del primero al
+          quinto: 20, 15, 10, 5 y 3 puntos. Foto del mes: 5 puntos adicionales.
         </p>
         <p>
-          Desempate: victorias de Foto del mes, luego primeros a quintos
-          lugares. Si persiste la igualdad, comparten puesto.
+          Desempate: victorias de Foto del mes, luego primeros a últimos puestos
+          premiados. Si persiste la igualdad, comparten puesto.
         </p>
         <p>Los puntos se registran cuando administración finaliza el evento.</p>
       </EventDialog>

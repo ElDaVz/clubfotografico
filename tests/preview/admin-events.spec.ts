@@ -49,9 +49,9 @@ for (const width of [375, 834, 1280, 1920]) {
     await page.getByRole("button", { name: "Ingresar", exact: true }).click();
     await expect(page).toHaveURL(/\/mi-cuenta$/);
     await page.goto("/admin/eventos?seasonYear=2035");
-    await expect(page.getByRole("article", { name: /^Jornada / })).toHaveCount(
-      11,
-    );
+    await expect(
+      page.getByRole("article", { name: /^Jornada \d/ }),
+    ).toHaveCount(11);
     await expect(
       page
         .getByRole("article", { name: "Jornada 2", exact: true })
@@ -62,6 +62,9 @@ for (const width of [375, 834, 1280, 1920]) {
         .getByRole("article", { name: "Jornada 3", exact: true })
         .getByRole("button"),
     ).toHaveCount(0);
+    await expect(
+      page.getByRole("article", { name: "Jornada anual 2035", exact: true }),
+    ).toContainText("Requiere las 11 jornadas finalizadas (0/11).");
     const origin = await page.evaluate(() => performance.timeOrigin);
     await page
       .getByRole("link", { name: "Temporada anterior", exact: true })

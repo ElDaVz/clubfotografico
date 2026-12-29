@@ -136,7 +136,9 @@ export function eventLabel(event: {
   year: number;
   month: number;
   official: boolean;
+  kind?: "league" | "independent" | "annual";
 }) {
+  if (event.kind === "annual") return `Jornada anual · Liga ${event.year}`;
   return event.official
     ? periodLabel(event.year, event.month)
     : "Encuentro independiente";
@@ -154,9 +156,23 @@ export function eventIdentity(
   if (
     input.kind !== undefined &&
     input.kind !== "league" &&
-    input.kind !== "independent"
+    input.kind !== "independent" &&
+    input.kind !== "annual"
   )
     throw new AppError("Tipo de encuentro inválido.");
+  if (input.kind === "annual") {
+    const year = Number(
+      input.seasonYear ?? input.year ?? localStart(startsAt).slice(0, 4),
+    );
+    if (!Number.isInteger(year) || year < 2000 || year > 9999)
+      throw new AppError("Selecciona una temporada válida.");
+    return {
+      year,
+      month: 12,
+      official: false,
+      kind: "annual" as const,
+    };
+  }
   if (input.kind === "independent") {
     if (input.seasonYear != null || input.jornada != null)
       throw new AppError("Un encuentro independiente no ocupa una jornada.");
@@ -165,6 +181,7 @@ export function eventIdentity(
       year: Number(local.slice(0, 4)),
       month: Number(local.slice(5, 7)),
       official: false,
+      kind: "independent" as const,
     };
   }
   return {
@@ -173,5 +190,6 @@ export function eventIdentity(
       input.jornada ?? input.month,
     ),
     official: true,
+    kind: "league" as const,
   };
 }

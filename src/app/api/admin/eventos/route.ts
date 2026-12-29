@@ -1,4 +1,6 @@
 import { reserveBanner } from "../../../../modules/competitions/banners";
+import { annualReadiness } from "../../../../modules/awards/annual";
+import { database } from "../../../../shared/db";
 import { NextResponse } from "next/server";
 import { currentActor } from "../../../../modules/authentication/session";
 import {
@@ -13,6 +15,24 @@ import { AppError } from "../../../../shared/errors";
 import { failure, mutationBody } from "../../../../shared/http";
 
 export const runtime = "nodejs";
+export async function GET(request: Request) {
+  try {
+    const actor = await currentActor();
+    if (actor?.role !== "admin")
+      throw new AppError("No tienes permiso para realizar esta acción.", 403);
+    const url = new URL(request.url);
+    const seasonYear = Number(url.searchParams.get("annualReadiness"));
+    if (!Number.isInteger(seasonYear) || seasonYear < 2000 || seasonYear > 9999)
+      throw new AppError("Temporada inválida.");
+    const readiness = await annualReadiness(database(), seasonYear);
+    return NextResponse.json(
+      { readiness },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
 export async function POST(request: Request) {
   try {
     const body = await mutationBody(request);

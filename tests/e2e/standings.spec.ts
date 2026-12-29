@@ -508,7 +508,7 @@ async function masterStandings(count: number) {
       label: "Foto",
       code: entry.id,
     });
-    if (index < 5)
+    if (index < 3)
       placements.push({ id: entry.id, division: "Master", place: index + 1 });
   }
   await database()
@@ -618,8 +618,6 @@ for (const width of [375, 834, 1280]) {
       "1.º",
       "2.º",
       "3.º",
-      "4.º",
-      "5.º",
     ]);
     await expect(table.getByRole("rowheader")).toHaveText([
       "Master 01",
@@ -645,8 +643,6 @@ for (const width of [375, 834, 1280]) {
       "1",
       "0",
       "0",
-      "0",
-      "0",
     ]);
     const scroll = page.getByRole("region", {
       name: "Clasificación completa, desplazamiento horizontal",
@@ -660,7 +656,7 @@ for (const width of [375, 834, 1280]) {
       node.scrollLeft = node.scrollWidth;
     });
     await expect(
-      table.getByRole("columnheader", { name: "5.º", exact: true }),
+      table.getByRole("columnheader", { name: "3.º", exact: true }),
     ).toBeInViewport();
     const scrolledName = await name.boundingBox();
     expect(scrolledName!.x).toBeCloseTo(initialName!.x, 1);
@@ -799,7 +795,7 @@ test("standings pagination and shared ranks survive automatic filter changes", a
     "Master 27",
   ]);
   for (const row of await table.locator("tbody > tr").all())
-    await expect(row.getByRole("cell").first()).toHaveText("6");
+    await expect(row.getByRole("cell").first()).toHaveText("4");
   await page.getByLabel("Jornada", { exact: true }).selectOption("2");
   await expect(page).toHaveURL(/jornada=2/);
   await expect(page.getByText("Página 1 de 2", { exact: true })).toBeVisible();

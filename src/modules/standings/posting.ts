@@ -5,6 +5,7 @@ import { recordAudit } from "../../shared/audit";
 import { AppError } from "../../shared/errors";
 import { members } from "../membership/schema";
 import { judgingResult } from "../judging/results";
+import { podiumLimit } from "../judging/rules";
 import { leagueEventFacts } from "../competitions/results";
 import { leaguePostings, leaguePhotos, pointMovements } from "./schema";
 import { PLACE_POINTS, POINT_RULE_VERSION } from "./rules";
@@ -39,7 +40,7 @@ export async function previewPosting(tx: Transaction, eventId: string) {
       awarded.has(key) ||
       !Number.isInteger(placement.place) ||
       placement.place < 1 ||
-      placement.place > 5
+      placement.place > podiumLimit(placement.division)
     )
       throw new AppError("Los puestos históricos requieren revisión.", 409);
     places.set(placement.id, placement.place);
@@ -85,7 +86,7 @@ export async function previewPosting(tx: Transaction, eventId: string) {
   // Every nonempty completed division must have exactly the available top places.
   for (const division of ["Master", "A", "B", "C"]) {
     const count = Math.min(
-      5,
+      podiumLimit(division),
       photos.filter((p) => p.division === division).length,
     );
     for (let place = 1; place <= count; place++)

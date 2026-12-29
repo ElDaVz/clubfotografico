@@ -14,7 +14,8 @@ export function activityCategory(value: unknown): ActivityCategory {
   );
 }
 export function activityKind(action: string): ActivityKind {
-  if (action === "results.published") return "publicaciones";
+  if (action === "results.published" || action === "annual.published")
+    return "publicaciones";
   if (action === "judging.round_decided") return "rondas";
   if (action.startsWith("member.") || action.startsWith("invitation."))
     return "cuentas";
@@ -26,6 +27,7 @@ export const activityLabels: Record<string, string> = {
   "invitation.recovery.issued": "Recuperación de cuenta solicitada",
   "invitation.recovery.redeemed": "Contraseña de cuenta restablecida",
   "results.published": "Resultados publicados",
+  "annual.published": "Resultados anuales publicados",
   "judge.created": "Juez invitado registrado",
   "judge.updated": "Datos de juez actualizados",
   "judge.archived": "Juez retirado del catálogo",

@@ -891,7 +891,7 @@ async function divisionWinners(official = true, count = 4) {
   await setupPanel();
   await database()
     .update(events)
-    .set({ official })
+    .set({ official, kind: official ? "league" : "independent" })
     .where(eq(events.id, eventId));
   const photos = [];
   for (const division of (["Master", "A", "B", "C"] as const).slice(0, count)) {

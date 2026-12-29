@@ -49,6 +49,11 @@ async function openOwner(
     .for("update");
   if (!event?.announcedAt)
     throw new AppError("Convocatoria no encontrada.", 404);
+  if (event.kind === "annual")
+    throw new AppError(
+      "En la jornada anual no se pueden subir ni modificar fotografías; participan automáticamente las ganadoras de la temporada.",
+      409,
+    );
   const clock = await tx.execute<{ now: Date }>(
     sql`SELECT clock_timestamp() AS now`,
   );

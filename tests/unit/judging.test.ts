@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decide,
   median,
+  podiumLimit,
   score,
   type Plan,
 } from "../../src/modules/judging/rules";
@@ -118,5 +119,57 @@ describe("JDG deterministic decisions", () => {
         { id: "0", total: 11 },
       ]),
     ).toThrow();
+  });
+  it("uses a top-three podium limit for Master and top-five for A–C", () => {
+    expect(podiumLimit("Master")).toBe(3);
+    for (const division of ["A", "B", "C"])
+      expect(podiumLimit(division)).toBe(5);
+    expect(() =>
+      decide(elimination(4), totals([15, 12, 9, 6]), "median", 3),
+    ).toThrow(/tres/);
+    const tie = decide(
+      elimination(4),
+      totals([15, 14, 10, 10]),
+      "top-three",
+      3,
+    );
+    expect(tie.next?.kind).toBe("tie");
+    expect(tie.next?.entries).toEqual(["2", "3"]);
+    const resolved = decide(tie.next!, [
+      { id: "2", total: 12 },
+      { id: "3", total: 9 },
+    ]);
+    expect(resolved.placed).toEqual([{ id: "2", place: 3 }]);
+    expect(resolved.next?.entries).toEqual(["0", "1"]);
+    const final = decide(resolved.next!, [
+      { id: "0", total: 15 },
+      { id: "1", total: 13 },
+    ]);
+    expect(final.placed).toEqual([
+      { id: "1", place: 2 },
+      { id: "0", place: 1 },
+    ]);
+    expect(final.next).toBeNull();
+  });
+  it("uses winner-only selection with tie rounds for annual competitions", () => {
+    for (const competition of ["master_shot", "annual_color", "annual_bw"])
+      expect(podiumLimit(competition)).toBe(1);
+    expect(() =>
+      decide(elimination(3), totals([15, 10, 8]), "median", 1),
+    ).not.toThrow();
+    const survivor = decide(elimination(2), totals([15, 10]), "median", 1);
+    expect(survivor).toEqual({ next: null, placed: [{ id: "0", place: 1 }] });
+    const tie = decide(elimination(3), totals([14, 14, 9]), "top-one", 1);
+    expect(tie.next?.kind).toBe("tie");
+    expect(tie.next?.entries).toEqual(["0", "1"]);
+    const resolved = decide(tie.next!, [
+      { id: "0", total: 13 },
+      { id: "1", total: 15 },
+    ]);
+    expect(resolved.placed).toEqual([{ id: "1", place: 1 }]);
+    expect(resolved.next).toBeNull();
+    const direct = decide(elimination(3), totals([12, 15, 10]), "top-one", 1);
+    expect(direct.placed).toEqual([{ id: "1", place: 1 }]);
+    expect(direct.next).toBeNull();
   });
 });

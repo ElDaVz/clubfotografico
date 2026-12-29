@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { AnnualGallery } from "./annual-gallery";
 import {
   annualCategories,
-  annualGallery,
   type AnnualCategory,
 } from "../../../shared/annual-gallery";
+import { publishedAnnualGallery } from "../../../modules/publishing/annual";
 
 export const metadata: Metadata = { title: "Fotos del año" };
 export const dynamic = "force-dynamic";
@@ -19,5 +19,10 @@ export default async function AnnualPage({
   )
     ? (query.categoria as AnnualCategory)
     : "color";
-  return <AnnualGallery category={category} collections={annualGallery()} />;
+  return (
+    <AnnualGallery
+      category={category}
+      collections={await publishedAnnualGallery()}
+    />
+  );
 }

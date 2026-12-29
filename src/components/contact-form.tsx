@@ -17,6 +17,7 @@ export function ContactForm({ enabled }: { enabled: boolean }) {
 
   return (
     <form
+      method="post"
       className={styles.form}
       aria-labelledby="contact-title"
       onChange={() => setStatus("")}

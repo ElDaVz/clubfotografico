@@ -61,6 +61,8 @@
   background: #161616;
 }
 .frame > button {
+  /* Very wide photographs are shorter than the shared 44px button minimum. */
+  min-height: 0;
   overflow: hidden;
 }
 .image {

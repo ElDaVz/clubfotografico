@@ -20,6 +20,10 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
       NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? ".next-verification",
       NEXT_TELEMETRY_DISABLED: "1",
+      // Enables the contact form; tests intercept every submission.
+      RESEND_API_KEY: "synthetic-preview-key",
+      CONTACT_INBOX_EMAIL: "inbox@example.test",
+      CONTACT_FROM_EMAIL: "club@example.test",
     },
   },
 });

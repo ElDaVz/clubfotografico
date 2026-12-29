@@ -88,12 +88,7 @@ export function MemberEventList({
                 </Link>
                 <div className={styles.content}>
                   <div className={styles.eventMeta}>
-                    <p className="eyebrow">
-                      {eventLabel(event)}
-                      {event.official && event.seasonYear
-                        ? ` · Liga ${event.seasonYear}`
-                        : " · Encuentro independiente"}
-                    </p>
+                    <p className="eyebrow">{eventLabel(event)}</p>
                     <span className={styles.badge} data-status={event.status}>
                       {statusLabels[event.status]}
                     </span>
@@ -123,54 +118,62 @@ export function MemberEventList({
                       </span>
                     </p>
                   )}
-                  {memberId && (
-                    <div
-                      className={styles.slots}
-                      role="group"
-                      aria-label={`${submitted} de 4 fotografías inscritas${processing ? `, ${processing} en validación` : ""}`}
-                    >
-                      <div className={styles.slotGrid}>
-                        {[1, 2, 3, 4].map((slot) => {
-                          const entry = slots.get(slot);
-                          return (
-                            <div
-                              className={styles.slot}
-                              data-filled={Boolean(entry?.mediaId)}
-                              data-processing={Boolean(entry?.pendingId)}
-                              data-error={entry?.status === "error"}
-                              key={slot}
-                              aria-label={`Fotografía ${slot}: ${entry?.status ?? "vacío"}`}
-                            >
-                              {entry?.mediaId ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={`/api/submissions/${entry.mediaId}/file`}
-                                  alt=""
-                                  loading="lazy"
-                                />
-                              ) : (
-                                <span aria-hidden="true">{slot}</span>
-                              )}
-                              {entry?.pendingId && (
-                                <span className={styles.processing}>
-                                  Validando
-                                </span>
-                              )}
-                              {entry?.status === "error" && (
-                                <span className={styles.error}>Revisar</span>
-                              )}
-                            </div>
-                          );
-                        })}
+                  {event.kind === "annual" ? (
+                    <p className="muted">
+                      Las fotografías clasificadas provienen de los resultados
+                      finalizados de la temporada. No se admiten cargas
+                      manuales.
+                    </p>
+                  ) : (
+                    memberId && (
+                      <div
+                        className={styles.slots}
+                        role="group"
+                        aria-label={`${submitted} de 4 fotografías inscritas${processing ? `, ${processing} en validación` : ""}`}
+                      >
+                        <div className={styles.slotGrid}>
+                          {[1, 2, 3, 4].map((slot) => {
+                            const entry = slots.get(slot);
+                            return (
+                              <div
+                                className={styles.slot}
+                                data-filled={Boolean(entry?.mediaId)}
+                                data-processing={Boolean(entry?.pendingId)}
+                                data-error={entry?.status === "error"}
+                                key={slot}
+                                aria-label={`Fotografía ${slot}: ${entry?.status ?? "vacío"}`}
+                              >
+                                {entry?.mediaId ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={`/api/submissions/${entry.mediaId}/file`}
+                                    alt=""
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  <span aria-hidden="true">{slot}</span>
+                                )}
+                                {entry?.pendingId && (
+                                  <span className={styles.processing}>
+                                    Validando
+                                  </span>
+                                )}
+                                {entry?.status === "error" && (
+                                  <span className={styles.error}>Revisar</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <span className={styles.slotCount}>
+                          {submitted}/4 fotografías
+                          {processing > 0 && ` · ${processing} en validación`}
+                        </span>
                       </div>
-                      <span className={styles.slotCount}>
-                        {submitted}/4 fotografías
-                        {processing > 0 && ` · ${processing} en validación`}
-                      </span>
-                    </div>
+                    )
                   )}
                   <div className={styles.actions}>
-                    {memberId && (
+                    {memberId && event.kind !== "annual" && (
                       // Native fragment anchor: Next's router writes hash URLs
                       // without emitting the hashchange the photo dialog listens for.
                       <a className={styles.action} href={photoHref}>

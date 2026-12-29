@@ -259,7 +259,7 @@ export function AnnualGallery({
                       className={styles.layer}
                       data-on={photo.seasonYear === activeYear}
                       data-backdrop-year={photo.seasonYear}
-                      style={{ backgroundImage: `url(${photo.src})` }}
+                      style={{ backgroundImage: `url("${photo.src}")` }}
                     />
                   ))}
                 </div>
@@ -300,6 +300,13 @@ export function AnnualGallery({
                     data-motion
                     data-year={photo.seasonYear}
                     data-current={photo.seasonYear === activeYear}
+                    data-orientation={
+                      photo.width > photo.height
+                        ? "landscape"
+                        : photo.width < photo.height
+                          ? "portrait"
+                          : "square"
+                    }
                     style={
                       { "--ratio": photo.width / photo.height } as CSSProperties
                     }
@@ -311,7 +318,7 @@ export function AnnualGallery({
                         aria-hidden="true"
                         style={
                           {
-                            "--ambient-image": `url(${photo.src})`,
+                            "--ambient-image": `url("${photo.src}")`,
                           } as CSSProperties
                         }
                       />
@@ -356,6 +363,21 @@ export function AnnualGallery({
                       <p className="eyebrow">{annualLabels[category]}</p>
                       <h3>{photo.title}</h3>
                       <p>{photo.author}</p>
+                      {(photo.settings.aperture ||
+                        photo.settings.shutter ||
+                        photo.settings.iso > 0) && (
+                        <p className={styles.specs}>
+                          {[
+                            photo.settings.aperture,
+                            photo.settings.shutter,
+                            photo.settings.iso > 0
+                              ? `ISO ${photo.settings.iso}`
+                              : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
                       {category === "master-shot" && (
                         <span className={styles.tag}>
                           {photo.category === "color"

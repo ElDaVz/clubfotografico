@@ -35,6 +35,11 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
   const [memberId, setMemberId] = useState("");
   const [opener, setOpener] = useState<HTMLButtonElement | null>(null);
   const largestTotal = Math.max(1, ...view.rankings.map((row) => row.total));
+  const hasLowerPlaces = view.rankings.some(
+    (row) => row.places[3] > 0 || row.places[4] > 0,
+  );
+  const placeColumns =
+    view.filters.division === "Master" && !hasLowerPlaces ? 3 : 5;
   const pageCount = Math.max(1, Math.ceil(view.rankings.length / 25));
   const currentPage = Math.min(page, pageCount - 1);
   return (
@@ -99,12 +104,14 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
           triggerIcon={<ActionIcon name="info" />}
         >
           <p>
-            Participación: 1 punto por foto. Puestos del primero al quinto: 20,
-            15, 10, 5 y 3 puntos. Foto del mes: 5 puntos adicionales.
+            Participación: 1 punto por foto. Puestos en Master del primero al
+            tercero: 20, 15 y 10 puntos. En divisiones A a C del primero al
+            quinto: 20, 15, 10, 5 y 3 puntos. Foto del mes: 5 puntos
+            adicionales.
           </p>
           <p>
-            Desempate: victorias de Foto del mes, luego primeros a quintos
-            lugares. Si persiste la igualdad, comparten puesto.
+            Desempate: victorias de Foto del mes, luego primeros a últimos
+            puestos premiados. Si persiste la igualdad, comparten puesto.
           </p>
         </EventDialog>
       </div>
@@ -150,11 +157,13 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
                   <th scope="col" className={styles.tiebreak}>
                     Victorias del mes
                   </th>
-                  {[1, 2, 3, 4, 5].map((place) => (
-                    <th scope="col" key={place} className={styles.place}>
-                      {place}.º
-                    </th>
-                  ))}
+                  {Array.from({ length: placeColumns }, (_, i) => i + 1).map(
+                    (place) => (
+                      <th scope="col" key={place} className={styles.place}>
+                        {place}.º
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -206,7 +215,7 @@ function StandingsResults({ view, query }: { view: Summary; query: string }) {
                         </span>
                       </td>
                       <td className={styles.tiebreak}>{row.monthlyWins}</td>
-                      {row.places.map((count, i) => (
+                      {row.places.slice(0, placeColumns).map((count, i) => (
                         <td key={i} className={styles.place}>
                           {count}
                         </td>

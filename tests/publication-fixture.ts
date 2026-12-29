@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { database } from "../src/shared/db";
 import {
@@ -106,7 +107,7 @@ export async function publicationEvent(
       .values({
         eventId: event.id,
         memberId: person.id,
-        division: "Master",
+        division: "A", // Awards five places; Master awards three.
         slot: 1,
         mediaId,
         title: `Obra ${jornada}-${index}`,
@@ -149,4 +150,57 @@ export async function publicationEvent(
       selectedAt: new Date(),
     });
   return { event, photos };
+}
+
+/** Eleven finalized jornadas; jornada 2 is the only black-and-white one. */
+export async function annualSeason(admin: Claims) {
+  const jornadas = [];
+  for (let jornada = 1; jornada <= 11; jornada++)
+    jornadas.push(await publicationEvent(admin, jornada));
+  await database()
+    .update(eventDivisions)
+    .set({ category: "bw" })
+    .where(eq(eventDivisions.eventId, jornadas[1].event.id));
+  return jornadas;
+}
+
+/** A judged annual jornada whose winners come from jornadas 1 to 3. */
+export async function finishedAnnualEvent(admin: Claims) {
+  const jornadas = await annualSeason(admin);
+  const [event] = await database()
+    .insert(events)
+    .values({
+      year: 2026,
+      month: 12,
+      kind: "annual",
+      official: false,
+      title: "Gala anual 2026",
+      startsAt: new Date("2026-12-15T18:00:00Z"),
+      announcedAt: new Date("2026-12-01"),
+      createdBy: admin.id,
+    })
+    .returning();
+  await database()
+    .insert(eventDivisions)
+    .values(
+      (["Master", "A", "B", "C"] as const).map((division) => ({
+        eventId: event.id,
+        division,
+        theme: "",
+      })),
+    );
+  const winners = [
+    { id: jornadas[0].photos[0].id, division: "master_shot", place: 1 },
+    { id: jornadas[2].photos[1].id, division: "annual_color", place: 1 },
+    { id: jornadas[1].photos[1].id, division: "annual_bw", place: 1 },
+  ];
+  await database()
+    .insert(judgingEvents)
+    .values({
+      eventId: event.id,
+      state: "finished",
+      completed: ["master_shot", "annual_color", "annual_bw"],
+      placements: winners,
+    });
+  return { event, winners };
 }

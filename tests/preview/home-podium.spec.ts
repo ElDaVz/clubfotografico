@@ -29,7 +29,7 @@ for (const width of [375, 834, 1280]) {
         });
         const expected = photos
           .filter((photo) => photo.division === division)
-          .slice(0, 5);
+          .slice(0, division === "Master" ? 3 : 5);
         const button = article.getByRole("button", {
           name: `Ver podio de División ${division}`,
           exact: true,

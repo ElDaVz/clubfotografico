@@ -5,7 +5,7 @@ Status: administrative and active-member private standings and Foto del mes bonu
 ## Confirmed requirements
 
 - **PTS-01:** Each participating photo earns its photographer one participation point, up to four per league jornada. Participation is determined by the accepted photo snapshot at judging start, including automatic single-photo winners; failed, rejected and previously withdrawn uploads do not qualify.
-- **PTS-02:** Award league points per photo, not per member: first 20, second 15, third 10, fourth 5, fifth 3.
+- **PTS-02:** Award league points per photo, not per member: first 20, second 15, third 10, fourth 5, fifth 3. Master awards only first through third (20, 15, 10); divisions A through C award first through fifth. Historical postings and archives retain prior recorded places.
 - **PTS-03:** A member may occupy several awarded places. Four participating photos placing first through fourth earn `4 + 20 + 15 + 10 + 5 = 54` points.
 - **PTS-04:** Winning foto del mes adds five points to the photographer's season league total in their division, in addition to participation and placement points. The preceding example becomes 59 if its first-place photo also wins foto del mes.
 - **PTS-05:** Provide `/tablas` with general standings and filters for division, photographic category, jornada, and season. Keep color/B&W categories distinct from league divisions in data and labels.

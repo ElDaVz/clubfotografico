@@ -19,6 +19,8 @@ export function EncounterDetail({
   event: Omit<Encounter, "title" | "status"> & {
     title: string | null;
     status: "draft" | "announced" | "closed";
+    /** Supplied only to authenticated members. */
+    scheduleChanged?: boolean;
   };
   backHref: string;
   backLabel: string;
@@ -61,28 +63,34 @@ export function EncounterDetail({
               )}
             </div>
 
-            <section
-              className={styles.themeSection}
-              aria-labelledby="division-themes"
-            >
-              <p className="eyebrow">Convocatoria</p>
-              <h2 id="division-themes">Temas por división</h2>
-              <div className={styles.themeGrid}>
-                {event.divisions.map((division) => (
-                  <article className={styles.themeCard} key={division.division}>
-                    <span className={styles.divisionName}>
-                      División {division.division}
-                    </span>
-                    <h3>{division.theme || "Tema por anunciar"}</h3>
-                    {division.category && (
-                      <span className={styles.categoryChip}>
-                        {categoryLabels[division.category]}
+            {event.kind !== "annual" && (
+              <section
+                className={styles.themeSection}
+                aria-labelledby="division-themes"
+              >
+                <p className="eyebrow">Convocatoria</p>
+                <h2 id="division-themes">Temas por división</h2>
+                <div className={styles.themeGrid}>
+                  {event.divisions.map((division) => (
+                    <article
+                      className={styles.themeCard}
+                      key={division.division}
+                      aria-label={`División ${division.division}`}
+                    >
+                      <span className={styles.divisionName}>
+                        División {division.division}
                       </span>
-                    )}
-                  </article>
-                ))}
-              </div>
-            </section>
+                      <h3>{division.theme || "Tema por anunciar"}</h3>
+                      {division.category && (
+                        <span className={styles.categoryChip}>
+                          {categoryLabels[division.category]}
+                        </span>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
           </section>
 
           <aside
@@ -98,6 +106,12 @@ export function EncounterDetail({
                   <time dateTime={event.startsAt}>
                     {formatStart(event.startsAt)}
                   </time>
+                  {event.scheduleChanged && (
+                    <p>
+                      Fecha u hora actualizada. Consulta el horario vigente
+                      antes del encuentro.
+                    </p>
+                  )}
                 </dd>
               </div>
               {event.location && (

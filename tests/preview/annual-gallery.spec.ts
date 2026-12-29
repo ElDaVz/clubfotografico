@@ -96,7 +96,8 @@ for (const width of [375, 834, 1280]) {
       .first()
       .click();
     await expect(dialog).toContainText("Master Shot · 2026");
-    await expect(dialog.getByRole("button", { name: /^Ver / })).toHaveCount(1);
+    // A single photograph needs no filmstrip.
+    await expect(dialog.getByRole("button", { name: /^Ver / })).toHaveCount(0);
     const image = dialog
       .getByRole("group", { name: "Fotografía ampliada", exact: true })
       .getByRole("img");
@@ -242,6 +243,7 @@ test("monochrome years stay legible and Master Shot cover shines", async ({
 test("annual archive images can fail while their title and season remain", async ({
   page,
 }) => {
+  await page.route("**/photographs/annual/**", (route) => route.abort());
   await page.goto("/fotos-del-ano?categoria=blanco-y-negro");
   const archive = page.getByRole("region", {
     name: "Archivo · Blanco y negro",
@@ -307,7 +309,8 @@ test("annual category links and photographs remain available without JavaScript"
     });
     await expect(archive.getByRole("article")).toHaveCount(9);
     const image = archive.getByRole("img").first();
-    await image.scrollIntoViewIfNeeded();
+    // Playwright's stability check needs page scripts, which are disabled here.
+    await image.evaluate((node) => node.scrollIntoView());
     await expect(image).toHaveCSS("opacity", "1");
     await page
       .getByRole("navigation", { name: "Categorías de Fotos del año" })

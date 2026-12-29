@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { JudgingView } from "../modules/judging/service";
 import { EventDialog } from "./event-dialog";
+import { competitionLabel } from "../modules/awards/annual";
 import { JudgingIcon, useJudging, useJudgingWrite } from "./judging-shared";
 import styles from "./judging.module.css";
 import preparationStyles from "./judging-preparation.module.css";
@@ -343,13 +344,25 @@ export function JudgingAdmin({
             className={styles.shell}
           >
             {tab === "places" && (
-              <JudgingPlaces eventId={eventId} admin={admin} />
+              <JudgingPlaces
+                eventId={eventId}
+                admin={admin}
+                competitions={view.competitions}
+              />
             )}
             {tab === "rounds" && (
-              <JudgingHistory admin={admin} activeRoundId={view.round?.id} />
+              <JudgingHistory
+                admin={admin}
+                activeRoundId={view.round?.id}
+                competitions={view.competitions}
+              />
             )}
             {tab === "comments" && (
-              <JudgingComments eventId={eventId} admin={admin} />
+              <JudgingComments
+                eventId={eventId}
+                admin={admin}
+                competitions={view.competitions}
+              />
             )}
             {tab === "live" && (
               <>
@@ -376,21 +389,28 @@ export function JudgingAdmin({
                         (!view.division ||
                           admin.completed.includes(view.division)) && (
                           <section className={styles.card}>
-                            <h2>Selecciona la división</h2>
+                            <h2>
+                              {view.isAnnual
+                                ? "Selecciona la competencia anual"
+                                : "Selecciona la división"}
+                            </h2>
                             <div className={preparationStyles.divisionGrid}>
-                              {["Master", "A", "B", "C"].map((d) => {
+                              {view.competitions.map((d) => {
                                 const count = admin.snapshot.filter(
                                   (p) => p.division === d,
                                 ).length;
+                                const label = view.isAnnual
+                                  ? competitionLabel(d)
+                                  : d;
                                 return (
                                   <EventDialog
                                     key={d}
                                     id={`division-${d}`}
-                                    title={`Iniciar división ${d}`}
+                                    title={`Iniciar ${view.isAnnual ? "" : "división "}${label}`}
                                     triggerLabel={
                                       admin.completed.includes(d)
-                                        ? `${d} · Finalizada`
-                                        : `${d} · ${count} fotos`
+                                        ? `${label} · Finalizada`
+                                        : `${label} · ${count} fotos`
                                     }
                                     busy={busy || admin.completed.includes(d)}
                                   >
@@ -398,7 +418,7 @@ export function JudgingAdmin({
                                       {count === 1
                                         ? "Esta única fotografía obtendrá el primer puesto automáticamente."
                                         : count === 0
-                                          ? "No hay fotos elegibles. La división finalizará sin ganador."
+                                          ? `No hay fotos elegibles. La ${view.isAnnual ? "competencia" : "división"} finalizará sin ganador.`
                                           : `Comenzará una ronda con ${count} fotografías.`}
                                     </p>
                                     <button
@@ -430,7 +450,8 @@ export function JudgingAdmin({
                             </div>
                             {official && !admin.monthlyEligible && (
                               <p className={styles.compact}>
-                                {admin.completed.length < 4
+                                {admin.completed.length <
+                                view.competitions.length
                                   ? "Finaliza todas las divisiones para abrir Foto del mes."
                                   : admin.snapshot.length === 0
                                     ? "No hay fotografías participantes. El evento finalizará sin Foto del mes."
@@ -552,10 +573,20 @@ export function JudgingAdmin({
                                 <button
                                   disabled={busy}
                                   onClick={() =>
-                                    void act("next-round", { mode: "top-five" })
+                                    void act("next-round", {
+                                      mode: view.isAnnual
+                                        ? "top-one"
+                                        : view.division === "Master"
+                                          ? "top-three"
+                                          : "top-five",
+                                    })
                                   }
                                 >
-                                  Seleccionar cinco finalistas
+                                  {view.isAnnual
+                                    ? "Seleccionar ganadora"
+                                    : view.division === "Master"
+                                      ? "Seleccionar tres finalistas"
+                                      : "Seleccionar cinco finalistas"}
                                 </button>
                               </>
                             ) : (
@@ -572,7 +603,7 @@ export function JudgingAdmin({
                         </section>
                       )}
                       {view.state === "active" &&
-                        admin.completed.length === 4 &&
+                        admin.completed.length === view.competitions.length &&
                         (!official ||
                           admin.snapshot.length === 0 ||
                           view.monthly?.winnerId) && (

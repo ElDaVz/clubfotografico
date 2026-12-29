@@ -66,7 +66,7 @@ export function AdminEventCollection({
         ))}
       </section>
       {children}
-      {event.announcedAt && (
+      {event.announcedAt && event.kind !== "annual" && (
         <PhotoSubmissions
           event={event}
           initial={initial}

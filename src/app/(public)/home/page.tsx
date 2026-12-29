@@ -128,9 +128,8 @@ export default async function HomePage() {
               </h3>
             </div>
             <p>
-              Los cinco primeros lugares
-              <br />
-              de cada división.
+              Los tres primeros lugares en Master
+              <br />y los cinco en las divisiones A a C.
             </p>
           </div>
           <DivisionCards photos={collection} />

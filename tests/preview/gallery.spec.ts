@@ -203,33 +203,28 @@ for (const width of [375, 834, 1280, 1440]) {
     await expect(form).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(form.getByRole("textbox")).toHaveCount(2);
     await expect(form.locator("textarea")).toHaveCount(0);
-    const submissions: string[] = [];
-    page.on("request", (request) => {
-      if (request.method() !== "GET") submissions.push(request.url());
+    const submissions: unknown[] = [];
+    await page.route("**/api/contact", async (route) => {
+      submissions.push(route.request().postDataJSON());
+      await route.fulfill({ json: { ok: true } });
     });
-    await form.getByRole("button", { name: "Probar formulario" }).click();
-    await expect(form.locator('[role="status"]')).toBeEmpty();
+    const send = form.getByRole("button", { name: "Enviar mensaje" });
+    await send.click();
     await form.getByLabel("Correo electrónico").fill("not-an-email");
-    await form.getByRole("button", { name: "Probar formulario" }).click();
-    await expect(form.locator('[role="status"]')).toBeEmpty();
+    await send.click();
+    expect(submissions).toEqual([]);
     await form.getByLabel("Correo electrónico").fill("persona@example.com");
     await form
       .getByLabel("Número de teléfono (opcional)")
       .fill("+502 5555 5555");
-    await form.getByRole("button", { name: "Probar formulario" }).click();
+    await send.click();
     await expect(form.locator('[role="status"]')).toHaveText(
-      "Formulario válido. Esta demostración no envía datos.",
+      "Gracias. Recibimos tu mensaje y nos pondremos en contacto.",
     );
-    await expect(form.getByLabel("Correo electrónico")).toHaveValue(
-      "persona@example.com",
-    );
-    expect(submissions).toEqual([]);
-    await form.getByLabel("Número de teléfono (opcional)").fill("");
-    await expect(form.locator('[role="status"]')).toBeEmpty();
-    await form.getByRole("button", { name: "Probar formulario" }).click();
-    await expect(form.locator('[role="status"]')).toContainText(
-      "Formulario válido",
-    );
+    expect(submissions).toEqual([
+      { email: "persona@example.com", phone: "+502 5555 5555", website: "" },
+    ]);
+    await expect(form.getByLabel("Correo electrónico")).toHaveValue("");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -275,26 +270,16 @@ test("the same gentle image enlargement works in both galleries and respects red
 
 test.describe("contact before hydration", () => {
   test.use({ javaScriptEnabled: false });
-  test("the demo cannot navigate or send contact details without JavaScript", async ({
+  test("contact details never reach the URL without JavaScript", async ({
     page,
   }) => {
     await page.goto("/home#contacto");
     const form = page.getByRole("form", { name: "Sigamos en contacto." });
+    await expect(form).toHaveAttribute("method", "post");
     await form.getByLabel("Correo electrónico").fill("persona@example.com");
-    await form
-      .getByLabel("Número de teléfono (opcional)")
-      .fill("+502 5555 5555");
-    const navigations: string[] = [];
-    page.on("request", (request) => {
-      if (request.isNavigationRequest()) navigations.push(request.url());
-    });
-    await form.getByRole("button", { name: "Probar formulario" }).click();
     await form.getByLabel("Correo electrónico").press("Enter");
-    await expect(page).toHaveURL(/\/home#contacto$/);
-    await expect(form.getByLabel("Correo electrónico")).toHaveValue(
-      "persona@example.com",
-    );
-    expect(navigations).toEqual([]);
+    await page.waitForLoadState();
+    expect(page.url()).not.toContain("persona");
   });
 });
 

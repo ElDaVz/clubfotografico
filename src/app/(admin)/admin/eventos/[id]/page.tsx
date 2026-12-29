@@ -13,6 +13,9 @@ import { DeleteEventDialog } from "../../../../../components/delete-event-dialog
 import { ActionIcon } from "../../../../../components/action-icon";
 import { AppError } from "../../../../../shared/errors";
 import { AdminEventCollection } from "../../../../../components/admin-event-collection";
+import { AnnualCandidates } from "../../../../../components/annual-candidates";
+import { annualReadiness } from "../../../../../modules/awards/annual";
+import { database } from "../../../../../shared/db";
 import { listSubmissions } from "../../../../../modules/competitions/submissions";
 import { listMembers } from "../../../../../modules/membership/service";
 import { storageConfigured } from "../../../../../modules/media/storage";
@@ -42,11 +45,24 @@ export default async function AdminEvent({
     throw error;
   });
   const { carga } = await searchParams;
-  const [photos, owners, publication] = await Promise.all([
-    event.announcedAt ? listSubmissions(actor, id) : Promise.resolve([]),
-    event.announcedAt ? listMembers(actor) : Promise.resolve([]),
+  const isAnnual = event.kind === "annual";
+  const [photos, owners, publication, annualInfo] = await Promise.all([
+    !isAnnual && event.announcedAt
+      ? listSubmissions(actor, id)
+      : Promise.resolve([]),
+    !isAnnual && event.announcedAt ? listMembers(actor) : Promise.resolve([]),
     eventPublicationStatus(actor, id),
+    isAnnual
+      ? annualReadiness(database(), event.seasonYear ?? event.year)
+      : Promise.resolve(null),
   ]);
+  const annualCandidates = annualInfo
+    ? [
+        ...annualInfo.masterShot,
+        ...annualInfo.annualColor,
+        ...annualInfo.annualBw,
+      ]
+    : [];
   const stage = dashboardStage(event, publication.published);
   const status = publication.published
     ? publication.current
@@ -161,13 +177,16 @@ export default async function AdminEvent({
             </p>
           )}
           <div className={styles.actions}>
-            {event.status === "closed" && (
+            {((!isAnnual && event.status === "closed") ||
+              (isAnnual && event.judgingState === "finished")) && (
               <Link
                 className={styles.secondary}
                 href={`/admin/eventos/${id}/publicacion`}
               >
                 <ActionIcon name="globe" />
-                Revisar publicación de resultados
+                {isAnnual
+                  ? "Publicar resultados anuales"
+                  : "Revisar publicación de resultados"}
               </Link>
             )}
             {event.announcedAt && (
@@ -188,31 +207,40 @@ export default async function AdminEvent({
             )}
           </div>
         </section>
-        <section aria-labelledby="division-themes-title">
-          <h2 id="division-themes-title">Temáticas por división</h2>
-          <div className={styles.themes}>
-            {event.divisions.map((config) => (
-              <article
-                key={config.division}
-                className={styles.card}
-                aria-label={`División ${config.division}`}
-              >
-                <span className={styles.badge}>
-                  <ActionIcon
-                    name={event.status === "draft" ? "edit" : "lock"}
-                  />
-                  División {config.division}
-                </span>
-                <h3>{config.theme || "Temática pendiente"}</h3>
-                <p>
-                  {config.category
-                    ? categoryLabels[config.category]
-                    : "Categoría pendiente"}
-                </p>
-              </article>
-            ))}
-          </div>
-        </section>
+        {isAnnual ? (
+          <AnnualCandidates
+            candidates={annualCandidates}
+            title="Fotografías clasificadas"
+            emptyMessage="No hay fotografías clasificadas para esta temporada."
+            showMember
+          />
+        ) : (
+          <section aria-labelledby="division-themes-title">
+            <h2 id="division-themes-title">Temáticas por división</h2>
+            <div className={styles.themes}>
+              {event.divisions.map((config) => (
+                <article
+                  key={config.division}
+                  className={styles.card}
+                  aria-label={`División ${config.division}`}
+                >
+                  <span className={styles.badge}>
+                    <ActionIcon
+                      name={event.status === "draft" ? "edit" : "lock"}
+                    />
+                    División {config.division}
+                  </span>
+                  <h3>{config.theme || "Temática pendiente"}</h3>
+                  <p>
+                    {config.category
+                      ? categoryLabels[config.category]
+                      : "Categoría pendiente"}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </AdminEventCollection>
       {event.status === "draft" && (
         <DeleteEventDialog key={`delete-${event.revision}`} event={event} />
