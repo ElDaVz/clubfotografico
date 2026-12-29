@@ -209,6 +209,8 @@ En `npm run dev` y `npm run demo`, la colección está identificada como demostr
 
 Para publicar una temporada, aplica `npm run db:migrate` (migraciones `0013` y `0014`). Con las once jornadas finalizadas, prepara la **Jornada anual** en `/admin/eventos`, anúnciala y juzga Master Shot, Color y Blanco y negro. Al finalizar, abre **Publicar resultados anuales** en el detalle, revisa las ganadoras y confirma. Se agregan a `/fotos-del-ano` y solo sustituyen la misma temporada y categoría del archivo. La publicación es definitiva en esta versión: no hay despublicación ni corrección desde la interfaz.
 
+Para cerrar la temporada, aplica la migración `0015` con `npm run db:migrate` y abre **Cierre de temporada** en `/admin/eventos` cuando la jornada anual esté finalizada. Resuelve los empates, ajusta las divisiones si hace falta y confirma los ascensos y descensos. El cierre es definitivo; consulta las [reglas](specs/membership.md).
+
 Pruebas focalizadas, para ejecutar con la configuración aislada descrita en [verificación](#isolated-verification): `npm run test:e2e -- tests/e2e/annual-gallery.spec.ts` comprueba los estados de producción y `npm run test:preview -- tests/preview/annual-gallery.spec.ts` comprueba los ejemplos y la exhibición. `tests/integration/annual.test.ts` y `tests/e2e/annual-publishing.spec.ts` cubren el juzgamiento anual y su publicación. El build de producción debe estar actualizado; las pruebas de preview requieren una base `_test` explícita. La validación visual y automatizada de esta entrega queda a cargo del usuario, según lo acordado.
 
 ## Visor de fotografías

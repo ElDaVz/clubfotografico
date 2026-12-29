@@ -3,6 +3,7 @@ import {
   database,
   identityTransaction,
   type Connection,
+  type Transaction,
 } from "../../shared/db";
 import { recordAudit } from "../../shared/audit";
 import { AppError, text, uuid } from "../../shared/errors";
@@ -65,9 +66,7 @@ export async function updateMember(
     if (!member) throw new AppError("Socio no encontrado.", 404);
     if (active && !member.active) {
       const existing = await tx.select().from(members);
-      checkCapacity(existing, [
-        { name, nameKey: nameKey(name), division: member.division },
-      ]);
+      checkCapacity(existing, [{ division: member.division }]);
     }
     await tx
       .update(members)
@@ -118,7 +117,7 @@ export async function changeMemberDivision(
       const existing = await tx.select().from(members);
       checkCapacity(
         existing.filter((row) => row.id !== id),
-        [{ name: member.name, nameKey: member.nameKey, division }],
+        [{ division }],
       );
     }
     await tx.update(members).set({ division }).where(eq(members.id, id));
@@ -129,6 +128,26 @@ export async function changeMemberDivision(
     });
     return { division };
   });
+}
+
+/** Applies reviewed season movement; capacity is validated by the caller's plan. */
+export async function applySeasonDivisions(
+  tx: Transaction,
+  actorId: string,
+  changes: { id: string; previousDivision: Division; division: Division }[],
+  reason: string,
+) {
+  for (const change of changes) {
+    await tx
+      .update(members)
+      .set({ division: change.division })
+      .where(eq(members.id, change.id));
+    await recordAudit(tx, actorId, "member.division_changed", change.id, {
+      previousDivision: change.previousDivision,
+      division: change.division,
+      reason,
+    });
+  }
 }
 
 async function validateImport(connection: Connection, rows: ImportRow[]) {

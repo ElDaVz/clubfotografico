@@ -34,7 +34,7 @@ Status: administrative and active-member private standings and Foto del mes bonu
 ## Open decisions
 
 - Disqualification/reopening/result correction and republication policy beyond point-only audited adjustments.
-- Annual award points and seasonal movement tiebreaks beyond the approved table ranking.
+- Annual award points. Ties at season movement cutoffs are resolved by an administrator under [MEM-09](membership.md).
 - Public release remains a future [publication milestone](publishing.md); private active-member access is defined below.
 
 ## Season compatibility

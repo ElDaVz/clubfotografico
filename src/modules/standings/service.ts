@@ -308,6 +308,15 @@ async function tableData(connection: Connection, filters: Filters) {
     pendingMonthlyEvents,
   };
 }
+/** Final standings of one division, plus finished jornadas missing their points. */
+export async function seasonStandings(
+  connection: Connection,
+  year: number,
+  division: Division,
+) {
+  const { rankings, history } = await tableData(connection, { year, division });
+  return { rankings, unposted: history.length };
+}
 export type TableView = Awaited<ReturnType<typeof readTable>>;
 
 export async function reviewHistory(claims: Claims, id: unknown) {

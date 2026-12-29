@@ -256,6 +256,16 @@ export default async function AdminEvents({
             )}
           </article>
         </div>
+        {annualEvent?.judgingState === "finished" && (
+          <Link
+            className={styles.button}
+            style={{ justifySelf: "start" }}
+            href={`/admin/temporadas/${seasonYear}/cierre`}
+          >
+            <ActionIcon name="lock" />
+            Cierre de temporada
+          </Link>
+        )}
       </section>
       <section className="stack" aria-labelledby="independent-title">
         <div className={styles.toolbar}>

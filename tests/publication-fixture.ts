@@ -11,6 +11,9 @@ import {
   mediaFiles,
   judgingEvents,
   monthlyAwards,
+  leaguePhotos,
+  leaguePostings,
+  pointMovements,
 } from "../src/shared/db/schema";
 import { hashPassword } from "../src/modules/authentication/password";
 import { putFile } from "../src/modules/media/storage";
@@ -203,4 +206,89 @@ export async function finishedAnnualEvent(admin: Claims) {
       placements: winners,
     });
   return { event, winners };
+}
+
+/** A finalized season with posted points: A1 leads A, A2 trails, A3 is inactive. */
+export async function closableSeason(admin: Claims) {
+  const { event } = await finishedAnnualEvent(admin);
+  const [leader, trailer, inactive, newcomer] = await database()
+    .insert(members)
+    .values(
+      (
+        [
+          ["Ana Primera", "A", true],
+          ["Beto Segundo", "A", true],
+          ["Caro Inactiva", "A", false],
+          ["Dani Nuevo", "C", true],
+        ] as const
+      ).map(([name, division, active]) => ({
+        name,
+        nameKey: name.toLowerCase(),
+        division,
+        active,
+      })),
+    )
+    .returning();
+  const official = await database()
+    .select({ id: events.id, month: events.month })
+    .from(events)
+    .where(eq(events.official, true));
+  await database()
+    .insert(leaguePostings)
+    .values(
+      official.map(({ id }) => ({
+        eventId: id,
+        sourceRevision: 1,
+        ruleVersion: "league-1",
+        actorId: admin.id,
+      })),
+    );
+  const source = official.find((row) => row.month === 1)!;
+  for (const [slot, person, points] of [
+    [2, inactive, 50],
+    [3, leader, 20],
+    [4, trailer, 1],
+  ] as const) {
+    const [entry] = await database()
+      .insert(entries)
+      .values({
+        eventId: source.id,
+        memberId: person.id,
+        division: "A",
+        slot,
+        title: `Puntos de ${person.name}`,
+      })
+      .returning();
+    await database().insert(leaguePhotos).values({
+      id: entry.id,
+      eventId: source.id,
+      memberId: person.id,
+      division: "A",
+      year: 2026,
+      month: 1,
+      category: "color",
+      title: entry.title,
+    });
+    await database()
+      .insert(pointMovements)
+      .values([
+        {
+          photoId: entry.id,
+          operationId: randomUUID(),
+          kind: "participation",
+          delta: 1,
+          actorId: admin.id,
+        },
+        {
+          photoId: entry.id,
+          operationId: randomUUID(),
+          kind: "adjustment",
+          delta: points,
+          reason: "Puntos de prueba",
+          reviewedRevision: 1,
+          actorId: admin.id,
+        },
+      ]);
+  }
+  return { event, leader, trailer, inactive, newcomer };
 }

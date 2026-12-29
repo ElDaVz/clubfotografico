@@ -19,7 +19,7 @@ Confirmed requirements reflect the founder's decisions. Proposed technical defau
 | --- | --- | --- |
 | [Member onboarding milestone](onboarding.md) | ONB | First application slice, technical and operational defaults |
 | [Identity and account access](identity.md) | IDN | Private accounts, activation, recovery, access boundaries |
-| [Membership](membership.md) | MEM | Divisions, audited manual assignments and season movement |
+| [Membership](membership.md) | MEM | Divisions, audited manual assignments and season closing |
 | [Competitions](competitions.md) | EVT | Custom titles, photo carousel, creation modal, audited draft deletion, announcement, rescheduling, themes, private submissions |
 | [Judging](judging.md) | JDG | Invited judges, synchronized projection, definitive votes/comments, rounds, placements and ties |
 | [Standings](standings.md) | PTS | Participation, awards, totals, filters |

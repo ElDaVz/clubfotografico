@@ -17,7 +17,11 @@ export function activityKind(action: string): ActivityKind {
   if (action === "results.published" || action === "annual.published")
     return "publicaciones";
   if (action === "judging.round_decided") return "rondas";
-  if (action.startsWith("member.") || action.startsWith("invitation."))
+  if (
+    action === "season.closed" ||
+    action.startsWith("member.") ||
+    action.startsWith("invitation.")
+  )
     return "cuentas";
   return "eventos";
 }
@@ -36,6 +40,7 @@ export const activityLabels: Record<string, string> = {
   "judging.round_decided": "Resultado de ronda confirmado",
   "judging.finished": "Juzgamiento finalizado",
   "member.division_changed": "División de socio actualizada",
+  "season.closed": "Temporada cerrada",
   "member.created": "Socio registrado",
   "member.updated": "Datos de socio actualizados",
   "member.imported": "Socio importado al padrón",

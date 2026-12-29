@@ -26,3 +26,5 @@ export * from "../../modules/standings/schema";
 export * from "../../modules/awards/schema";
 
 export * from "../../modules/publishing/schema";
+
+export * from "../../modules/seasons/schema";

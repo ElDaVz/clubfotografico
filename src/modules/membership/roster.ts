@@ -1,9 +1,9 @@
 import { parse } from "csv-parse/sync";
 import { AppError, text } from "../../shared/errors";
+import type { Division, ImportRow } from "./capacity";
 
-export type Division = "Master" | "A" | "B" | "C";
-export type ImportRow = { name: string; nameKey: string; division: Division };
-export const capacities = { Master: 3, A: 8, B: 10 } as const;
+export { capacities, checkCapacity } from "./capacity";
+export type { Division, ImportRow } from "./capacity";
 
 export function memberName(value: unknown) {
   return text(value, "Nombre", 120).normalize("NFKC").replace(/\s+/g, " ");
@@ -51,19 +51,4 @@ export function parseRoster(csv: unknown): ImportRow[] {
       throw new AppError(`Fila ${index + 2}: división inválida.`);
     return { name, nameKey: key, division };
   });
-}
-
-export function checkCapacity(
-  existing: { division: Division; active: boolean }[],
-  incoming: ImportRow[],
-) {
-  for (const division of ["Master", "A", "B"] as const) {
-    const count =
-      existing.filter((row) => row.active && row.division === division).length +
-      incoming.filter((row) => row.division === division).length;
-    if (count > capacities[division])
-      throw new AppError(
-        `La división ${division} admite ${capacities[division]} socios activos.`,
-      );
-  }
 }
