@@ -133,6 +133,7 @@
   border: 1px solid var(--line);
   border-radius: 0.4rem;
   font-size: 0.6875rem;
+  color: var(--text);
   background: var(--bg);
 }
 .badge[data-state="Anunciada"] {

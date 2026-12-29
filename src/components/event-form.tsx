@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { EventView } from "../modules/competitions/service";
 import { divisions, localStart } from "../modules/competitions/rules";
 import { PhotoInspection } from "./photo-inspection";
+import { ActionIcon } from "./action-icon";
 import { post } from "./api";
 import styles from "./events.module.css";
 
@@ -360,29 +361,29 @@ export function EventForm({
               anunciar.
             </p>
           )}
-          <details key={event.revision}>
-            <summary>Revisar anuncio</summary>
-            <p>
-              {identity.kind === "league"
-                ? `Jornada ${identity.jornada} de la Liga ${identity.seasonYear}.`
-                : "Encuentro independiente, sin puntos ni clasificación anual."}{" "}
-              Recepción hasta {date} a las {time}, hora de Guatemala.
-            </p>
-            <p>
-              Se publicarán el título, descripción, lugar, fecha y banner en la
-              agenda pública y el calendario de socios. Las fotografías y
-              resultados siguen privados. La fecha de inicio debe estar en el
-              futuro.
-            </p>
-            <button
-              disabled={
-                busy || dirty || !complete || Boolean(event.pendingBannerId)
-              }
-              onClick={() => void announce()}
-            >
-              Anunciar competencia
-            </button>
-          </details>
+          <p>
+            {identity.kind === "league"
+              ? `Jornada ${identity.jornada} de la Liga ${identity.seasonYear}.`
+              : "Encuentro independiente, sin puntos ni clasificación anual."}{" "}
+            Recepción hasta {date} a las {time}, hora de Guatemala.
+          </p>
+          <p>
+            Se publicarán el título, descripción, lugar, fecha y banner en la
+            agenda pública y el calendario de socios. Las fotografías y
+            resultados siguen privados. La fecha de inicio debe estar en el
+            futuro.
+          </p>
+          <button
+            type="button"
+            className={styles.announce}
+            disabled={
+              busy || dirty || !complete || Boolean(event.pendingBannerId)
+            }
+            onClick={() => void announce()}
+          >
+            <ActionIcon name="globe" />
+            Anunciar competencia
+          </button>
         </section>
       )}
     </>

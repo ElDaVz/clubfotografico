@@ -205,3 +205,21 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+
+.announce {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+.announce:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--text);
+}

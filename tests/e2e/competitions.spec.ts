@@ -99,7 +99,6 @@ test("admin prepares and announces an event; members see themes and rescheduling
   await page
     .getByRole("button", { name: "Editar borrador", exact: true })
     .click();
-  await page.getByText("Revisar anuncio", { exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Anunciar competencia", exact: true }),
   ).toBeDisabled();
@@ -146,7 +145,6 @@ test("admin prepares and announces an event; members see themes and rescheduling
     await expect(
       page.getByRole("article", { name: "División Master", exact: true }),
     ).toContainText("Fotografía de Master");
-    await page.getByText("Revisar anuncio", { exact: true }).click();
     await page
       .getByRole("button", { name: "Anunciar competencia", exact: true })
       .click();
@@ -860,13 +858,24 @@ test("PUB-34 event banner and information become public on announcement without 
     await processMediaJob({ accept: acceptBanner, reject: rejectBanner });
     await page.reload();
     await expect(page.getByAltText("Banner de Miradas del club")).toBeVisible();
+    // The status chip keeps dark text over the banner's white heading color.
+    await expect(
+      page
+        .locator("header")
+        .filter({ has: page.getByAltText("Banner de Miradas del club") })
+        .locator("span")
+        .first(),
+    ).toHaveCSS("color", "rgb(41, 41, 41)");
     await page
       .getByRole("button", { name: "Editar borrador", exact: true })
       .click();
-    await page.getByText("Revisar anuncio", { exact: true }).click();
-    await page
-      .getByRole("button", { name: "Anunciar competencia", exact: true })
-      .click();
+    const announce = page.getByRole("button", {
+      name: "Anunciar competencia",
+      exact: true,
+    });
+    await announce.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath("announce.png") });
+    await announce.click();
     await expect(
       page
         .locator("main > div > header")
