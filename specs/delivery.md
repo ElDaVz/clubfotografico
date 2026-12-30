@@ -27,7 +27,7 @@ The everyday command is `npm run demo`: prepare isolated mock data, build the ap
 
 ## Production contract
 
-- **DEV-11:** Production runs on one InterServer VPS with photographs in Cloudflare R2, as described in the [server guide](../deploy/README.md). Before production, wire deployment to successful checks for the exact `main` commit, build once and promote that tested artifact, verify candidate health before traffic switches, check health afterward, and retain an application rollback path. Failed candidates leave the current release serving; post-switch failures trigger a tested rollback procedure.
+- **DEV-11:** Production runs on one RackNerd VPS (2 GB) with photographs in Cloudflare R2, as described in the [server guide](../deploy/README.md). Before production, wire deployment to successful checks for the exact `main` commit, build once and promote that tested artifact, verify candidate health before traffic switches, check health afterward, and retain an application rollback path. Failed candidates leave the current release serving; post-switch failures trigger a tested rollback procedure.
 - **DEV-12:** Use backward-compatible database migrations so the preceding application can still run. Destructive changes require a separate migration/recovery plan. Application rollback does not imply automatic database rollback. Define and test database/media backups and restoration before launch.
 - **DEV-13:** Store deployment secrets in the chosen environment, restrict production to `main`, monitor availability, and document recovery commands once hosting is chosen. CI/CD reduces change risk; it does not guarantee uninterrupted uptime.
 
