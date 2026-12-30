@@ -36,6 +36,7 @@ export function JudgingLivePhoto({
           key={`${view.round?.id}-${view.photo?.id}`}
           eventId={eventId}
           photo={view.photo}
+          nextPhotoId={view.nextPhotoId}
         />
       </div>
       <div className={styles.roundTotal}>

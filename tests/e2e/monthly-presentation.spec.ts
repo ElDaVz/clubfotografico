@@ -24,6 +24,7 @@ for (const count of [1, 2, 3, 4]) {
       theme: "",
       category: null,
       photo: null,
+      nextPhotoId: null,
       progress: 0,
       results: null,
       round: null,

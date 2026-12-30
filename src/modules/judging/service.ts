@@ -694,6 +694,11 @@ function summarize(round: Round) {
     ),
   };
 }
+function upcomingEntry(round: Round | null | undefined) {
+  return round && ["open", "revealed"].includes(round.state)
+    ? (round.plan.entries[round.cursor + 1] ?? null)
+    : null;
+}
 export async function readJudging(id: string, viewer: Viewer) {
   return database().transaction(async (tx) => {
     const event = await lockEvent(tx, uuid(id));
@@ -815,6 +820,8 @@ export async function readJudging(id: string, viewer: Viewer) {
               : {}),
           }
         : null,
+      // Lets each screen download the following photograph before it is shown.
+      nextPhotoId: upcomingEntry(round),
       progress: roundProgress(round),
       results,
       monthly: monthly
@@ -956,7 +963,8 @@ export async function judgingMedia(
     const active =
       round &&
       ["open", "revealed"].includes(round.state) &&
-      round.plan.entries[round.cursor] === entryId;
+      (round.plan.entries[round.cursor] === entryId ||
+        upcomingEntry(round) === entryId);
     const resultIds =
       round && ["closed", "decided"].includes(round.state)
         ? [...round.totals]

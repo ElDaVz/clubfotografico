@@ -477,6 +477,80 @@ test("judging recovery reconciles a committed advance without repeating it", asy
   }
 });
 
+test("judge sees the gallery version while the sharp photograph arrives and the next one is ready in advance", async ({
+  page,
+  baseURL,
+}) => {
+  const { eventId, assignmentId, assignmentIds, view } = await readyJudge(
+    page,
+    baseURL!,
+  );
+  expect(view.nextPhotoId).not.toBeNull();
+  const sharpened = gate();
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.includes(`/${eventId}/photo/`))
+      requests.push(`${url.pathname.split("/").at(-1)}${url.search}`);
+  });
+  await page.route(
+    `**/api/judging/${eventId}/photo/${view.photo!.id}`,
+    async (route) => {
+      await sharpened.promise;
+      await route.continue();
+    },
+  );
+  try {
+    await page.goto(`/juez/${assignmentId}`);
+    const image = page.getByRole("img", {
+      name: "Fotografía anónima",
+      exact: true,
+    });
+    const four = page
+      .getByRole("group", { name: "Punteo", exact: true })
+      .getByRole("button", { name: "4", exact: true });
+    await expect(image).toBeVisible();
+    const preview = await image.getAttribute("src");
+    await expect(four).toBeDisabled();
+    // The current photograph keeps priority over the following one.
+    expect(requests).not.toContain(view.nextPhotoId);
+    sharpened.release();
+    await expect(four).toBeEnabled();
+    expect(await image.getAttribute("src")).not.toBe(preview);
+    await expect.poll(() => requests).toContain(view.nextPhotoId);
+  } finally {
+    sharpened.release();
+  }
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  const downloaded = requests.length;
+  for (const id of assignmentIds)
+    expect(
+      (
+        await page.request.post(`/api/judging/${eventId}/vote`, {
+          headers: {
+            Origin: new URL(baseURL!).origin,
+            "x-judge-assignment": id,
+          },
+          data: {
+            roundId: view.round!.id,
+            entryId: view.photo!.id,
+            score: 4,
+            comment: "",
+          },
+        })
+      ).status(),
+    ).toBe(200);
+  await action(eventId, "advance");
+  await action(eventId, "advance");
+  await expect(page.getByText(/Foto 2 de/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: "Punteo", exact: true })
+      .getByRole("button", { name: "4", exact: true }),
+  ).toBeEnabled();
+  expect(requests).toHaveLength(downloaded);
+});
+
 test("judge image readiness blocks voting while the current image is downloading", async ({
   page,
   baseURL,
@@ -648,9 +722,9 @@ test("judge image readiness resets for another photo and a new round, ignoring t
   const next = snapshot.find(
     (p) => p.division === "C" && p.id !== view.photo!.id,
   )!;
-  const downloads = [gate(), gate(), gate()];
-  const requested = [gate(), gate(), gate()];
-  const completed = [gate(), gate(), gate()];
+  const downloads = [gate(), gate()];
+  const requested = [gate(), gate()];
+  const completed = [gate(), gate()];
   let attempts = 0;
   const bytes = await sharp({
     create: { width: 600, height: 400, channels: 3, background: "#405c45" },
@@ -661,6 +735,8 @@ test("judge image readiness resets for another photo and a new round, ignoring t
     route.fulfill({ json: current }),
   );
   await page.route(`**/api/judging/${eventId}/photo/*`, async (route) => {
+    if (new URL(route.request().url()).searchParams.has("size"))
+      return route.fulfill({ contentType: "image/jpeg", body: bytes });
     const index = attempts++;
     requested[index].release();
     await downloads[index].promise;
@@ -700,15 +776,13 @@ test("judge image readiness resets for another photo and a new round, ignoring t
         index: 1,
       },
     };
-    await requested[2].promise;
-    await expect(four).toBeDisabled();
+    // The photograph is already downloaded, but the ballot starts again.
     await expect(four).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByLabel("Comentario", { exact: false })).toHaveValue(
       "",
     );
-    downloads[2].release();
     await expect(four).toBeEnabled();
-    expect(attempts).toBe(3);
+    expect(attempts).toBe(2);
   } finally {
     for (const download of downloads) download.release();
   }

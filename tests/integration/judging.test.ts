@@ -187,6 +187,43 @@ it("JDG-16 requires exactly three joined judges and rejects invalid credentials 
   await expect(act("start")).rejects.toThrow(/tres/);
   await expect(act("assign", { judgeId: j!.id })).rejects.toThrow(/otro/);
 });
+it("JDG-29 authorizes only the current and the following photograph for early download", async () => {
+  await setupPanel();
+  for (const slot of [1, 2, 3]) await photo(slot);
+  await act("start");
+  const { projectionCode } = await act("projection");
+  await act("division", { division: "C" });
+  const viewers = [
+    { kind: "judge" as const, claims: panel[0].claims },
+    { kind: "projection" as const, code: projectionCode! },
+  ];
+  const seen: string[] = [];
+  for (let index = 0; index < 3; index++) {
+    const { admin: details } = await readJudging(eventId, {
+      kind: "admin",
+      claims: admin,
+    });
+    const order = details!.history[0].entries;
+    for (const viewer of viewers) {
+      const view = await readJudging(eventId, viewer);
+      expect(view.photo!.id).toBe(order[index]);
+      expect(view.nextPhotoId).toBe(order[index + 1] ?? null);
+      for (const id of order) {
+        const request = judgingMedia(eventId, id, viewer);
+        if (id === view.photo!.id || id === view.nextPhotoId)
+          expect(await request).toBeTruthy();
+        else await expect(request).rejects.toMatchObject({ status: 403 });
+      }
+    }
+    seen.push(order[index]);
+    await voteAll();
+    await act("advance");
+    await act("advance");
+  }
+  expect(new Set(seen).size).toBe(3);
+  for (const viewer of viewers)
+    expect((await readJudging(eventId, viewer)).nextPhotoId).toBeNull();
+});
 it("JDG-17/19 keeps confirmed votes immutable, blocks early advance, reveals together and serializes duplicate advancement", async () => {
   await setupPanel();
   await photo(1);
@@ -683,7 +720,7 @@ it("JDG-25/26 separates administrative identity, projects closed-round results a
   expect(projected.progress).toBe(0);
   expect(projected.results).toBeNull();
   const other = initial.admin!.snapshot.find(
-    (p) => p.id !== projected.photo!.id,
+    (p) => p.id !== projected.photo!.id && p.id !== projected.nextPhotoId,
   )!;
   await expect(
     judgingMedia(eventId, other.id, projector),

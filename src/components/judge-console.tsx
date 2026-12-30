@@ -156,6 +156,7 @@ function JudgeWorkspace({
       <JudgingPhoto
         eventId={view.eventId}
         photo={view.photo}
+        nextPhotoId={view.nextPhotoId}
         assignmentId={assignmentId}
         zoomControls={false}
         onReadyChange={setReady}

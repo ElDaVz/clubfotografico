@@ -68,6 +68,7 @@ Judge score/comment controls and vote review/confirmation remain unavailable unt
 - Photographer-identifying content embedded in image pixels is not automatically removed.
 - Annual gala judging procedures remain separate. Monthly deliberation is defined in [AWD-06](awards.md), not the division scoring rules.
 
+- **JDG-29:** Judge, administrator and projection screens show the 2,048-pixel gallery version first and replace it with the full-resolution judging file when it arrives. Voting stays locked until the full-resolution photograph is displayed. Once it is, the screen downloads the following photograph of the same round in advance without showing it; judges and projection are authorized only for the current and following photographs and receive the latter's anonymous identifier alone.
 - **JDG-28:** Finishing all divisions leaves the existing panel/projection available for Foto del mes under [AWD-06](awards.md). Final event completion requires the explicitly confirmed monthly winner whenever any photos participated, using the one to four valid division winners; empty divisions do not block monthly deliberation. Events with no participating photos finish without a monthly award. Finalization atomically records participation/placement points and the monthly bonus under [PTS-08](standings.md) and revokes access. Failure leaves judging unfinalized and retryable; it never publishes results. Unofficial events finalize without league posting or official monthly selection.
 
 ## Administrator preparation

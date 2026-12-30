@@ -25,6 +25,7 @@ function Screen({ eventId, code }: { eventId: string; code: string }) {
         <JudgingPhoto
           eventId={eventId}
           photo={photo}
+          nextPhotoId={view?.nextPhotoId}
           code={code}
           thumbnail={thumbnail}
           projection

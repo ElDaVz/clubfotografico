@@ -181,9 +181,70 @@ export function useJudging(
   };
 }
 
+class PhotoError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+  ) {
+    super(message);
+  }
+}
+// Recent downloads: the upcoming photograph waits here until it is shown, and
+// the administrator's two views of one photograph share a single download.
+const photoDownloads = new Map<string, Promise<Blob>>();
+const MAX_DOWNLOADS = 6;
+function downloadPhoto(
+  eventId: string,
+  entryId: string,
+  context: ViewContext,
+  preview: boolean,
+) {
+  const key = photoKey(eventId, entryId, context, preview);
+  const recent = photoDownloads.get(key);
+  if (recent) {
+    photoDownloads.delete(key);
+    photoDownloads.set(key, recent);
+    return recent;
+  }
+  const download = (async () => {
+    const response = await fetch(
+      `/api/judging/${eventId}/photo/${entryId}${preview ? "?size=preview" : ""}`,
+      { headers: viewHeaders(context), cache: "no-store" },
+    );
+    if (!response.ok)
+      throw new PhotoError(
+        response.status === 404
+          ? "El archivo de la fotografía no está disponible. Avisa al administrador."
+          : response.status === 401 || response.status === 403
+            ? "No tienes acceso a esta fotografía."
+            : "No fue posible cargar la fotografía. Comprueba el almacenamiento.",
+        response.status === 429 || response.status >= 500,
+      );
+    return response.blob();
+  })();
+  photoDownloads.set(key, download);
+  download.catch(() => {
+    if (photoDownloads.get(key) === download) photoDownloads.delete(key);
+  });
+  for (const oldest of photoDownloads.keys()) {
+    if (photoDownloads.size <= MAX_DOWNLOADS) break;
+    photoDownloads.delete(oldest);
+  }
+  return download;
+}
+function photoKey(
+  eventId: string,
+  entryId: string | undefined,
+  { code, assignmentId }: ViewContext,
+  preview: boolean,
+) {
+  return `${eventId}-${entryId}-${preview}-${code ?? assignmentId ?? "admin"}`;
+}
+
 export function JudgingPhoto({
   eventId,
   photo,
+  nextPhotoId = null,
   bubbles = [],
   code,
   assignmentId,
@@ -194,6 +255,7 @@ export function JudgingPhoto({
 }: {
   eventId: string;
   photo: { id: string; label?: string; title?: string; code?: string } | null;
+  nextPhotoId?: string | null;
   bubbles?: number[];
   code?: string;
   assignmentId?: string;
@@ -202,61 +264,73 @@ export function JudgingPhoto({
   projection?: boolean;
   onReadyChange?: (ready: boolean) => void;
 }) {
-  const [image, setImage] = useState({ key: "", url: "", error: "" });
+  const [image, setImage] = useState({
+    key: "",
+    url: "",
+    error: "",
+    final: false,
+  });
   const [zoom, setZoom] = useState(false);
   const entryId = photo?.id;
-  const imageKey = `${eventId}-${entryId}-${thumbnail}-${code ?? assignmentId ?? "admin"}`;
+  const imageKey = photoKey(
+    eventId,
+    entryId,
+    { code, assignmentId },
+    thumbnail,
+  );
   useEffect(() => {
     onReadyChange?.(false);
     if (!entryId) return;
-    const controller = new AbortController();
-    let object = "";
+    const context = { code, assignmentId };
+    const objects: string[] = [];
     let stopped = false;
+    let settled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let failures = 0;
+    function show(blob: Blob, final: boolean) {
+      if (stopped || (settled && !final)) return;
+      settled ||= final;
+      const url = URL.createObjectURL(blob);
+      objects.push(url);
+      setImage({ key: imageKey, url, error: "", final });
+    }
     async function load() {
-      let retryable = true;
       try {
-        const response = await fetch(
-          `/api/judging/${eventId}/photo/${entryId}${thumbnail ? "?size=preview" : ""}`,
-          {
-            headers: viewHeaders({ code, assignmentId }),
-            signal: controller.signal,
-            cache: "no-store",
-          },
-        );
-        if (!response.ok) {
-          retryable = response.status === 429 || response.status >= 500;
-          throw new Error(
-            response.status === 404
-              ? "El archivo de la fotografía no está disponible. Avisa al administrador."
-              : response.status === 401 || response.status === 403
-                ? "No tienes acceso a esta fotografía."
-                : "No fue posible cargar la fotografía. Comprueba el almacenamiento.",
-          );
-        }
-        const blob = await response.blob();
-        if (stopped) return;
-        object = URL.createObjectURL(blob);
-        setImage({ key: imageKey, url: object, error: "" });
+        const blob = await downloadPhoto(eventId, entryId!, context, thumbnail);
+        show(blob, true);
       } catch (e) {
-        if (!stopped) {
-          if (retryable && failures < 3)
-            retry = setTimeout(() => void load(), 1000 * 2 ** failures++);
-          setImage({
-            key: imageKey,
-            url: "",
-            error: e instanceof Error ? e.message : "Error de imagen.",
-          });
-        }
+        if (stopped) return;
+        settled = true;
+        if ((!(e instanceof PhotoError) || e.retryable) && failures < 3)
+          retry = setTimeout(() => void load(), 1000 * 2 ** failures++);
+        setImage({
+          key: imageKey,
+          url: "",
+          error: e instanceof Error ? e.message : "Error de imagen.",
+          final: false,
+        });
       }
     }
-    void load();
+    async function start() {
+      // The gallery version appears first; the full-resolution one replaces it.
+      if (!thumbnail && !photoDownloads.has(imageKey))
+        await Promise.race([
+          downloadPhoto(eventId, entryId!, context, true).then(
+            (blob) => show(blob, false),
+            () => undefined,
+          ),
+          new Promise((resolve) => {
+            retry = setTimeout(resolve, 5000);
+          }),
+        ]);
+      clearTimeout(retry);
+      if (!stopped) await load();
+    }
+    void start();
     return () => {
       stopped = true;
       clearTimeout(retry);
-      controller.abort();
-      if (object) URL.revokeObjectURL(object);
+      for (const object of objects) URL.revokeObjectURL(object);
     };
   }, [
     eventId,
@@ -267,6 +341,14 @@ export function JudgingPhoto({
     imageKey,
     onReadyChange,
   ]);
+  const loaded = image.key === imageKey && image.final;
+  useEffect(() => {
+    // Only once the current photograph has finished, so it keeps priority.
+    if (loaded && nextPhotoId && !thumbnail)
+      downloadPhoto(eventId, nextPhotoId, { code, assignmentId }, false).catch(
+        () => undefined,
+      );
+  }, [loaded, nextPhotoId, thumbnail, eventId, code, assignmentId]);
   const current = image.key === imageKey ? image : null;
   const content = (
     <section className={thumbnail ? styles.thumbnail : styles.photoBlock}>
@@ -278,15 +360,24 @@ export function JudgingPhoto({
             src={current.url}
             alt={photo?.title ?? "Fotografía anónima"}
             onLoad={(event) => {
-              if (event.currentTarget.naturalWidth > 0) onReadyChange?.(true);
+              if (
+                current.final &&
+                // Not a late event from the gallery version it replaces.
+                event.currentTarget.currentSrc === current.url &&
+                event.currentTarget.naturalWidth > 0
+              )
+                onReadyChange?.(true);
             }}
             onError={() => {
+              if (!current.final) return;
+              photoDownloads.delete(imageKey);
               onReadyChange?.(false);
               setImage({
                 key: imageKey,
                 url: "",
                 error:
                   "No fue posible mostrar esta fotografía. Recarga para intentar de nuevo.",
+                final: false,
               });
             }}
           />
