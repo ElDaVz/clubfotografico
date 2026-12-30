@@ -67,3 +67,45 @@ for (const width of [375, 834, 1280]) {
     expect(externalFonts).toEqual([]);
   });
 }
+
+for (const width of [375, 1280]) {
+  test(`the login password can be shown and hidden at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/ingresar");
+    const password = page.getByLabel("Contraseña", { exact: true });
+    const show = page.getByRole("button", { name: "Mostrar contraseña" });
+    const hide = page.getByRole("button", { name: "Ocultar contraseña" });
+    await page.getByLabel("Usuario", { exact: true }).fill("persona-inventada");
+    await password.fill("Ejemplo-visible-7");
+    await expect(password).toHaveAttribute("type", "password");
+    await page.screenshot({ path: testInfo.outputPath("oculta.png") });
+
+    await show.click();
+    await expect(password).toHaveAttribute("type", "text");
+    await expect(password).toHaveValue("Ejemplo-visible-7");
+    await expect(page).toHaveURL(/\/ingresar$/);
+    await page.screenshot({ path: testInfo.outputPath("visible.png") });
+
+    const [field, control] = await Promise.all([
+      password.boundingBox(),
+      hide.boundingBox(),
+    ]);
+    expect(control!.width).toBeGreaterThanOrEqual(44);
+    expect(control!.height).toBeGreaterThanOrEqual(44);
+    expect(control!.y).toBeGreaterThanOrEqual(field!.y);
+    expect(control!.y + control!.height).toBeLessThanOrEqual(
+      field!.y + field!.height,
+    );
+
+    await hide.press("Enter");
+    await expect(password).toHaveAttribute("type", "password");
+    await show.click();
+    await password.press("Enter");
+    await expect(page.locator("form").getByRole("alert")).toHaveText(
+      "No fue posible ingresar. Verifica tus datos o intenta más tarde.",
+    );
+    await expect(password).toHaveAttribute("type", "password");
+  });
+}
