@@ -30,9 +30,13 @@ jobs:
         run: git show --format= --check HEAD
 
   application:
-    name: Application
+    name: Application (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [workflows, preview]
     services:
       postgres:
         image: postgres:18
@@ -78,24 +82,32 @@ jobs:
       - name: Wait for authenticated storage access
         run: npm run media:check
       - name: Check formatting
+        if: matrix.suite == 'workflows'
         run: npm run format:check
       - name: Lint
+        if: matrix.suite == 'workflows'
         run: npm run lint
       - name: Type check
+        if: matrix.suite == 'workflows'
         run: npm run typecheck
       - name: Unit tests
+        if: matrix.suite == 'workflows'
         run: npm test
       - name: Apply migrations to isolated PostgreSQL
         run: npm run db:migrate
       - name: PostgreSQL integration tests
+        if: matrix.suite == 'workflows'
         run: npm run test:integration
       - name: Production build
+        if: matrix.suite == 'workflows'
         run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser workflows against production build
+        if: matrix.suite == 'workflows'
         run: npm run test:e2e
       - name: Local gallery preview workflows
+        if: matrix.suite == 'preview'
         run: npm run test:preview
 
   required:
