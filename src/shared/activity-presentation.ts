@@ -20,6 +20,7 @@ export function activityKind(action: string): ActivityKind {
   if (
     action === "season.closed" ||
     action.startsWith("member.") ||
+    action.startsWith("admin.") ||
     action.startsWith("invitation.")
   )
     return "cuentas";
@@ -30,6 +31,12 @@ export const activityLabels: Record<string, string> = {
   "invitation.activation.redeemed": "Cuenta activada",
   "invitation.recovery.issued": "Recuperación de cuenta solicitada",
   "invitation.recovery.redeemed": "Contraseña de cuenta restablecida",
+  "invitation.admin.issued": "Invitación de administrador emitida",
+  "invitation.admin.redeemed": "Administrador incorporado",
+  "invitation.admin.revoked": "Invitación de administrador cancelada",
+  "admin.updated": "Datos de administrador actualizados",
+  "admin.disabled": "Acceso de administrador desactivado",
+  "admin.enabled": "Acceso de administrador reactivado",
   "results.published": "Resultados publicados",
   "annual.published": "Resultados anuales publicados",
   "judge.created": "Juez invitado registrado",

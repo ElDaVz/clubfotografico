@@ -7,7 +7,7 @@ import { post } from "./api";
 export function InvitationForm({
   purpose,
 }: {
-  purpose: "activation" | "recovery";
+  purpose: "activation" | "recovery" | "admin";
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,16 +44,16 @@ export function InvitationForm({
     return (
       <div role="status">
         <p>
-          {purpose === "activation"
-            ? "Cuenta activada."
-            : "Contraseña actualizada."}
+          {purpose === "recovery"
+            ? "Contraseña actualizada."
+            : "Cuenta activada."}
         </p>
         <Link href="/ingresar">Ingresar a mi cuenta</Link>
       </div>
     );
   return (
     <form onSubmit={submit} className="stack">
-      {purpose === "activation" && (
+      {purpose !== "recovery" && (
         <div>
           <label>
             Usuario
@@ -104,9 +104,9 @@ export function InvitationForm({
       <button disabled={busy}>
         {busy
           ? "Guardando…"
-          : purpose === "activation"
-            ? "Activar cuenta"
-            : "Guardar contraseña"}
+          : purpose === "recovery"
+            ? "Guardar contraseña"
+            : "Activar cuenta"}
       </button>
       <p role="alert">{message}</p>
       <p className="muted">

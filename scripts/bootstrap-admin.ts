@@ -2,7 +2,7 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { bootstrapAdmin } from "../src/modules/authentication/service";
 import { closeDatabase } from "../src/shared/db";
-import { AppError } from "../src/shared/errors";
+import { AppError, text } from "../src/shared/errors";
 
 async function password(prompt: string): Promise<string> {
   stdout.write(prompt);
@@ -47,11 +47,15 @@ try {
     throw new AppError("Única opción permitida: --recover.");
   const readline = createInterface({ input: stdin, output: stdout });
   const username = await readline.question("Usuario administrador: ");
+  const recover = process.argv.includes("--recover");
+  const name = recover
+    ? null
+    : text(await readline.question("Nombre completo: "), "Nombre", 120);
   readline.close();
   const first = await password("Contraseña (no se muestra): ");
   const second = await password("Confirma la contraseña: ");
   if (first !== second) throw new AppError("Las contraseñas no coinciden.");
-  await bootstrapAdmin(username, first, process.argv.includes("--recover"));
+  await bootstrapAdmin(username, first, recover, name);
   console.log(
     "Administrador configurado. Las sesiones anteriores se invalidan al recuperar.",
   );

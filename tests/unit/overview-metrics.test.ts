@@ -51,6 +51,7 @@ it("accepts only known filter values and separates round/publication/account act
   expect(activityKind("judging.round_decided")).toBe("rondas");
   expect(activityKind("judging.finished")).toBe("eventos");
   expect(activityKind("invitation.activation.redeemed")).toBe("cuentas");
+  expect(activityKind("admin.disabled")).toBe("cuentas");
   expect(activityKind("results.published")).toBe("publicaciones");
 });
 it("formats relative dates without exposing machine timezone or showing future clock skew", () => {

@@ -8,6 +8,11 @@ import { EventDialog } from "./event-dialog";
 import { InitialsAvatar } from "./initials-avatar";
 import { ActionIcon } from "./action-icon";
 import { post } from "./api";
+import {
+  IdentityVerification,
+  InvitationLink,
+  type Invitation,
+} from "./invitation-link";
 import styles from "./roster.module.css";
 import {
   filterMembers,
@@ -15,7 +20,6 @@ import {
 } from "../modules/membership/presentation";
 
 type Member = Awaited<ReturnType<typeof listMembers>>[number];
-type Invitation = { link: string; expiresAt: string };
 
 function DivisionChange({
   member,
@@ -642,25 +646,7 @@ export function Roster({
                 className="stack"
                 onSubmit={(event) => void generate(event, selected)}
               >
-                {selected.activated && (
-                  <label>
-                    Identidad confirmada
-                    <select
-                      name="verification"
-                      required
-                      defaultValue=""
-                      disabled={busy}
-                    >
-                      <option value="" disabled>
-                        Selecciona cómo verificaste su identidad
-                      </option>
-                      <option value="whatsapp">
-                        Conversación habitual de WhatsApp
-                      </option>
-                      <option value="in_person">En persona</option>
-                    </select>
-                  </label>
-                )}
+                {selected.activated && <IdentityVerification disabled={busy} />}
                 <button className="secondary" disabled={busy}>
                   {selected.activated
                     ? "Crear enlace de recuperación"
@@ -670,46 +656,7 @@ export function Roster({
             )}
 
             {selected.active && invitation && (
-              <section
-                className={styles.invitation}
-                aria-label="Invitación creada"
-              >
-                <h2>Compartir en privado</h2>
-                <label>
-                  Enlace de invitación
-                  <input
-                    value={invitation.link}
-                    readOnly
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
-                </label>
-                <p>
-                  Vence:{" "}
-                  {new Intl.DateTimeFormat("es-GT", {
-                    timeZone: "America/Guatemala",
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(invitation.expiresAt))}{" "}
-                  (Guatemala).
-                </p>
-                <p>
-                  Se muestra únicamente ahora. Crear otra invitación invalida la
-                  anterior.
-                </p>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(invitation.link);
-                      setMessage("Enlace copiado.");
-                    } catch {
-                      setMessage("Selecciona y copia el enlace manualmente.");
-                    }
-                  }}
-                >
-                  Copiar enlace
-                </button>
-              </section>
+              <InvitationLink invitation={invitation} onMessage={setMessage} />
             )}
           </div>
           <p role="status" aria-live="polite">

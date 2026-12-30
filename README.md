@@ -39,6 +39,8 @@ Sign in at `/ingresar`, then open `/admin/socios`. Register new members in C, or
 
 Create an activation invitation and share its link privately through WhatsApp. The member opens `/activar`, chooses a username/password, and signs in to `/mi-cuenta` to view their division. Recovery links use `/recuperar`; verify identity through the established WhatsApp conversation or in person before issuing one. New invitations replace old ones. Deactivation preserves history and invalidates access.
 
+Under `/admin/administradores`, invite other administrators with a private link to `/activar/administrador`, and disable, restore or recover their individual accounts under [IDN-08](specs/identity.md). The terminal bootstrap creates only the first one.
+
 ## Monthly event workflow
 
 Apply the new migration with `npm run db:migrate`. Sign in as an administrator and use Administrar competencias from Mi cuenta, or open `/admin/eventos`. Choose Crear evento to open the rounded creation modal and prepare a January–November draft; the date defaults to the last Tuesday and all times use Guatemala time. Closing/reopening the modal retains unsaved input during the same page visit. Initial creation never requires a schedule-change reason, even for an alternative date. Configure each division independently and save before announcing. Announcement locks the month, themes, and photographic categories.

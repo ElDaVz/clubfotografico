@@ -18,6 +18,8 @@ export const accounts = pgTable(
       .unique()
       .references(() => members.id),
     username: text("username").unique().notNull(),
+    // Visible name of accounts that do not belong to a roster member.
+    name: text("name"),
     passwordHash: text("password_hash").notNull(),
     role: text("role", { enum: ["admin", "member"] }).notNull(),
     enabled: boolean("enabled").notNull().default(true),
@@ -42,7 +44,10 @@ export const invitations = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     memberId: uuid("member_id").references(() => members.id),
     accountId: uuid("account_id").references(() => accounts.id),
-    purpose: text("purpose", { enum: ["activation", "recovery"] }).notNull(),
+    purpose: text("purpose", {
+      enum: ["activation", "recovery", "admin"],
+    }).notNull(),
+    invitedName: text("invited_name"),
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     consumedAt: timestamp("consumed_at", { withTimezone: true }),
@@ -58,6 +63,9 @@ export const invitations = pgTable(
   ${t.purpose} = 'activation' AND ${t.memberId} IS NOT NULL AND ${t.accountId} IS NULL
 ) OR (
   ${t.purpose} = 'recovery' AND ${t.accountId} IS NOT NULL AND ${t.memberId} IS NULL
+) OR (
+  ${t.purpose} = 'admin' AND ${t.invitedName} IS NOT NULL
+  AND ${t.memberId} IS NULL AND ${t.accountId} IS NULL
 )`,
     ),
   ],

@@ -53,6 +53,9 @@
   padding: 1.25rem;
   min-width: 0;
 }
+.nextCard {
+  margin-top: 1rem;
+}
 .card h2 {
   font-size: 1rem;
   margin: 0 0 1rem;

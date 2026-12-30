@@ -56,7 +56,7 @@ export async function resolveActor(
     role: row.account.role,
     memberId: row.account.memberId,
     username: row.account.username,
-    name: row.member?.name ?? row.account.username,
+    name: row.member?.name ?? row.account.name ?? row.account.username,
     division: row.member?.division ?? null,
   };
 }
@@ -119,13 +119,30 @@ export async function invalidateMemberAccess(
       );
 }
 
-function invitationUrl(purpose: "activation" | "recovery", token: string) {
+export type InvitationPurpose = "activation" | "recovery" | "admin";
+const invitationPaths: Record<InvitationPurpose, string> = {
+  activation: "/activar",
+  recovery: "/recuperar",
+  admin: "/activar/administrador",
+};
+export function invitationPurpose(value: unknown): InvitationPurpose {
+  if (value !== "activation" && value !== "recovery" && value !== "admin")
+    throw new AppError("Tipo de invitación inválido.");
+  return value;
+}
+
+export function identityVerification(value: unknown) {
+  if (value !== "whatsapp" && value !== "in_person")
+    throw new AppError(
+      "Confirma la identidad por WhatsApp conocido o en persona.",
+    );
+  return value;
+}
+
+export function invitationUrl(purpose: InvitationPurpose, token: string) {
   const base = process.env.NEXTAUTH_URL;
   if (!base) throw new Error("NEXTAUTH_URL is required");
-  const url = new URL(
-    purpose === "activation" ? "/activar" : "/recuperar",
-    base,
-  );
+  const url = new URL(invitationPaths[purpose], base);
   // Fragment keeps the token out of HTTP access logs and referrers.
   url.hash = token;
   return url.toString();
@@ -140,14 +157,7 @@ export async function issueInvitation(
   uuid(memberId);
   if (purpose !== "activation" && purpose !== "recovery")
     throw new AppError("Tipo de invitación inválido.");
-  if (
-    purpose === "recovery" &&
-    !["whatsapp", "in_person"].includes(verification ?? "")
-  ) {
-    throw new AppError(
-      "Confirma la identidad por WhatsApp conocido o en persona.",
-    );
-  }
+  if (purpose === "recovery") identityVerification(verification);
   const token = makeToken();
   const link = invitationUrl(purpose, token);
   const expiresAt = new Date(
@@ -211,7 +221,7 @@ export async function issueInvitation(
 export async function redeemInvitation(
   input: {
     token: unknown;
-    purpose: "activation" | "recovery";
+    purpose: InvitationPurpose;
     username?: unknown;
     password: unknown;
   },
@@ -220,8 +230,7 @@ export async function redeemInvitation(
   await throttle("invitation-source", source, 100);
   if (!validToken(input.token))
     throw new AppError("Invitación inválida o vencida.");
-  if (!["activation", "recovery"].includes(input.purpose))
-    throw new AppError("Tipo de invitación inválido.");
+  invitationPurpose(input.purpose);
   const hash = tokenHash(input.token);
   // Reject invalid invitations before doing expensive password hashing.
   const [candidate] = await database()
@@ -236,7 +245,7 @@ export async function redeemInvitation(
     throw new AppError("Invitación inválida o vencida.");
   }
   const username =
-    input.purpose === "activation" ? normalizeUsername(input.username) : null;
+    input.purpose === "recovery" ? null : normalizeUsername(input.username);
   validatePassword(input.password);
   const passwordHash = await hashPassword(input.password);
   await identityTransaction(async (tx) => {
@@ -273,6 +282,19 @@ export async function redeemInvitation(
           "El usuario no está disponible o la cuenta ya está activada.",
           409,
         );
+      accountId = created.id;
+    } else if (input.purpose === "admin") {
+      const [created] = await tx
+        .insert(accounts)
+        .values({
+          username: username!,
+          name: invitation.invitedName,
+          passwordHash,
+          role: "admin",
+        })
+        .onConflictDoNothing()
+        .returning({ id: accounts.id });
+      if (!created) throw new AppError("El usuario no está disponible.", 409);
       accountId = created.id;
     } else {
       const [account] = await tx
@@ -312,6 +334,7 @@ export async function bootstrapAdmin(
   usernameInput: string,
   password: string,
   recover = false,
+  name: string | null = null,
 ) {
   const username = normalizeUsername(usernameInput);
   const passwordHash = await hashPassword(password);
@@ -341,7 +364,7 @@ export async function bootstrapAdmin(
         );
       const [account] = await tx
         .insert(accounts)
-        .values({ username, passwordHash, role: "admin" })
+        .values({ username, name, passwordHash, role: "admin" })
         .returning();
       await recordAudit(tx, account.id, "admin.bootstrapped", account.id);
     }

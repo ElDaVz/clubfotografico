@@ -12,8 +12,12 @@ Status: member account direction confirmed; first-slice defaults approved in [on
 - **IDN-06:** Administrators may upload on a member's behalf. Record the acting administrator and the submitting member; apply the same entry limit and event cutoff as member uploads. Deactivating membership blocks new member submissions while preserving history.
 - **IDN-07:** Use a maintained authentication library and established password hashing and session practices. Enforce permissions on the server for each protected operation. Roster membership, event eligibility, and entry ownership must be checked independently of successful login. Invitation and recovery actions must be auditable.
 
+- **IDN-08:** Each administrator has an individual, named account that never competes; a person who also competes uses a separate member account. There is no superuser: any administrator may invite another by a private seven-day link, renew or cancel pending invitations, issue one-hour recovery after confirming identity, and disable or restore others. Any administrator may correct a visible name or username, including their own, without affecting the password, access or sessions. Nobody disables or recovers their own access here, so one enabled administrator always remains. Disabling ends sessions immediately and revokes unused recovery links and the administrator invitations that account issued. Every action is audited; accounts are never deleted.
+
 ## Acceptance scenarios
 
+- A member invitation can never create an administrator, and a replaced, cancelled or expired administrator link fails.
+- Two administrators disabling each other at once leave exactly one enabled.
 - Importing an approved member creates a roster identity without requiring an activated account or an email address.
 - A valid invitation activates only its intended account; reusing or presenting an expired invitation fails.
 - Two signed-in members opening the same event link see their own submission controls and cannot modify each other's entries.
@@ -24,6 +28,7 @@ Status: member account direction confirmed; first-slice defaults approved in [on
 ## Open decisions
 
 - Future self-service identity changes and additional administrative role granularity; the first milestone uses member/admin roles and password-only administrator login.
+- Whether an administrator who also competes in an event may operate its judging, since administration reveals authors and totals.
 - Production operator custody and recovery procedures; the first administrator is provisioned interactively under ONB, not seeded with default credentials.
 - Member account closure, session revocation details, and any future self-service recovery method.
 - Invited judges retain their separately scoped event access described in [judging](judging.md); event-scoped individual code binding and lifecycle follow JDG-16.
