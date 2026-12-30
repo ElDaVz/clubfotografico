@@ -296,6 +296,7 @@ export async function publishedAnnualGallery(): Promise<
       byCategory[category].set(row.snapshot.seasonYear, {
         id: `${row.snapshot.seasonYear}-${winner.competition}-${winner.entryId}`,
         src: `/api/publicaciones/anual/${row.id}/fotos/${winner.entryId}`,
+        light: `/api/publicaciones/anual/${row.id}/fotos/${winner.entryId}?vista=ligera`,
         title: winner.title,
         alt: winner.alt,
         width: winner.width,

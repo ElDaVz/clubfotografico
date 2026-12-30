@@ -14,7 +14,22 @@ const config: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
+        // Everything is private by default. Build files are already immutable
+        // and published photographs set their own rule.
+        source:
+          "/((?!_next/static/|photographs/|activities/|brand/|api/publicaciones/).*)",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/:folder(photographs|activities|brand)/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
         ],
       },
     ];

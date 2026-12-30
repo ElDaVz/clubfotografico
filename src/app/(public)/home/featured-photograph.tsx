@@ -7,6 +7,8 @@ import styles from "./featured-photograph.module.css";
 
 type Photograph = {
   src: string;
+  light?: string;
+  blur?: string;
   width: number;
   height: number;
   author: string;
@@ -165,7 +167,9 @@ export function FeaturedPhotograph({ published }: { published?: Photograph }) {
           className={styles.ambient}
           data-ambient
           aria-hidden="true"
-          style={{ backgroundImage: `url(${photograph.src})` }}
+          style={{
+            backgroundImage: `url(${photograph.light ?? photograph.src})`,
+          }}
         />
       )}
       <div className={styles.stage}>
@@ -188,18 +192,21 @@ export function FeaturedPhotograph({ published }: { published?: Photograph }) {
                     photo={{
                       id: photograph.src,
                       src: photograph.src,
+                      light: photograph.light,
                       title:
                         photograph.title ??
                         `Foto del mes · ${photograph.month}`,
                       alt: photograph.alt,
                       author: photograph.author,
-                      width: natural.width,
-                      height: natural.height,
+                      width: photograph.width,
+                      height: photograph.height,
                       context: `Foto del mes · ${photograph.month}`,
                     }}
                   >
                     <Image
-                      src={photograph.src}
+                      src={photograph.light ?? photograph.src}
+                      placeholder={photograph.blur ? "blur" : "empty"}
+                      blurDataURL={photograph.blur}
                       alt={photograph.alt}
                       width={photograph.width}
                       height={photograph.height}

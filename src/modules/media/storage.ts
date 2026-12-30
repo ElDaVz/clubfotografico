@@ -48,14 +48,16 @@ export function storageClient() {
   cached = { configuration, client };
   return client;
 }
-export function objectKey(id: string, preview: boolean | "judging" = false) {
-  return `private/${id}/${preview === "judging" ? "judging" : preview ? "preview" : "original"}.jpg`;
+/** true is the 2,048 px preview; "light" is the smaller copy shown in pages. */
+export type FileVersion = boolean | "judging" | "light";
+export function objectKey(id: string, preview: FileVersion = false) {
+  return `private/${id}/${typeof preview === "string" ? preview : preview ? "preview" : "original"}.jpg`;
 }
 export async function putFile(
   id: string,
   body: Readable | Buffer,
   size: number,
-  preview: boolean | "judging" = false,
+  preview: FileVersion = false,
   signal?: AbortSignal,
 ) {
   await storageClient().send(
@@ -84,10 +86,7 @@ function readFailure(error: unknown): never {
     503,
   );
 }
-export async function openFile(
-  id: string,
-  preview: boolean | "judging" = false,
-) {
+export async function openFile(id: string, preview: FileVersion = false) {
   const response = await storageClient()
     .send(
       new GetObjectCommand({
@@ -105,10 +104,17 @@ export async function openFile(
     throw new Error("Invalid storage object size");
   return { body: response.Body as Readable, bytes: response.ContentLength! };
 }
-export async function headFile(
-  id: string,
-  preview: boolean | "judging" = false,
-) {
+/** Photographs processed before light copies existed fall back to the preview. */
+export async function openLight(id: string) {
+  try {
+    return await openFile(id, "light");
+  } catch (error) {
+    if (error instanceof AppError && error.status === 404)
+      return openFile(id, true);
+    throw error;
+  }
+}
+export async function headFile(id: string, preview: FileVersion = false) {
   const response = await storageClient()
     .send(
       new HeadObjectCommand({
@@ -123,10 +129,7 @@ export async function headFile(
     throw new Error("Invalid storage object size");
   return bytes;
 }
-export async function getFile(
-  id: string,
-  preview: boolean | "judging" = false,
-) {
+export async function getFile(id: string, preview: FileVersion = false) {
   const { body } = await openFile(id, preview);
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -139,7 +142,7 @@ export async function getFile(
 }
 export async function deleteFiles(
   id: string,
-  versions: readonly (boolean | "judging")[] = [false, true, "judging"],
+  versions: readonly FileVersion[] = [false, true, "judging", "light"],
 ) {
   for (const preview of versions)
     await storageClient().send(

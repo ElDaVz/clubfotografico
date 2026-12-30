@@ -38,6 +38,7 @@ describe("MED-08 full JPEG validation and private previews", () => {
     expect(await sharp(result.preview).metadata()).toMatchObject({
       width: 2048,
     });
+    expect(await sharp(result.light).metadata()).toMatchObject({ width: 1200 });
     expect(await sharp(result.judging).metadata()).toMatchObject({
       width: 2600,
       height: 80,

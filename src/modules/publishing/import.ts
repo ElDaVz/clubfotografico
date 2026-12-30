@@ -6,7 +6,7 @@ import { database, identityTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { UNIDENTIFIED_AUTHOR } from "../../shared/photo-credit";
 import { assertAdmin, type Claims } from "../authentication/service";
-import { decodePhoto } from "../media/processing";
+import { blurredHint, decodePhoto } from "../media/processing";
 import { MAX_BYTES } from "../media/rules";
 import { mediaFiles } from "../media/schema";
 import { retireFiles } from "../media/service";
@@ -22,6 +22,8 @@ type CheckedPhoto = {
   width: number;
   height: number;
   preview: Buffer;
+  light: Buffer;
+  blur: string;
   bytes: number;
 };
 
@@ -41,19 +43,22 @@ export async function checkMonthPhotos(
     if (twin)
       throw new AppError(`${listed.file} y ${twin} son la misma fotografía.`);
     hashes.set(hash, listed.file);
-    const { width, height, preview } = await decodePhoto(original, false).catch(
-      (error) => {
-        throw error instanceof AppError
-          ? new AppError(`${listed.file}: ${error.message}`)
-          : error;
-      },
-    );
+    const { width, height, preview, light } = await decodePhoto(
+      original,
+      false,
+    ).catch((error) => {
+      throw error instanceof AppError
+        ? new AppError(`${listed.file}: ${error.message}`)
+        : error;
+    });
     checked.push({
       listed,
       hash,
       width,
       height,
       preview,
+      light,
+      blur: await blurredHint(light),
       bytes: original.length,
     });
   }
@@ -97,7 +102,7 @@ export async function publishMonth(
     return { ...photo, id: existing ?? randomUUID(), added: !existing };
   });
   const published = files.map(
-    ({ id, listed, width, height }): PublishedPhoto => {
+    ({ id, listed, width, height, blur }): PublishedPhoto => {
       const author = listed.author ?? UNIDENTIFIED_AUTHOR;
       const { theme, category } = month.divisions[listed.division]!;
       return {
@@ -108,6 +113,7 @@ export async function publishMonth(
         alt: listed.author ? `${listed.title} — ${author}` : listed.title,
         width,
         height,
+        blur,
         author,
         division: listed.division,
         category,
@@ -142,6 +148,7 @@ export async function publishMonth(
     for (const file of added) {
       uploaded.push(file.id);
       await putFile(file.id, file.preview, file.preview.length, true);
+      await putFile(file.id, file.light, file.light.length, "light");
     }
     const kept = new Set(files.map((file) => file.id));
     const removed = previousIds.filter((id) => !kept.has(id));
@@ -188,7 +195,7 @@ export async function publishMonth(
     return { changed: true, added: added.length, removed: removed.length };
   } catch (error) {
     for (const id of uploaded)
-      await deleteFiles(id, [true]).catch(() => undefined);
+      await deleteFiles(id, [true, "light"]).catch(() => undefined);
     throw error;
   }
 }

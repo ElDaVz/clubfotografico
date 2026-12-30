@@ -62,7 +62,7 @@ for (const width of [375, 1280])
       await publicPage.goto(`/fotos-del-ano?categoria=${category}`);
       const image = publicPage
         .getByRole("article")
-        .locator(`img[src$="/fotos/${winners[index].id}"]`)
+        .locator(`img[src*="/fotos/${winners[index].id}"]`)
         .first();
       await image.scrollIntoViewIfNeeded();
       await expect

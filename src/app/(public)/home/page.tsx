@@ -13,6 +13,7 @@ import { DivisionCards } from "./division-cards";
 import { FeaturedPhotograph } from "./featured-photograph";
 import { ActivityCarousel } from "./activity-carousel";
 import { SiteBrand } from "../../../components/site-brand";
+import annualHints from "../../../shared/annual-hints.json";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
@@ -60,6 +61,8 @@ export default async function HomePage() {
               key={publication.id}
               published={{
                 src: winner.src,
+                light: winner.light,
+                blur: winner.blur,
                 width: winner.width,
                 height: winner.height,
                 author: winner.author,
@@ -199,16 +202,20 @@ export default async function HomePage() {
           href="/fotos-del-ano"
           aria-label="Explorar las fotos del año"
         >
-          {[
-            "2024-pastoreo-en-la-nieve-color",
-            "2025-foto-del-ano-bn",
-            "2026-el-despertar-de-la-niebla-master-shot",
-            "2023-el-oro-en-la-cosecha-color",
-            "2026-los-momentos-contigo-color",
-          ].map((slug, index) => (
+          {(
+            [
+              "2024-pastoreo-en-la-nieve-color",
+              "2025-foto-del-ano-bn",
+              "2026-el-despertar-de-la-niebla-master-shot",
+              "2023-el-oro-en-la-cosecha-color",
+              "2026-los-momentos-contigo-color",
+            ] as const
+          ).map((slug, index) => (
             <span key={slug} className={styles.annualPrint} data-index={index}>
               <Image
-                src={`/photographs/annual/${slug}.webp`}
+                src={`/photographs/annual/light/${slug}.webp`}
+                placeholder="blur"
+                blurDataURL={annualHints[slug]}
                 alt=""
                 width={2400}
                 height={1600}

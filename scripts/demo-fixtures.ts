@@ -535,6 +535,7 @@ export async function seedDemo(environment: DemoEnvironment) {
           await Promise.all([
             putFile(mediaId, rawBytes, rawBytes.length),
             putFile(mediaId, decoded.preview, decoded.preview.length, true),
+            putFile(mediaId, decoded.light, decoded.light.length, "light"),
             putFile(
               mediaId,
               decoded.judging,

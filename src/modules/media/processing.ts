@@ -12,8 +12,31 @@ type Decoded<Judging> = {
   width: number;
   height: number;
   preview: Buffer;
+  light: Buffer;
   judging: Judging;
 };
+/** Small copy for pages; the preview opens when a photograph is enlarged. */
+export function lightCopy(preview: Buffer) {
+  return sharp(preview)
+    .resize({
+      width: 1200,
+      height: 1200,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .jpeg({ quality: 76, progressive: true })
+    .timeout({ seconds: 60 })
+    .toBuffer();
+}
+/** A few pixels, embedded in the page, shown blurred while the copy arrives. */
+export async function blurredHint(image: Buffer) {
+  const hint = await sharp(image)
+    .resize({ width: 16, height: 16, fit: "inside" })
+    .webp({ quality: 40 })
+    .timeout({ seconds: 60 })
+    .toBuffer();
+  return `data:image/webp;base64,${hint.toString("base64")}`;
+}
 export async function decodePhoto(bytes: Buffer): Promise<Decoded<Buffer>>;
 export async function decodePhoto(
   bytes: Buffer,
@@ -50,6 +73,7 @@ export async function decodePhoto(
       .jpeg({ quality: 88 })
       .timeout({ seconds: 60 })
       .toBuffer();
+    const light = await lightCopy(preview);
     const judging = judged
       ? await sharp(bytes, options)
           .autoOrient()
@@ -62,7 +86,7 @@ export async function decodePhoto(
       throw new Error("Judging derivative too large");
     // Cameras may store a vertical photograph sideways; keep its real shape.
     const { width, height } = metadata.autoOrient;
-    return { width, height, preview, judging };
+    return { width, height, preview, light, judging };
   } catch {
     throw new AppError(
       "JPEG inválido, incompleto o mayor de 100 megapíxeles. Selecciona otro archivo.",
@@ -176,6 +200,7 @@ export async function processMediaJob(callbacks: Callbacks) {
         const bytes = await getFile(file.id);
         const decoded = await decodePhoto(bytes, !file.judgingExpiresAt);
         await putFile(file.id, decoded.preview, decoded.preview.length, true);
+        await putFile(file.id, decoded.light, decoded.light.length, "light");
         if (decoded.judging) {
           await putFile(
             file.id,

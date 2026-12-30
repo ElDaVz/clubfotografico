@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { expect, it } from "vitest";
 import { annualGallery } from "../../src/shared/annual-gallery";
 
@@ -17,4 +18,13 @@ it("exposes only the curated 2018–2026 annual archive", () => {
     category: "bw",
     award: { label: "Master Shot", seasonYear: 2026 },
   });
+});
+
+it("ships a light copy and a blurred hint for every annual photograph", () => {
+  for (const photo of Object.values(annualGallery()).flat()) {
+    expect(photo.blur, photo.src).toMatch(/^data:image\/webp;base64,/);
+    expect(statSync(`public${photo.light}`).size).toBeLessThan(
+      statSync(`public${photo.src}`).size,
+    );
+  }
 });

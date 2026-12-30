@@ -4,6 +4,8 @@ export type PublishedPhoto = {
   alt: string;
   width: number;
   height: number;
+  /** Tiny embedded image; absent in older publications. */
+  blur?: string;
   division: "Master" | "A" | "B" | "C";
   settings: { aperture: string; shutter: string; iso: number };
   mediaId: string;

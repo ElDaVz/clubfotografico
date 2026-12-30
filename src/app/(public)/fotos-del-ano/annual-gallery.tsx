@@ -375,7 +375,7 @@ export function AnnualGallery({
                         aria-hidden="true"
                         style={
                           {
-                            "--ambient-image": `url("${photo.src}")`,
+                            "--ambient-image": `url("${photo.light ?? photo.src}")`,
                           } as CSSProperties
                         }
                       />

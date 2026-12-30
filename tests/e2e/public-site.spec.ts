@@ -533,3 +533,21 @@ test("mobile navigation is closed before hydration and remains usable without sc
     release();
   }
 });
+
+test("browsers reuse public files but never private pages", async ({
+  request,
+}) => {
+  const cache = async (path: string) =>
+    (await request.get(path)).headers()["cache-control"];
+  const home = await (await request.get("/home")).text();
+  const font = home.match(/\/_next\/static\/media\/[^"]+\.woff2/)![0];
+  expect(await cache(font)).toContain("immutable");
+  for (const path of [
+    "/photographs/annual/light/2020-color.webp",
+    "/activities/actividad-01-thumb.webp",
+    "/brand/club-logo.webp",
+  ])
+    expect(await cache(path)).toContain("public, max-age=86400");
+  for (const path of ["/", "/home", "/ingresar", "/api/health", "/api/tablas"])
+    expect(await cache(path), path).toContain("no-store");
+});
