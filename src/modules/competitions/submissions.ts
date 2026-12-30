@@ -15,6 +15,7 @@ import {
   acknowledgeFile,
   claimTransfer,
   fileRecord,
+  originalRetention,
   retireFiles,
   transferFile,
 } from "../media/service";
@@ -360,6 +361,10 @@ export async function listSubmissions(
       tx,
       rows.flatMap(({ entry }) => (entry.pendingId ? [entry.pendingId] : [])),
     );
+    const originals = await originalRetention(
+      tx,
+      rows.flatMap(({ entry }) => (entry.mediaId ? [entry.mediaId] : [])),
+    );
     const result = [];
     for (const { entry, name } of rows) {
       const pending = Boolean(entry.pendingId);
@@ -373,6 +378,7 @@ export async function listSubmissions(
             : entry.error
               ? "error"
               : "empty",
+        original: entry.mediaId ? (originals.get(entry.mediaId) ?? null) : null,
         pendingTitle: entry.pendingId
           ? (titles.get(entry.pendingId) ?? null)
           : null,

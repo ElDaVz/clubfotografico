@@ -4,7 +4,7 @@ import { database } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { mediaFiles } from "./schema";
 import { MAX_PIXELS } from "./rules";
-import { deleteFiles, getFile, putFile } from "./storage";
+import { deleteFiles, getFile, headFile, putFile } from "./storage";
 
 sharp.concurrency(1);
 sharp.cache(false);
@@ -67,6 +67,37 @@ export async function decodePhoto(
     );
   }
 }
+/** Removes only the versions past their date; the preview always remains. */
+async function removeExpired(id: string) {
+  await database().transaction(async (tx) => {
+    // The row stays locked so an annual jornada cannot reclaim a judging copy
+    // while it is being removed.
+    const [file] = await tx
+      .select({
+        judging: sql<boolean>`${mediaFiles.judgingReady} AND coalesce(${mediaFiles.judgingExpiresAt} <= clock_timestamp(), false)`,
+        original: sql<boolean>`NOT ${mediaFiles.originalRemoved} AND coalesce(${mediaFiles.originalExpiresAt} <= clock_timestamp(), false)`,
+      })
+      .from(mediaFiles)
+      .where(and(eq(mediaFiles.id, id), eq(mediaFiles.state, "accepted")))
+      .for("update");
+    if (file?.judging) {
+      await deleteFiles(id, ["judging"]);
+      await tx
+        .update(mediaFiles)
+        .set({ judgingReady: false })
+        .where(eq(mediaFiles.id, id));
+    }
+    if (file?.original) {
+      // Never remove the last usable version of a photograph.
+      await headFile(id, true);
+      await deleteFiles(id, [false]);
+      await tx
+        .update(mediaFiles)
+        .set({ originalRemoved: true })
+        .where(eq(mediaFiles.id, id));
+    }
+  });
+}
 type Callbacks = {
   accept: (
     id: string,
@@ -92,11 +123,17 @@ export async function processMediaJob(callbacks: Callbacks) {
               eq(mediaFiles.state, "accepted"),
               eq(mediaFiles.judgingReady, false),
               isNull(mediaFiles.judgingExpiresAt),
+              eq(mediaFiles.originalRemoved, false),
             ),
             and(
               eq(mediaFiles.state, "accepted"),
               eq(mediaFiles.judgingReady, true),
               lte(mediaFiles.judgingExpiresAt, sql`clock_timestamp()`),
+            ),
+            and(
+              eq(mediaFiles.state, "accepted"),
+              eq(mediaFiles.originalRemoved, false),
+              lte(mediaFiles.originalExpiresAt, sql`clock_timestamp()`),
             ),
           ),
           lte(mediaFiles.availableAt, sql`clock_timestamp()`),
@@ -114,28 +151,11 @@ export async function processMediaJob(callbacks: Callbacks) {
           .where(
             and(eq(mediaFiles.id, file.id), eq(mediaFiles.state, "deleting")),
           );
-      } else if (file.state === "accepted" && file.judgingReady) {
-        await database().transaction(async (tx) => {
-          // The row stays locked so an annual jornada cannot reclaim a copy
-          // while it is being removed.
-          const [expired] = await tx
-            .select({ id: mediaFiles.id })
-            .from(mediaFiles)
-            .where(
-              and(
-                eq(mediaFiles.id, file.id),
-                eq(mediaFiles.state, "accepted"),
-                lte(mediaFiles.judgingExpiresAt, sql`clock_timestamp()`),
-              ),
-            )
-            .for("update");
-          if (!expired) return;
-          await deleteFiles(file.id, ["judging"]);
-          await tx
-            .update(mediaFiles)
-            .set({ judgingReady: false })
-            .where(eq(mediaFiles.id, file.id));
-        });
+      } else if (
+        file.state === "accepted" &&
+        (file.judgingReady || file.judgingExpiresAt)
+      ) {
+        await removeExpired(file.id);
       } else {
         const [claimed] =
           file.state === "accepted"

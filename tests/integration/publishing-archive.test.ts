@@ -1,13 +1,28 @@
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
-import { publicationActors, publicationEvent } from "../publication-fixture";
+import {
+  finishedAnnualEvent,
+  publicationActors,
+  publicationEvent,
+} from "../publication-fixture";
 import { closeDatabase, database } from "../../src/shared/db";
-import { entries, judgingEvents, members } from "../../src/shared/db/schema";
+import {
+  entries,
+  events,
+  judgingEvents,
+  mediaFiles,
+  members,
+} from "../../src/shared/db/schema";
 import type { Claims } from "../../src/modules/authentication/service";
 import { galleryArchive } from "../../src/modules/publishing/archive";
 import {
+  publishAnnualResults,
+  reviewAnnualPublication,
+} from "../../src/modules/publishing/annual";
+import {
+  podiumOriginals,
   publishResults,
   reviewPublication,
 } from "../../src/modules/publishing/service";
@@ -72,6 +87,62 @@ it("streams every accepted photo once with podium originals and gallery previews
   expect(
     await sharp(entries.get("A/obra-1-5-autor-1-5.jpg")!.bytes).metadata(),
   ).toMatchObject({ width: 120, height: 80 });
+});
+
+it("keeps finalists' originals until the annual results and dates the rest", async () => {
+  const { event, winners } = await finishedAnnualEvent(admin);
+  const [jornada] = await database()
+    .select()
+    .from(events)
+    .where(and(eq(events.year, 2026), eq(events.month, 1)));
+  const publish = async () =>
+    publishResults(
+      admin,
+      jornada.id,
+      (await reviewPublication(admin, jornada.id)).token,
+    );
+  await publish();
+  const { snapshot } = await reviewPublication(admin, jornada.id);
+  const dated = async () => {
+    const files = await database()
+      .select({ id: mediaFiles.id })
+      .from(mediaFiles)
+      .where(isNotNull(mediaFiles.originalExpiresAt));
+    return new Set(files.map((file) => file.id));
+  };
+  // Five podium places plus two others: only the top three are finalists.
+  expect(await dated()).toEqual(
+    new Set(
+      snapshot.photos
+        .filter((photo) => !photo.place || photo.place > 3)
+        .map((photo) => photo.mediaId),
+    ),
+  );
+  expect((await podiumOriginals(admin, snapshot.photos)).until).not.toBeNull();
+
+  const last = snapshot.photos.find((photo) => photo.place === 5)!;
+  await deleteFiles(last.mediaId, [false]);
+  await database()
+    .update(mediaFiles)
+    .set({ originalRemoved: true })
+    .where(eq(mediaFiles.id, last.mediaId));
+  const archive = await galleryArchive(admin, jornada.id);
+  const files = readZip(await collect(zipStream(archive.plan)));
+  expect(
+    await sharp(files.get("A/5-quinto-lugar.jpg")!.bytes).metadata(),
+  ).toMatchObject({ width: 120, height: 80 });
+  expect(files.get("LEEME.txt")!.bytes.toString("utf8")).toContain(
+    "PODIO (originales disponibles; el resto en 2048 px)",
+  );
+
+  await publishAnnualResults(
+    admin,
+    event.id,
+    (await reviewAnnualPublication(admin, event.id)).token,
+  );
+  // 33 finalists of the season and the four other photographs of jornada 1.
+  expect(winners).toHaveLength(3);
+  expect((await dated()).size).toBe(37);
 });
 
 it("prefers the immutable publication snapshot for any finished jornada", async () => {

@@ -1,10 +1,15 @@
 import { randomUUID, createHash } from "node:crypto";
 import { Readable, Transform } from "node:stream";
-import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { database, type Transaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { mediaFiles } from "./schema";
-import { MAX_BYTES, photoDetails, uploadSize } from "./rules";
+import {
+  MAX_BYTES,
+  ORIGINAL_RETENTION_DAYS,
+  photoDetails,
+  uploadSize,
+} from "./rules";
 import { putFile, storageConfigured } from "./storage";
 
 export async function allocateFile(
@@ -59,6 +64,36 @@ export async function keepJudgingCopies(tx: Transaction, ids: string[]) {
           isNotNull(mediaFiles.judgingExpiresAt),
         ),
       );
+}
+/** Starts the retention period once; publishing again never extends it. */
+export async function releaseOriginals(tx: Transaction, ids: string[]) {
+  if (ids.length)
+    await tx
+      .update(mediaFiles)
+      .set({
+        originalExpiresAt: sql`clock_timestamp() + make_interval(days => ${ORIGINAL_RETENTION_DAYS})`,
+      })
+      .where(
+        and(inArray(mediaFiles.id, ids), isNull(mediaFiles.originalExpiresAt)),
+      );
+}
+export async function originalRetention(
+  connection: Pick<Transaction, "select">,
+  ids: string[],
+) {
+  if (!ids.length)
+    return new Map<string, { removed: boolean; expiresAt: Date | null }>();
+  const files = await connection
+    .select({
+      id: mediaFiles.id,
+      removed: mediaFiles.originalRemoved,
+      expiresAt: mediaFiles.originalExpiresAt,
+    })
+    .from(mediaFiles)
+    .where(inArray(mediaFiles.id, ids));
+  return new Map(
+    files.map(({ id, removed, expiresAt }) => [id, { removed, expiresAt }]),
+  );
 }
 export async function availableJudgingCopies(
   connection: Pick<Transaction, "select">,

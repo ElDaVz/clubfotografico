@@ -128,6 +128,12 @@ export function formatStart(value: string) {
     timeStyle: "short",
   }).format(new Date(value));
 }
+export function formatDay(value: string | Date) {
+  return new Intl.DateTimeFormat("es-GT", {
+    timeZone: "America/Guatemala",
+    dateStyle: "long",
+  }).format(new Date(value));
+}
 /** Historical year/month storage represents season/jornada for league events. */
 export function periodLabel(year: number, month: number) {
   return `Jornada ${month} · Liga ${year}`;

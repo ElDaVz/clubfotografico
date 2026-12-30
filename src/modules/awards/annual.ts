@@ -60,6 +60,17 @@ export type AnnualReadiness = {
   annualBw: AnnualCandidate[];
 };
 
+/** Winners the annual jornada judges again, so their originals must remain. */
+export function isAnnualFinalist(
+  photo: { id: string; place: number | null },
+  monthlyWinnerId: string | null,
+) {
+  return (
+    photo.id === monthlyWinnerId ||
+    (photo.place !== null && photo.place >= 1 && photo.place <= 3)
+  );
+}
+
 export function annualMissingMessage(readiness: AnnualReadiness): string {
   const parts: string[] = [];
   if (readiness.missingJornadas.length)
@@ -124,7 +135,7 @@ export async function annualReadiness(
     for (const row of finishedIds.map((id) => eventById.get(id)!)) {
       if (row.monthlyWinnerId) qualifiedEntryIds.add(row.monthlyWinnerId);
       for (const placement of row.placements ?? []) {
-        if (placement.place >= 1 && placement.place <= 3) {
+        if (isAnnualFinalist(placement, null)) {
           qualifiedEntryIds.add(placement.id);
           placementByEntryId.set(placement.id, {
             place: placement.place,

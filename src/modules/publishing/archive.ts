@@ -3,6 +3,7 @@ import { database } from "../../shared/db";
 import { AppError, uuid } from "../../shared/errors";
 import { assertAdmin, type Claims } from "../authentication/service";
 import { formatStart } from "../competitions/rules";
+import { originalRetention } from "../media/service";
 import { headFile, openFile } from "../media/storage";
 import { publications } from "./schema";
 import { reviewPublication } from "./service";
@@ -149,7 +150,9 @@ export function galleryManifest(
     lines.push("");
   };
   section(
-    "PODIO (archivos originales)",
+    entries.some((entry) => entry.place !== null && entry.quality === "preview")
+      ? "PODIO (originales disponibles; el resto en 2048 px)"
+      : "PODIO (archivos originales)",
     entries.filter((entry) => entry.place !== null),
   );
   section(
@@ -197,7 +200,16 @@ export async function galleryArchive(
     .limit(1);
   const snapshot =
     published?.snapshot ?? (await reviewPublication(actor, eventId)).snapshot;
-  const entries = archivePhotos(snapshot);
+  const planned = archivePhotos(snapshot);
+  const originals = await originalRetention(
+    database(),
+    planned.map((entry) => entry.photo.mediaId),
+  );
+  const entries = planned.map((entry) =>
+    originals.get(entry.photo.mediaId)?.removed
+      ? { ...entry, quality: "preview" as const }
+      : entry,
+  );
   if (!entries.length)
     throw new AppError("La jornada no tiene fotografías para descargar.", 409);
 

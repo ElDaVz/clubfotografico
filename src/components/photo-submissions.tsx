@@ -10,7 +10,7 @@ import {
 import type { EventView } from "../modules/competitions/service";
 import type { listSubmissions } from "../modules/competitions/submissions";
 import { MAX_BYTES, technicalFields } from "../modules/media/rules";
-import { formatStart } from "../modules/competitions/rules";
+import { formatDay, formatStart } from "../modules/competitions/rules";
 import { PhotoInspection } from "./photo-inspection";
 import { ActionIcon } from "./action-icon";
 import { EventDialog } from "./event-dialog";
@@ -236,11 +236,21 @@ function PhotoSlot({
               termine la validación.
             </p>
           )}
-          {accepted && (
-            <a href={`/api/submissions/${entry!.mediaId}/file?original=1`}>
-              Descargar original
-            </a>
-          )}
+          {accepted &&
+            (entry!.original?.removed ? (
+              <p className="muted">El archivo original ya se eliminó.</p>
+            ) : (
+              <>
+                <a href={`/api/submissions/${entry!.mediaId}/file?original=1`}>
+                  Descargar original
+                </a>
+                {entry!.original?.expiresAt && (
+                  <p className="muted">
+                    Disponible hasta el {formatDay(entry!.original.expiresAt)}.
+                  </p>
+                )}
+              </>
+            ))}
           {pending && (
             <p role="status">
               {entry?.pendingTitle} · En espera de validación.{" "}
@@ -292,7 +302,9 @@ function PhotoSlot({
                 />
               </label>
               <p className="muted">
-                Hasta 35 MB y 100 megapíxeles. Conservamos el archivo original.
+                Hasta 35 MB y 100 megapíxeles. Conserva tu propia copia: los
+                originales se eliminan a partir de 90 días después de publicar
+                los resultados.
               </p>
               <details>
                 <summary>Datos técnicos (Opcional)</summary>

@@ -13,10 +13,13 @@ import { entries } from "../competitions/entries-schema";
 import { members } from "../membership/schema";
 import { mediaFiles } from "../media/schema";
 import { judgingResult } from "../judging/results";
+import { releaseOriginals } from "../media/service";
 import { openFile } from "../media/storage";
 import {
   annualCompetitionKeys,
   annualCompetitionLabels,
+  annualReadiness,
+  annualSnapshotEntries,
   type AnnualCompetitionKey,
 } from "../awards/annual";
 import {
@@ -231,6 +234,12 @@ export async function publishAnnualResults(
         publishedBy: actor.id,
       })
       .returning({ id: annualPublications.id });
+    await releaseOriginals(
+      tx,
+      annualSnapshotEntries(await annualReadiness(tx, snapshot.seasonYear)).map(
+        (photo) => photo.mediaId,
+      ),
+    );
     await recordAudit(tx, actor.id, "annual.published", id, {
       seasonYear: snapshot.seasonYear,
       publicationId: created.id,

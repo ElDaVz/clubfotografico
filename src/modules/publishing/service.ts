@@ -14,7 +14,9 @@ import { members } from "../membership/schema";
 import { mediaFiles } from "../media/schema";
 import { judgingResult } from "../judging/results";
 import { monthlyAwards } from "../awards/schema";
+import { originalRetention, releaseOriginals } from "../media/service";
 import { openFile } from "../media/storage";
+import { isAnnualFinalist } from "../awards/annual";
 import { annualPublications, publications } from "./schema";
 import type { PublicationSnapshot, PublishedPhoto } from "./types";
 
@@ -194,6 +196,18 @@ export async function publishResults(
     await tx
       .insert(publications)
       .values({ id, eventId, snapshot, publishedBy: actor.id });
+    const [annual] = await tx
+      .select({ id: annualPublications.id })
+      .from(annualPublications)
+      .where(eq(annualPublications.seasonYear, snapshot.seasonYear));
+    await releaseOriginals(
+      tx,
+      snapshot.photos
+        .filter(
+          (photo) => annual || !isAnnualFinalist(photo, snapshot.winnerId),
+        )
+        .map((photo) => photo.mediaId),
+    );
     await recordAudit(tx, actor.id, "results.published", eventId, {
       publicationId: id,
       photographs: snapshot.photos.length,
@@ -238,6 +252,26 @@ export async function publicPhoto(publicationId: string, entryId: string) {
       : null;
   if (!photo) throw new AppError("Fotografía no disponible.", 404);
   return openFile(photo.mediaId, true);
+}
+
+/** Tells administrators how long the ZIP can still include podium originals. */
+export async function podiumOriginals(
+  claims: Claims,
+  photos: Pick<PublishedPhoto, "mediaId" | "place">[],
+) {
+  await assertAdmin(claims);
+  const files = await originalRetention(
+    database(),
+    photos.filter((photo) => photo.place !== null).map((p) => p.mediaId),
+  );
+  const pending = [...files.values()].filter((file) => !file.removed);
+  const dates = pending.flatMap((file) =>
+    file.expiresAt ? [file.expiresAt.getTime()] : [],
+  );
+  return {
+    removed: pending.length < files.size,
+    until: dates.length ? new Date(Math.min(...dates)) : null,
+  };
 }
 
 /** A replaced snapshot remains a publication history entry, not the current home collection. */

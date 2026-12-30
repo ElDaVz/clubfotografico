@@ -120,6 +120,13 @@
       "when": 1796014000000,
       "tag": "0016_judging_copy_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796015000000,
+      "tag": "0017_original_retention",
+      "breakpoints": true
     }
   ]
 }

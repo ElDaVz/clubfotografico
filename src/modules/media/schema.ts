@@ -19,6 +19,9 @@ export const mediaFiles = pgTable(
     judgingReady: boolean("judging_ready").notNull().default(false),
     // Null keeps a judging copy available; a date means it is no longer needed.
     judgingExpiresAt: timestamp("judging_expires_at", { withTimezone: true }),
+    // Null keeps the original; publishing results sets its removal date.
+    originalExpiresAt: timestamp("original_expires_at", { withTimezone: true }),
+    originalRemoved: boolean("original_removed").notNull().default(false),
     title: text("title").notNull(),
     technical: jsonb("technical").$type<Record<string, string>>().notNull(),
     hash: text("hash"),

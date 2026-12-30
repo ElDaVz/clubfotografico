@@ -1,6 +1,7 @@
 import { AppError, text } from "../../shared/errors";
 export const MAX_BYTES = 35_000_000;
 export const MAX_PIXELS = 100_000_000;
+export const ORIGINAL_RETENTION_DAYS = 90;
 export const technicalFields = {
   iso: "ISO",
   aperture: "Apertura",

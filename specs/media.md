@@ -1,6 +1,6 @@
 # Photo Storage and Processing
 
-Status: private JPEG submissions and full-resolution judging derivatives implemented; retention remains pending. See the [index](README.md), [architecture](../architecture.md), and [publishing](publishing.md).
+Status: private JPEG submissions and full-resolution judging derivatives implemented; retention implemented. See the [index](README.md), [architecture](../architecture.md), and [publishing](publishing.md).
 
 ## Requirements and technical defaults
 
@@ -23,6 +23,7 @@ Status: private JPEG submissions and full-resolution judging derivatives impleme
 
 - **MED-12:** Judging uses a separate private full-resolution derivative, auto-oriented, uncropped, converted to sRGB, stripped of identifying metadata and encoded at JPEG quality 95. Preserve original bytes. Judges retain native browser pinch zoom where supported, with no Ampliar/Ver foto completa buttons or custom zoom gestures. Administration and projection retain their existing zoom controls. Generate through the durable single-image worker, including existing accepted originals; failed preparation blocks judging readiness and retries. Extend cleanup to the judging derivative.
 - **MED-15:** Judging derivatives are temporary: the worker removes them one day after the event finishes judging, keeping the original and preview. Podium downloads use the originals, so this removal does not affect them. Preparing the annual jornada recreates its finalists' derivatives from their originals, and judging cannot start until all are ready. Event banners never receive one.
+- **MED-16:** The site is not a storage service. Publishing results starts a 90-day period after which the worker removes the originals; previews remain. Annual finalists (places one to three of each division and Foto del mes) keep their originals until 90 days after the annual results are published, because the gala judges them again. Publishing again never extends a date, and an original is never removed without a stored preview. Administrators keep the club's copy through the [ZIP download](publishing.md#administrator-gallery-export), which falls back to previews afterwards.
 
 ## Capacity and cost assumptions
 
@@ -42,7 +43,7 @@ At the R2 Standard rates checked during planning, 10 GB-month is included and ad
 ## Open decisions
 
 - Public metadata policies and changes to the approved judging treatment in MED-12. Judge-facing anonymity is confirmed in JDG-10.
-- Retention of originals and losing entries, deletion requests, publication permissions, backup copies, recovery objectives, and restore validation.
+- Retention for events whose results are never published, deletion requests, publication permissions, backup copies, recovery objectives, and restore validation.
 - Measured storage/request budgets and alerts. Budget notifications are not assumed to be hard spending caps.
 
 ## Availability and event banners

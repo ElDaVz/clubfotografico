@@ -46,12 +46,14 @@ import {
   expireTransfers,
   keepJudgingCopies,
   releaseJudgingCopies,
+  releaseOriginals,
 } from "../../src/modules/media/service";
 import { processMediaJob } from "../../src/modules/media/processing";
 import {
   deleteFiles,
   getFile,
   objectKey,
+  putFile,
   storageConfigured,
   storageClient,
 } from "../../src/modules/media/storage";
@@ -555,6 +557,42 @@ it("MED-15 removes only the expired judging copy and recreates it when needed ag
     judgingExpiresAt: null,
   });
   expect(await getFile(photo.fileId, "judging")).not.toHaveLength(0);
+});
+
+it("MED-16 removes an original only after its date and never without a preview", async () => {
+  const photo = await ready();
+  const update = (values: Partial<typeof mediaFiles.$inferInsert>) =>
+    database()
+      .update(mediaFiles)
+      .set(values)
+      .where(eq(mediaFiles.id, photo.fileId));
+  const entry = async () => (await listSubmissions(member, eventId))[0];
+  await database().transaction((tx) => releaseOriginals(tx, [photo.fileId]));
+  const { expiresAt } = (await entry()).original!;
+  expect(
+    Math.abs(expiresAt!.getTime() - Date.now() - 90 * 86_400_000),
+  ).toBeLessThan(60_000);
+  expect(await processMediaJob(callbacks)).toBe(false);
+  await database().transaction((tx) => releaseOriginals(tx, [photo.fileId]));
+  expect((await entry()).original!.expiresAt).toEqual(expiresAt);
+
+  await update({ originalExpiresAt: new Date(Date.now() - 1000) });
+  const preview = await getFile(photo.fileId, true);
+  await deleteFiles(photo.fileId, [true]);
+  await work();
+  expect((await entry()).original!.removed).toBe(false);
+  expect(await getFile(photo.fileId)).toEqual(photo.bytes);
+
+  await putFile(photo.fileId, preview, preview.length, true);
+  await update({ availableAt: new Date(0) });
+  await work();
+  expect(await entry()).toMatchObject({
+    status: "ready",
+    original: { removed: true },
+  });
+  await expect(getFile(photo.fileId)).rejects.toMatchObject({ status: 404 });
+  expect(await getFile(photo.fileId, true)).toEqual(preview);
+  expect(await processMediaJob(callbacks)).toBe(false);
 });
 
 it("MED-14 keeps banners separate, preserves the accepted banner during failed replacement and blocks early announcement", async () => {

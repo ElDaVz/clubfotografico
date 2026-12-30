@@ -2,9 +2,11 @@ import Link from "next/link";
 import { requireAdmin } from "../../../../../../modules/authentication/session";
 import {
   eventPublicationStatus,
+  podiumOriginals,
   reviewPublication,
 } from "../../../../../../modules/publishing/service";
 import { reviewAnnualPublication } from "../../../../../../modules/publishing/annual";
+import { formatDay } from "../../../../../../modules/competitions/rules";
 import { eventDetails } from "../../../../../../modules/competitions/service";
 import { PublishResults } from "../../../../../../components/publish-results";
 import { PublishAnnualResults } from "../../../../../../components/publish-annual-results";
@@ -80,7 +82,9 @@ export default async function PublicationReview({
         </header>
         <p className={styles.muted}>
           Al publicar, las ganadoras se agregan a la línea de tiempo de Fotos
-          del año sin reemplazar temporadas anteriores.
+          del año sin reemplazar temporadas anteriores. Los originales de las
+          finalistas se eliminan 90 días después: descárgalos con el ZIP de cada
+          jornada.
         </p>
         <section className={styles.podiums} aria-label="Ganadoras anuales">
           {annualReview.snapshot.winners.map((winner) => {
@@ -157,6 +161,7 @@ export default async function PublicationReview({
   const history = review.published
     ? null
     : await eventPublicationStatus(actor, id);
+  const originals = await podiumOriginals(actor, snapshot.photos);
   return (
     <div className={styles.shell}>
       {back}
@@ -183,7 +188,15 @@ export default async function PublicationReview({
               Descargar fotografías (ZIP)
             </a>
             <p className={styles.muted}>
-              Podio en archivos originales; galería en 2048 px.
+              {originals.removed
+                ? "Podio con los originales aún disponibles; las demás en 2048 px."
+                : "Podio en archivos originales; galería en 2048 px."}
+            </p>
+            <p className={styles.muted}>
+              {originals.until
+                ? `Los próximos originales se eliminan el ${formatDay(originals.until)}. Descarga el ZIP antes de esa fecha.`
+                : !originals.removed &&
+                  "Al publicar, los originales se conservan 90 días; los de finalistas, hasta 90 días después de publicar la gala anual."}
             </p>
           </div>
         </div>
