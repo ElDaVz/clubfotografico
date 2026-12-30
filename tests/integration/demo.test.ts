@@ -103,7 +103,7 @@ it("provisions and seeds an isolated demo, refuses unsafe resets, and removes on
             "SELECT count(*)::int AS count FROM media_files WHERE state='accepted' AND judging_ready",
           )
         ).rows[0].count,
-      ).toBe(168);
+      ).toBe(164); // Every entry; event banners have no judging copy.
       const banners = (
         await demo.query(
           "SELECT id,banner_id FROM events WHERE banner_id IS NOT NULL ORDER BY id",

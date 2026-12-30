@@ -19,6 +19,11 @@ import {
   judgingPreparation,
 } from "../competitions/submissions";
 import {
+  availableJudgingCopies,
+  keepJudgingCopies,
+  releaseJudgingCopies,
+} from "../media/service";
+import {
   judges,
   judgeAssignments,
   judgingEvents,
@@ -62,6 +67,15 @@ async function lockEvent(tx: Transaction, id: string) {
     .for("update");
   if (!event) throw new AppError("Prepara primero el panel de jueces.", 404);
   return event;
+}
+/** Annual finalists were already judged, so their copies may have been removed. */
+async function keepAnnualCopies(tx: Transaction, year: number) {
+  await keepJudgingCopies(
+    tx,
+    annualSnapshotEntries(await annualReadiness(tx, year)).map(
+      (photo) => photo.mediaId,
+    ),
+  );
 }
 async function assignments(tx: Transaction, id: string) {
   return tx
@@ -221,7 +235,10 @@ export async function prepareJudging(claims: Claims, id: string) {
       .values({ eventId: id })
       .onConflictDoNothing()
       .returning();
-    if (created.length) await recordAudit(tx, actor.id, "judging.prepared", id);
+    if (created.length) {
+      await recordAudit(tx, actor.id, "judging.prepared", id);
+      if (event.kind === "annual") await keepAnnualCopies(tx, event.year);
+    }
   });
 }
 export async function adminAction(
@@ -356,6 +373,14 @@ export async function adminAction(
         if (!readiness.ready)
           throw new AppError(annualMissingMessage(readiness), 409);
         photos = annualSnapshotEntries(readiness);
+        const mediaIds = photos.map((photo) => photo.mediaId);
+        const available = await availableJudgingCopies(tx, mediaIds);
+        if (mediaIds.some((mediaId) => !available.has(mediaId)))
+          throw new AppError(
+            "Las fotografías de juzgamiento todavía se están preparando.",
+            409,
+          );
+        await keepJudgingCopies(tx, mediaIds);
       } else {
         if (source.startsAt > new Date(clock.rows[0].now))
           throw new AppError("Espera al cierre de inscripciones.", 409);
@@ -538,6 +563,10 @@ export async function adminAction(
           409,
         );
       await saveEvent(tx, event, { state: "finished", projectionHash: null });
+      await releaseJudgingCopies(
+        tx,
+        event.snapshot.map((photo) => photo.mediaId),
+      );
       if (sourceEvent.official) await postFinishedEvent(tx, id, actor.id);
       await recordAudit(tx, actor.id, "judging.finished", id);
       return result;
@@ -699,18 +728,19 @@ export async function readJudging(id: string, viewer: Viewer) {
       viewer.kind === "admin" && isAnnual && event.state === "preparing"
         ? await annualReadiness(tx, sourceEvent.year)
         : null;
-    const annualPhotoCount = annualInfo
-      ? annualInfo.masterShot.length +
-        annualInfo.annualColor.length +
-        annualInfo.annualBw.length
-      : 0;
+    const annualMedia = annualInfo
+      ? annualSnapshotEntries(annualInfo).map((photo) => photo.mediaId)
+      : [];
+    const annualReady = await availableJudgingCopies(tx, annualMedia);
     const preparation =
       viewer.kind === "admin" && event.state === "preparing"
         ? annualInfo
           ? {
               submissionClosed: annualInfo.ready,
-              photoCount: annualPhotoCount,
-              readyCount: annualPhotoCount,
+              photoCount: annualMedia.length,
+              readyCount: annualMedia.filter((mediaId) =>
+                annualReady.has(mediaId),
+              ).length,
               pendingCount: 0,
               canStart: annualInfo.ready,
             }

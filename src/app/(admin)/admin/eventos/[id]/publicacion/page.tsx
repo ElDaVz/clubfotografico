@@ -183,7 +183,7 @@ export default async function PublicationReview({
               Descargar fotografías (ZIP)
             </a>
             <p className={styles.muted}>
-              Podio en alta resolución; galería en 2048 px.
+              Podio en archivos originales; galería en 2048 px.
             </p>
           </div>
         </div>

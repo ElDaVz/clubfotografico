@@ -4,7 +4,9 @@ import {
   viewerFor,
   privateHeaders,
 } from "../../../../../../modules/judging/http";
+import { availableJudgingCopies } from "../../../../../../modules/media/service";
 import { openFile } from "../../../../../../modules/media/storage";
+import { database } from "../../../../../../shared/db";
 import { failure } from "../../../../../../shared/http";
 export async function GET(
   request: Request,
@@ -17,7 +19,10 @@ export async function GET(
       p.entryId,
       await viewerFor(request),
     );
-    const preview = new URL(request.url).searchParams.get("size") === "preview";
+    // Finished events keep only the preview once the judging copy expires.
+    const preview =
+      new URL(request.url).searchParams.get("size") === "preview" ||
+      !(await availableJudgingCopies(database(), [id])).has(id);
     const { body, bytes } = await openFile(id, preview ? true : "judging");
     return new Response(Readable.toWeb(body) as ReadableStream, {
       headers: {

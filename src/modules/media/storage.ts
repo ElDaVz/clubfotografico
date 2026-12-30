@@ -137,8 +137,11 @@ export async function getFile(
   }
   return Buffer.concat(chunks);
 }
-export async function deleteFiles(id: string) {
-  for (const preview of [false, true, "judging"] as const)
+export async function deleteFiles(
+  id: string,
+  versions: readonly (boolean | "judging")[] = [false, true, "judging"],
+) {
+  for (const preview of versions)
     await storageClient().send(
       new DeleteObjectCommand({
         Bucket: process.env.S3_BUCKET,

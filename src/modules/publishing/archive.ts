@@ -27,7 +27,7 @@ const manifestName = "LEEME.txt";
 export type ArchivePhoto = {
   photo: PublishedPhoto;
   path: string;
-  quality: "judging" | "preview";
+  quality: "original" | "preview";
   place: number | null;
 };
 
@@ -90,7 +90,7 @@ export function archivePhotos(snapshot: PublicationSnapshot) {
       if (!photo) continue;
       const path = `${division}/${place}-${placeNames[place - 1]}.jpg`;
       used.add(path);
-      entries.push({ photo, path, quality: "judging", place });
+      entries.push({ photo, path, quality: "original", place });
     }
     for (const photo of photos) {
       if (photo.place !== null) continue;
@@ -149,14 +149,13 @@ export function galleryManifest(
     lines.push("");
   };
   section(
-    "PODIO (alta resolución)",
+    "PODIO (archivos originales)",
     entries.filter((entry) => entry.place !== null),
   );
   section(
     "GALERÍA (2048 px)",
     entries.filter((entry) => entry.place === null),
   );
-  lines.push("No se incluyen archivos originales.", "");
   return lines.join("\r\n");
 }
 
@@ -164,7 +163,7 @@ async function* singleChunk(buffer: Buffer) {
   yield buffer;
 }
 
-async function* fileChunks(mediaId: string, preview: boolean | "judging") {
+async function* fileChunks(mediaId: string, preview: boolean) {
   const { body, bytes } = await openFile(mediaId, preview);
   let read = 0;
   try {
@@ -209,10 +208,7 @@ export async function galleryArchive(
       entries.slice(index, index + 8).map(async (entry, offset) => {
         sizes.set(
           index + offset,
-          await headFile(
-            entry.photo.mediaId,
-            entry.quality === "judging" ? "judging" : true,
-          ),
+          await headFile(entry.photo.mediaId, entry.quality === "preview"),
         );
       }),
     );
@@ -227,11 +223,7 @@ export async function galleryArchive(
     ...entries.map((entry, index) => ({
       name: entry.path,
       bytes: sizes.get(index)!,
-      open: () =>
-        fileChunks(
-          entry.photo.mediaId,
-          entry.quality === "judging" ? "judging" : true,
-        ),
+      open: () => fileChunks(entry.photo.mediaId, entry.quality === "preview"),
     })),
   ];
 

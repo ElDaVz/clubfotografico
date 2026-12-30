@@ -118,6 +118,7 @@ export async function publicationEvent(
       .returning();
     if (store) {
       await putFile(mediaId, preview, preview.length, true);
+      await putFile(mediaId, judging, judging.length);
       await putFile(mediaId, judging, judging.length, "judging");
     }
     photos.push(photo);

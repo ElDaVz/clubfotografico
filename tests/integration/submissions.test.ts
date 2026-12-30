@@ -10,7 +10,15 @@ import {
 } from "../../src/modules/competitions/service";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import sharp from "sharp";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { closeDatabase, database } from "../../src/shared/db";
@@ -34,7 +42,11 @@ import {
   uploadSubmission,
   withdrawSubmission,
 } from "../../src/modules/competitions/submissions";
-import { expireTransfers } from "../../src/modules/media/service";
+import {
+  expireTransfers,
+  keepJudgingCopies,
+  releaseJudgingCopies,
+} from "../../src/modules/media/service";
 import { processMediaJob } from "../../src/modules/media/processing";
 import {
   deleteFiles,
@@ -489,6 +501,62 @@ it("MED-12 backfills judging derivatives for existing accepted photos without ch
   });
 });
 
+it("MED-15 removes only the expired judging copy and recreates it when needed again", async () => {
+  const photo = await ready();
+  const record = async () =>
+    (
+      await database()
+        .select()
+        .from(mediaFiles)
+        .where(eq(mediaFiles.id, photo.fileId))
+    )[0];
+  const expire = () =>
+    database()
+      .update(mediaFiles)
+      .set({ judgingExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(mediaFiles.id, photo.fileId));
+  await database().transaction((tx) =>
+    releaseJudgingCopies(tx, [photo.fileId]),
+  );
+  const remaining =
+    (await record()).judgingExpiresAt!.getTime() - Date.now() - 86_400_000;
+  expect(Math.abs(remaining)).toBeLessThan(60_000);
+  expect(await processMediaJob(callbacks)).toBe(false);
+  expect(await getFile(photo.fileId, "judging")).not.toHaveLength(0);
+
+  await expire();
+  const send = vi
+    .spyOn(storageClient(), "send")
+    .mockRejectedValueOnce(new Error("storage unavailable") as never);
+  await work();
+  send.mockRestore();
+  expect(await record()).toMatchObject({ judgingReady: true, attempts: 1 });
+  await database()
+    .update(mediaFiles)
+    .set({ availableAt: new Date(0) })
+    .where(eq(mediaFiles.id, photo.fileId));
+
+  await work();
+  expect(await record()).toMatchObject({
+    state: "accepted",
+    judgingReady: false,
+  });
+  await expect(getFile(photo.fileId, "judging")).rejects.toMatchObject({
+    status: 404,
+  });
+  expect(await getFile(photo.fileId)).toEqual(photo.bytes);
+  expect(await getFile(photo.fileId, true)).not.toHaveLength(0);
+  expect(await processMediaJob(callbacks)).toBe(false);
+
+  await database().transaction((tx) => keepJudgingCopies(tx, [photo.fileId]));
+  await work();
+  expect(await record()).toMatchObject({
+    judgingReady: true,
+    judgingExpiresAt: null,
+  });
+  expect(await getFile(photo.fileId, "judging")).not.toHaveLength(0);
+});
+
 it("MED-14 keeps banners separate, preserves the accepted banner during failed replacement and blocks early announcement", async () => {
   await database()
     .update(events)
@@ -537,6 +605,12 @@ it("MED-14 keeps banners separate, preserves the accepted banner during failed r
   expect(event.bannerId).toBe(reserved.fileId);
   expect(event.pendingBannerId).toBeNull();
   expect(await database().select().from(entries)).toHaveLength(0);
+  await expect(getFile(reserved.fileId, "judging")).rejects.toMatchObject({
+    status: 404,
+  });
+  expect(
+    await processMediaJob({ accept: acceptBanner, reject: rejectBanner }),
+  ).toBe(false);
   const replacement = await reserveBanner(admin, {
     id: eventId,
     revision: event.revision,

@@ -11,6 +11,7 @@ import {
   publishResults,
   reviewPublication,
 } from "../../src/modules/publishing/service";
+import { deleteFiles } from "../../src/modules/media/storage";
 import { zipStream } from "../../src/shared/zip";
 import { collect, readZip } from "../zip";
 
@@ -39,8 +40,10 @@ it("requires an active administrator and finalized league results", async () => 
   });
 });
 
-it("streams every accepted photo once with podium judging files and gallery previews", async () => {
-  const { event } = await publicationEvent(admin);
+it("streams every accepted photo once with podium originals and gallery previews", async () => {
+  const { event, photos } = await publicationEvent(admin);
+  // Expired judging copies must not affect the download.
+  for (const photo of photos) await deleteFiles(photo.mediaId!, ["judging"]);
   const archive = await galleryArchive(admin, event.id);
   expect(archive).toMatchObject({
     filename: "galeria-2026-jornada-1.zip",

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { database } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { mediaFiles } from "./schema";
@@ -8,7 +8,21 @@ import { deleteFiles, getFile, putFile } from "./storage";
 
 sharp.concurrency(1);
 sharp.cache(false);
-export async function decodePhoto(bytes: Buffer) {
+type Decoded<Judging> = {
+  width: number;
+  height: number;
+  preview: Buffer;
+  judging: Judging;
+};
+export async function decodePhoto(bytes: Buffer): Promise<Decoded<Buffer>>;
+export async function decodePhoto(
+  bytes: Buffer,
+  judged: boolean,
+): Promise<Decoded<Buffer | null>>;
+export async function decodePhoto(
+  bytes: Buffer,
+  judged = true,
+): Promise<Decoded<Buffer | null>> {
   try {
     const options = {
       limitInputPixels: MAX_PIXELS,
@@ -36,13 +50,15 @@ export async function decodePhoto(bytes: Buffer) {
       .jpeg({ quality: 88 })
       .timeout({ seconds: 60 })
       .toBuffer();
-    const judging = await sharp(bytes, options)
-      .autoOrient()
-      .withIccProfile("srgb")
-      .jpeg({ quality: 95 })
-      .timeout({ seconds: 60 })
-      .toBuffer();
-    if (judging.length > 100_000_000)
+    const judging = judged
+      ? await sharp(bytes, options)
+          .autoOrient()
+          .withIccProfile("srgb")
+          .jpeg({ quality: 95 })
+          .timeout({ seconds: 60 })
+          .toBuffer()
+      : null;
+    if (judging && judging.length > 100_000_000)
       throw new Error("Judging derivative too large");
     return { width: metadata.width, height: metadata.height, preview, judging };
   } catch {
@@ -75,6 +91,12 @@ export async function processMediaJob(callbacks: Callbacks) {
             and(
               eq(mediaFiles.state, "accepted"),
               eq(mediaFiles.judgingReady, false),
+              isNull(mediaFiles.judgingExpiresAt),
+            ),
+            and(
+              eq(mediaFiles.state, "accepted"),
+              eq(mediaFiles.judgingReady, true),
+              lte(mediaFiles.judgingExpiresAt, sql`clock_timestamp()`),
             ),
           ),
           lte(mediaFiles.availableAt, sql`clock_timestamp()`),
@@ -92,6 +114,28 @@ export async function processMediaJob(callbacks: Callbacks) {
           .where(
             and(eq(mediaFiles.id, file.id), eq(mediaFiles.state, "deleting")),
           );
+      } else if (file.state === "accepted" && file.judgingReady) {
+        await database().transaction(async (tx) => {
+          // The row stays locked so an annual jornada cannot reclaim a copy
+          // while it is being removed.
+          const [expired] = await tx
+            .select({ id: mediaFiles.id })
+            .from(mediaFiles)
+            .where(
+              and(
+                eq(mediaFiles.id, file.id),
+                eq(mediaFiles.state, "accepted"),
+                lte(mediaFiles.judgingExpiresAt, sql`clock_timestamp()`),
+              ),
+            )
+            .for("update");
+          if (!expired) return;
+          await deleteFiles(file.id, ["judging"]);
+          await tx
+            .update(mediaFiles)
+            .set({ judgingReady: false })
+            .where(eq(mediaFiles.id, file.id));
+        });
       } else {
         const [claimed] =
           file.state === "accepted"
@@ -108,18 +152,20 @@ export async function processMediaJob(callbacks: Callbacks) {
                 .returning();
         if (!claimed) return true;
         const bytes = await getFile(file.id);
-        const decoded = await decodePhoto(bytes);
+        const decoded = await decodePhoto(bytes, !file.judgingExpiresAt);
         await putFile(file.id, decoded.preview, decoded.preview.length, true);
-        await putFile(
-          file.id,
-          decoded.judging,
-          decoded.judging.length,
-          "judging",
-        );
-        await database()
-          .update(mediaFiles)
-          .set({ judgingReady: true })
-          .where(eq(mediaFiles.id, file.id));
+        if (decoded.judging) {
+          await putFile(
+            file.id,
+            decoded.judging,
+            decoded.judging.length,
+            "judging",
+          );
+          await database()
+            .update(mediaFiles)
+            .set({ judgingReady: true })
+            .where(eq(mediaFiles.id, file.id));
+        }
         if (file.state !== "accepted")
           await callbacks.accept(file.id, {
             width: decoded.width,

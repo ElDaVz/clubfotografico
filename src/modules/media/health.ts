@@ -11,7 +11,7 @@ export async function checkMediaDependencies() {
     );
   try {
     await database().execute(
-      sql`SELECT judging_ready, banner_id, pending_banner_id FROM media_files CROSS JOIN events LIMIT 0`,
+      sql`SELECT judging_ready, judging_expires_at, banner_id, pending_banner_id FROM media_files CROSS JOIN events LIMIT 0`,
     );
   } catch (error) {
     const diagnostic = mediaDiagnostic(error);

@@ -17,6 +17,8 @@ export const mediaFiles = pgTable(
     id: uuid("id").primaryKey(),
     state: text("state").notNull(),
     judgingReady: boolean("judging_ready").notNull().default(false),
+    // Null keeps a judging copy available; a date means it is no longer needed.
+    judgingExpiresAt: timestamp("judging_expires_at", { withTimezone: true }),
     title: text("title").notNull(),
     technical: jsonb("technical").$type<Record<string, string>>().notNull(),
     hash: text("hash"),

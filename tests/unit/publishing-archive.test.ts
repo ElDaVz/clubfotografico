@@ -54,17 +54,17 @@ it("names podium photos by place and remaining photos by title and author", () =
   ).toEqual([
     {
       path: "Master/1-primer-lugar.jpg",
-      quality: "judging",
+      quality: "original",
       place: 1,
     },
     {
       path: "Master/2-segundo-lugar.jpg",
-      quality: "judging",
+      quality: "original",
       place: 2,
     },
     { path: "Master/nino-cometa-jose.jpg", quality: "preview", place: null },
     { path: "Master/nino-cometa-jose-2.jpg", quality: "preview", place: null },
-    { path: "A/5-quinto-lugar.jpg", quality: "judging", place: 5 },
+    { path: "A/5-quinto-lugar.jpg", quality: "original", place: 5 },
   ]);
   expect(entries.map((entry) => entry.photo.id)).toEqual([
     photos[0].id,
@@ -117,7 +117,7 @@ it("writes a manifest with file, division, place, credits, category and quality"
   const manifest = galleryManifest(snapshot(photos), entries);
   expect(manifest).toContain("Salón de prueba · Liga 2026 · Jornada 3");
   expect(manifest).toContain("Fotografías: 2 · Podio: 1 · Galería: 1");
-  expect(manifest).toContain("PODIO (alta resolución)");
+  expect(manifest).toContain("PODIO (archivos originales)");
   expect(manifest).toContain("GALERÍA (2048 px)");
   expect(manifest).toContain(
     "1.º Master/1-primer-lugar.jpg — «Primera «luz»» — Ana · Blanco y negro · Tema: Luz natural",
@@ -125,6 +125,6 @@ it("writes a manifest with file, division, place, credits, category and quality"
   expect(manifest).toContain(
     "B/nino-cometa-jose.jpg — «Niño, cometa» — José · Color · Tema: Luz",
   );
-  expect(manifest).toContain("No se incluyen archivos originales.");
+  expect(manifest).not.toContain("No se incluyen");
   expect(manifest).not.toContain("undefined");
 });

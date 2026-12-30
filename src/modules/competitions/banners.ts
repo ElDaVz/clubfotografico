@@ -24,7 +24,7 @@ export async function reserveBanner(
     const event = await lockedEvent(tx, input.id, input.revision);
     if (event.announcedAt)
       throw new AppError("El banner queda bloqueado al anunciar.", 409);
-    const file = await allocateFile(tx, { title: "Banner del evento" });
+    const file = await allocateFile(tx, { title: "Banner del evento" }, false);
     await retireFiles(tx, [event.pendingBannerId]);
     await tx
       .update(events)

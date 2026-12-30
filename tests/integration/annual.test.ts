@@ -1,5 +1,6 @@
 import { decode } from "next-auth/jwt";
-import { eq } from "drizzle-orm";
+import sharp from "sharp";
+import { eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 import {
@@ -12,6 +13,7 @@ import { database, closeDatabase } from "../../src/shared/db";
 import {
   audit,
   leaguePostings,
+  mediaFiles,
   members,
   pointMovements,
 } from "../../src/shared/db/schema";
@@ -27,6 +29,8 @@ import {
   readJudging,
 } from "../../src/modules/judging/service";
 import { judgeLogin, type JudgeClaims } from "../../src/modules/judging/access";
+import { processMediaJob } from "../../src/modules/media/processing";
+import { deleteFiles, getFile, putFile } from "../../src/modules/media/storage";
 import {
   annualPhotoFile,
   publishAnnualResults,
@@ -73,6 +77,19 @@ it("requires eleven finalized jornadas and one annual jornada per season", async
 
 it("judges the three annual competitions and publishes their winners", async () => {
   const jornadas = await annualSeason(admin);
+  // A monthly winner whose judging copy was already removed.
+  const removed = jornadas[4].photos[0].mediaId!;
+  const original = await sharp({
+    create: { width: 160, height: 100, channels: 3, background: "#345" },
+  })
+    .jpeg()
+    .toBuffer();
+  await putFile(removed, original, original.length);
+  await deleteFiles(removed, ["judging"]);
+  await database()
+    .update(mediaFiles)
+    .set({ judgingReady: false, judgingExpiresAt: new Date(0) })
+    .where(eq(mediaFiles.id, removed));
   const { id } = await createEvent(admin, draft);
   await announceEvent(admin, { id, revision: 1 });
   await prepareJudging(admin, id);
@@ -101,6 +118,17 @@ it("judges the three annual competitions and publishes their winners", async () 
     });
     panel.push({ id: decoded!.sub!, version: decoded!.version as number });
   }
+  expect((await read()).admin!.preparation).toMatchObject({
+    photoCount: 33,
+    readyCount: 32,
+    canStart: false,
+  });
+  await expect(act("start")).rejects.toMatchObject({ status: 409 });
+  expect(
+    await processMediaJob({ accept: async () => {}, reject: async () => {} }),
+  ).toBe(true);
+  expect(await getFile(removed, "judging")).not.toHaveLength(0);
+  expect((await read()).admin!.preparation!.canStart).toBe(true);
   await act("start");
   const started = await read();
   const count = (division: string) =>
@@ -146,6 +174,11 @@ it("judges the three annual competitions and publishes their winners", async () 
     status: 409,
   });
   await act("finish");
+  const released = await database()
+    .select({ id: mediaFiles.id })
+    .from(mediaFiles)
+    .where(isNotNull(mediaFiles.judgingExpiresAt));
+  expect(released).toHaveLength(33);
   expect(await database().select().from(leaguePostings)).toHaveLength(0);
   expect(await database().select().from(pointMovements)).toHaveLength(0);
   const { snapshot } = await reviewAnnualPublication(admin, id);

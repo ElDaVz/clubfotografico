@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from "node:crypto";
 import { Readable, Transform } from "node:stream";
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { database, type Transaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { mediaFiles } from "./schema";
@@ -10,6 +10,7 @@ import { putFile, storageConfigured } from "./storage";
 export async function allocateFile(
   tx: Transaction,
   input: Parameters<typeof photoDetails>[0],
+  judged = true,
 ) {
   if (!storageConfigured())
     throw new AppError(
@@ -19,7 +20,12 @@ export async function allocateFile(
   const details = photoDetails(input);
   const [file] = await tx
     .insert(mediaFiles)
-    .values({ id: randomUUID(), state: "reserved", ...details })
+    .values({
+      id: randomUUID(),
+      state: "reserved",
+      judgingExpiresAt: judged ? null : new Date(),
+      ...details,
+    })
     .returning();
   return file;
 }
@@ -30,6 +36,40 @@ export async function retireFiles(tx: Transaction, ids: (string | null)[]) {
       .update(mediaFiles)
       .set({ state: "deleting", availableAt: new Date(Date.now() + 180_000) })
       .where(inArray(mediaFiles.id, values));
+}
+/** Schedules full-resolution judging copies for removal; originals remain. */
+export async function releaseJudgingCopies(tx: Transaction, ids: string[]) {
+  if (ids.length)
+    await tx
+      .update(mediaFiles)
+      .set({
+        judgingExpiresAt: sql`clock_timestamp() + interval '1 day'`,
+      })
+      .where(inArray(mediaFiles.id, ids));
+}
+/** Keeps judging copies, and lets the worker recreate any already removed. */
+export async function keepJudgingCopies(tx: Transaction, ids: string[]) {
+  if (ids.length)
+    await tx
+      .update(mediaFiles)
+      .set({ judgingExpiresAt: null })
+      .where(
+        and(
+          inArray(mediaFiles.id, ids),
+          isNotNull(mediaFiles.judgingExpiresAt),
+        ),
+      );
+}
+export async function availableJudgingCopies(
+  connection: Pick<Transaction, "select">,
+  ids: string[],
+) {
+  if (!ids.length) return new Set<string>();
+  const files = await connection
+    .select({ id: mediaFiles.id })
+    .from(mediaFiles)
+    .where(and(inArray(mediaFiles.id, ids), eq(mediaFiles.judgingReady, true)));
+  return new Set(files.map((file) => file.id));
 }
 export async function transferFile(
   id: string,
