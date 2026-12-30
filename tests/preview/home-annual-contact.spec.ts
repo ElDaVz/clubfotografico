@@ -72,3 +72,17 @@ test("annual collage spreads using the podium hover motion", async ({
     "transform, margin-left",
   );
 });
+
+for (const width of [320, 390, 860])
+  test(`the decorative year stays clear of the annual link at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/home");
+    const annual = page.getByRole("region", { name: "Fotos del año" });
+    const link = await annual
+      .getByRole("link", { name: /Ver las fotos del año/ })
+      .boundingBox();
+    const year = await annual.getByText("2026", { exact: true }).boundingBox();
+    expect(year!.y).toBeGreaterThanOrEqual(link!.y + link!.height);
+  });
