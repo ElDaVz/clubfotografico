@@ -1,0 +1,31 @@
+.password {
+  position: relative;
+}
+.password input[name] {
+  padding-right: 3.25rem;
+}
+/* Edge draws its own control, which would duplicate this one. */
+.password input::-ms-reveal {
+  display: none;
+}
+.toggle {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.toggle:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.toggle:focus-visible {
+  outline-offset: -3px;
+}
