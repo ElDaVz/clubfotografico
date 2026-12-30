@@ -10,7 +10,7 @@ import { readMemberPoints } from "../../../modules/standings/service";
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
-  const { claims, actor } = await requireSession();
+  const { claims, actor } = await requireSession("/mi-cuenta");
   const member = actor.role === "member";
   const [ownEntries, points] = member
     ? await Promise.all([listOwnEntries(claims), readMemberPoints(claims)])

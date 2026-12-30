@@ -1,17 +1,26 @@
 import { ClubLogin } from "../../../components/judge-login";
-import { eventReturnPath } from "../../../modules/authentication/return-path";
+import {
+  loginNotice,
+  loginReturnPath,
+} from "../../../modules/authentication/return-path";
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const returnTo = eventReturnPath((await searchParams).returnTo);
+  const requested = (await searchParams).returnTo;
+  const notice = loginNotice(requested);
   return (
     <section className="narrow">
       <h1>Ingresa al club</h1>
       <p className="muted">Selecciona cómo deseas ingresar.</p>
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
       <div className="panel">
-        <ClubLogin returnTo={returnTo} />
+        <ClubLogin returnTo={loginReturnPath(requested)} />
       </div>
     </section>
   );

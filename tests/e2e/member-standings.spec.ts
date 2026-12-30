@@ -397,7 +397,7 @@ test("member comments and images enforce ownership and revoke an existing sessio
     (await request.get(`/api/tablas/fotos/${ownEntry}/comentarios`)).status(),
   ).toBe(403);
   await page.goto("/tablas");
-  await expect(page).toHaveURL(/\/ingresar$/);
+  await expect(page).toHaveURL(/\/ingresar\?returnTo=%2Ftablas$/);
   const judge = await browser.newContext();
   await judge.addCookies([
     {
@@ -445,7 +445,7 @@ test("member comments and images enforce ownership and revoke an existing sessio
     ).status(),
   ).toBe(403);
   await page.goto("/tablas");
-  await expect(page).toHaveURL(/\/ingresar$/);
+  await expect(page).toHaveURL(/\/ingresar\?returnTo=%2Ftablas$/);
 });
 
 test("member rank remains global beyond pagination and a zero balance remains a participation", async ({

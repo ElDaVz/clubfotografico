@@ -10,7 +10,7 @@ export default async function MemberLeague({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const actor = await requireActor();
+  const actor = await requireActor("/tablas");
   if (actor.role === "admin") redirect("/admin/tablas");
   const view = await readMemberTable(actor, await searchParams).catch(
     (error) => {

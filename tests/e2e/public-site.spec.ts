@@ -240,8 +240,25 @@ for (const width of [375, 1280]) {
     await expect(
       page.getByRole("heading", { name: "Ganadores del mes", exact: true }),
     ).toBeVisible();
-    await page.goto("/mi-cuenta");
-    await expect(page).toHaveURL(/\/ingresar$/);
+    await page.goto("/ingresar");
+    const notice = page.locator("main").getByRole("status");
+    await expect(notice).toHaveCount(0);
+    const member = page.getByRole("navigation", {
+      name: "Navegación de socios",
+    });
+    for (const [name, path, text] of [
+      ["Eventos", "eventos", "Ingresa para ver los eventos del club."],
+      ["Liga", "tablas", "Ingresa para ver la liga."],
+      ["Mi cuenta", "mi-cuenta", "Ingresa para ver tu cuenta."],
+    ]) {
+      await member.getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(
+        new RegExp(`/ingresar\\?returnTo=%2F${path}$`),
+      );
+      await expect(notice).toHaveText(text);
+    }
+    await notice.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath("aviso.png") });
     await page.goto("/admin/socios");
     await expect(page).toHaveURL(/\/ingresar$/);
   });

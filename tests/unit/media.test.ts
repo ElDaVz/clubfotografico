@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { decodePhoto } from "../../src/modules/media/processing";
 import { photoDetails, uploadSize } from "../../src/modules/media/rules";
-import { eventReturnPath } from "../../src/modules/authentication/return-path";
+import {
+  loginNotice,
+  loginReturnPath,
+} from "../../src/modules/authentication/return-path";
 
 describe("MED-08 full JPEG validation and private previews", () => {
   it("preserves composition, applies orientation and strips identifying metadata", async () => {
@@ -82,16 +85,27 @@ describe("MED-08 full JPEG validation and private previews", () => {
       }),
     ).toThrow();
   });
-  it("allows only an internal event destination after login", () => {
-    const destination = "/eventos/12345678-1234-1234-1234-123456789abc";
-    expect(eventReturnPath(destination)).toBe(destination);
+  it("allows only known member destinations after login and explains them", () => {
+    for (const [destination, notice] of [
+      ["/eventos/12345678-1234-1234-1234-123456789abc", /este evento/],
+      ["/eventos", /los eventos/],
+      ["/tablas", /la liga/],
+      ["/mi-cuenta", /tu cuenta/],
+    ] as const) {
+      expect(loginReturnPath(destination)).toBe(destination);
+      expect(loginNotice(destination)).toMatch(notice);
+    }
     for (const value of [
       "https://evil.example",
       "//evil.example",
       "/eventos/../admin",
       "/admin",
-      [destination],
-    ])
-      expect(eventReturnPath(value)).toBe("/mi-cuenta");
+      "toString",
+      ["/eventos"],
+      undefined,
+    ]) {
+      expect(loginReturnPath(value)).toBe("/mi-cuenta");
+      expect(loginNotice(value)).toBeNull();
+    }
   });
 });

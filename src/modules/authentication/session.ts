@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "./options";
-import { eventReturnPath } from "./return-path";
+import { loginReturnPath } from "./return-path";
 import { resolveActor } from "./service";
 
 export async function currentActor() {
@@ -16,7 +16,7 @@ export async function requireSession(returnTo?: string) {
   if (!claims || !actor)
     redirect(
       returnTo
-        ? `/ingresar?returnTo=${encodeURIComponent(eventReturnPath(returnTo))}`
+        ? `/ingresar?returnTo=${encodeURIComponent(loginReturnPath(returnTo))}`
         : "/ingresar",
     );
   return { claims, actor };

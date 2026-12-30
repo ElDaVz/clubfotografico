@@ -16,6 +16,7 @@ Status: member account direction confirmed; first-slice defaults approved in [on
 
 ## Acceptance scenarios
 
+- Opening Mi cuenta, Eventos or Liga without a session shows the login with a notice naming that destination, and signing in continues there.
 - A member invitation can never create an administrator, and a replaced, cancelled or expired administrator link fails.
 - Two administrators disabling each other at once leave exactly one enabled.
 - Importing an approved member creates a roster identity without requiring an activated account or an email address.

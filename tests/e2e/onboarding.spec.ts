@@ -92,7 +92,7 @@ test("admin creates a member; activation, login, recovery and deactivation work"
       memberPage.getByRole("heading", { name: "Ingresa al club" }),
     ).toBeVisible();
     await memberPage.goto("/mi-cuenta");
-    await expect(memberPage).toHaveURL(/\/ingresar$/);
+    await expect(memberPage).toHaveURL(/\/ingresar\?returnTo=%2Fmi-cuenta$/);
     await login(memberPage, "persona.prueba");
 
     await page.reload();
@@ -120,7 +120,7 @@ test("admin creates a member; activation, login, recovery and deactivation work"
       "Contraseña actualizada",
     );
     await memberPage.goto("/mi-cuenta");
-    await expect(memberPage).toHaveURL(/\/ingresar$/);
+    await expect(memberPage).toHaveURL(/\/ingresar\?returnTo=%2Fmi-cuenta$/);
     await login(memberPage, "persona.prueba", replacement);
     await page.getByRole("tab", { name: "Perfil", exact: true }).click();
     await page.getByRole("dialog").getByLabel("Membresía activa").uncheck();
@@ -132,7 +132,7 @@ test("admin creates a member; activation, login, recovery and deactivation work"
       "Socio actualizado.",
     );
     await memberPage.reload();
-    await expect(memberPage).toHaveURL(/\/ingresar$/);
+    await expect(memberPage).toHaveURL(/\/ingresar\?returnTo=%2Fmi-cuenta$/);
   } finally {
     await context.close();
   }

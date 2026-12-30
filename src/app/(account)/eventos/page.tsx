@@ -5,7 +5,7 @@ import { MemberEventList } from "../../../components/member-event-list";
 
 export const dynamic = "force-dynamic";
 export default async function MemberEvents() {
-  const { claims, actor } = await requireSession();
+  const { claims, actor } = await requireSession("/eventos");
   const [events, entries] = await Promise.all([
     listEvents(claims),
     listOwnEntries(claims),

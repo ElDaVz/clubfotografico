@@ -276,6 +276,14 @@ main:focus {
   border-left: 3px solid var(--accent);
   padding-left: 1rem;
 }
+.notice {
+  margin: 1.5rem 0 0;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  font-weight: 600;
+}
 .muted {
   color: var(--muted);
 }
