@@ -37,6 +37,8 @@ Every `main` commit that passes all checks publishes an image tagged with its fu
 2. Set `APP_IMAGE=ghcr.io/eldavz/clubfotografico:<commit>` in `production.env`.
 3. Run `docker compose --env-file production.env pull`, then `docker compose --env-file production.env up -d`, and check `/api/health`.
 
+When a release changes `compose.yml`, `Caddyfile` or the scripts in this folder, copy them to the server before step 3. A new `Caddyfile` also needs `docker compose --env-file production.env restart proxy`.
+
 To return, set the previous commit and repeat step 3. Migrations are not undone, so they must stay compatible with the preceding version. Avoid updates during judging.
 
 ## Database copies
