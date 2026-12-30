@@ -16,6 +16,15 @@
   gap: 2rem;
   min-width: 0;
 }
+.wideNavigation {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.compactMenu {
+  display: none;
+}
 .sidebar a {
   color: #ededed;
   text-decoration: none;
@@ -154,39 +163,64 @@
   margin-bottom: 1rem;
 }
 @media (max-width: 60rem) {
+  :global(html):has(.shell) {
+    scroll-padding-top: 5rem;
+  }
+  /* A grid row would confine the sticky bar to its own height. */
   .shell {
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
   }
   .sidebar {
-    position: static;
+    z-index: 20;
     height: auto;
     overflow: visible;
-    padding: 1rem 1.25rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
     gap: 1rem;
+    padding: 0.7rem 1.25rem;
   }
-  .sidebar nav {
+  .sidebar :global(.brand) {
+    width: 7rem;
+    padding: 0;
+  }
+  .wideNavigation {
+    display: none;
+  }
+  .compactMenu {
+    --menu-line: var(--gray);
+    display: block;
+  }
+  .compactPanel {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100svh - 100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem 1.25rem 1.25rem;
+    border-top: 1px solid #ffffff24;
+    background: var(--text);
+    box-shadow: 0 1rem 2rem #0004;
+  }
+  .compactPanel nav {
+    gap: 0.25rem;
+    padding-block: 0.5rem 1rem;
+  }
+  .compactPanel nav a {
     display: flex;
-    overflow: auto;
-    padding: 4px;
-    margin: -4px;
-  }
-  .sidebar nav a {
-    white-space: nowrap;
+    align-items: center;
+    min-height: 3rem;
+    padding-block: 0.5rem;
   }
   .sidebarFoot {
     margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 0;
-    gap: 1rem;
-  }
-  .sidebar :global(.brand) {
-    width: 10rem;
+    padding: 0.75rem 1rem 0;
+    gap: 0.25rem;
+    border-top: 1px solid #ffffff24;
+    font-size: 0.95rem;
   }
   .sidebarFoot button {
-    padding: 0.4rem 0.8rem;
-    min-height: 2.75rem;
+    margin-top: 0.5rem;
   }
   .grid {
     grid-template-columns: minmax(0, 1fr);

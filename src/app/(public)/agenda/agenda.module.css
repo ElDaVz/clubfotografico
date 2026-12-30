@@ -472,7 +472,7 @@
 
 .eventFacts {
   position: sticky;
-  top: 1.5rem;
+  top: calc(var(--sticky-header, 0px) + 1.5rem);
   padding: 1.5rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;

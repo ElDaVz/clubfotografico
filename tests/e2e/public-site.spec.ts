@@ -430,6 +430,12 @@ for (const width of [375, 768]) {
       headerBounds.y + headerBounds.height,
     );
     expect(menuBounds.y + menuBounds.height).toBeLessThanOrEqual(900);
+    // Edge to edge, and still at hand further down the page.
+    expect(menuBounds.x).toBe(0);
+    expect(menuBounds.width).toBe(width);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect(toggle).toBeInViewport();
+    expect((await page.locator("header").boundingBox())!.y).toBe(0);
     await page.keyboard.press("Tab");
     await expect(
       navigation.getByRole("link", { name: "Inicio", exact: true }),
@@ -441,7 +447,11 @@ for (const width of [375, 768]) {
     await expect(navigation).toBeHidden();
     await expect(toggle).toBeFocused();
     await toggle.click();
-    await page.mouse.click(4, 150);
+    // The panel spans the full width, so only the page below it is outside.
+    const openPanel = (await navigation.boundingBox())!;
+    const below = openPanel.y + openPanel.height + 20;
+    expect(below).toBeLessThan(900);
+    await page.mouse.click(4, below);
     await expect(toggle.locator("..")).not.toHaveAttribute("open");
     await toggle.click();
     await page.keyboard.press("Shift+Tab");

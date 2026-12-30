@@ -118,11 +118,40 @@ for (const width of [375, 1280]) {
         exact: true,
       }),
     ).toHaveCount(0);
+    const menu = page.getByRole("button", { name: "Menú", exact: true });
+    const navigation = page.getByRole("navigation", { name: "Administración" });
+    if (width === 375) {
+      const bar = page.locator("aside");
+      expect((await bar.boundingBox())!.height).toBeLessThan(90);
+      await page.evaluate(() => window.scrollTo(0, 600));
+      expect((await bar.boundingBox())!.y).toBe(0);
+      await menu.click();
+      for (const label of [
+        "Resumen general",
+        "Socios",
+        "Eventos",
+        "Jueces",
+        "Tabla de liga",
+        "Administradores",
+      ]) {
+        const link = navigation.getByRole("link", { name: label, exact: true });
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await expect(
+        page.getByRole("button", { name: "Cerrar sesión" }),
+      ).toBeInViewport();
+      await page.screenshot({ path: testInfo.outputPath("admin-menu.png") });
+    } else await expect(menu).toHaveCount(0);
     await expect(
-      page
-        .getByRole("navigation", { name: "Administración" })
-        .getByRole("link", { name: "Resumen general" }),
+      navigation.getByRole("link", { name: "Resumen general" }),
     ).toHaveAttribute("aria-current", "page");
+    if (width === 375) {
+      await page.keyboard.press("Escape");
+      await expect(navigation).toHaveCount(0);
+      await expect(menu).toBeFocused();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
     const metrics = page.getByRole("region", {
       name: "Resumen del padrón y calendario",
     });
@@ -237,10 +266,12 @@ for (const width of [375, 1280]) {
       path: testInfo.outputPath("members.png"),
       fullPage: true,
     });
-    await page
-      .getByRole("navigation", { name: "Administración" })
+    if (width === 375) await menu.click();
+    await navigation
       .getByRole("link", { name: "Eventos", exact: true })
       .click();
+    await expect(page).toHaveURL(/\/admin\/eventos$/);
+    if (width === 375) await expect(navigation).toHaveCount(0);
     await page.goto(`/admin/eventos?seasonYear=${year}`);
     const firstJornada = page.getByRole("article", {
       name: "Jornada 1",

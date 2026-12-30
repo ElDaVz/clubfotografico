@@ -20,6 +20,22 @@
   break-inside: avoid;
   margin: 0 0 14px;
 }
+.cover {
+  --gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+.cover .photo {
+  --share: var(--desktop-share);
+  --before: var(--desktop-before);
+  --after: var(--desktop-after);
+  --free: calc(100% - var(--desktop-gaps) * var(--gap));
+  /* The sliver avoids wrapping when browsers round fractional widths up. */
+  flex: 0 0 calc(var(--free) * var(--share) - 0.05px);
+  min-width: 0;
+  margin: 0 calc(var(--free) * var(--after)) 0 calc(var(--free) * var(--before));
+}
 .thumbnail {
   display: block;
   width: 100%;
@@ -101,6 +117,12 @@
   .collection {
     columns: 2;
   }
+  .cover .photo {
+    --share: var(--tablet-share);
+    --before: var(--tablet-before);
+    --after: var(--tablet-after);
+    --free: calc(100% - var(--tablet-gaps) * var(--gap));
+  }
 }
 @media (max-width: 40rem) {
   .collection {
@@ -108,6 +130,15 @@
   }
   .collection .photo {
     margin-bottom: 8px;
+  }
+  .cover {
+    --gap: 8px;
+  }
+  .cover .photo {
+    --share: var(--phone-share);
+    --before: var(--phone-before);
+    --after: var(--phone-after);
+    --free: calc(100% - var(--phone-gaps) * var(--gap));
   }
 }
 

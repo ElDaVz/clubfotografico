@@ -37,10 +37,6 @@
 }
 .menu {
   display: none;
-  min-width: 0;
-}
-.menuToggle {
-  display: none;
 }
 .navigation {
   display: flex;
@@ -95,60 +91,57 @@
   font-size: 0.75rem;
 }
 @media (max-width: 75rem) {
+  .shell {
+    /* Sticky elements below the header start at this height. */
+    --sticky-header: 4.6rem;
+  }
+  .header {
+    position: sticky;
+    top: 0;
+    height: var(--sticky-header);
+  }
   .masthead {
-    flex-wrap: wrap;
+    height: 100%;
+    padding-block: 0;
   }
   .masthead :global(.brand-logo) {
     width: 7rem;
     height: auto;
   }
-  .menu {
-    display: block;
-  }
-  .navigation {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-  .navigation a {
-    font-size: 0.95rem;
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
-  }
-  .navigation .login {
-    justify-content: center;
-    margin-top: 0.5rem;
-  }
   .desktopNavigation {
     display: none;
   }
-  .menuToggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--bg);
-    color: var(--text);
-    cursor: pointer;
-    font-size: 0.9rem;
+  .menu {
+    display: block;
   }
   .menu .navigation {
     position: absolute;
-    z-index: 20;
-    right: var(--header-inset);
-    top: calc(100% + 0.5rem);
-    width: min(22rem, calc(100vw - 2.5rem));
-    max-height: calc(100svh - 7rem);
+    top: calc(100% + 1px);
+    inset-inline: 0;
+    max-height: calc(100svh - 100% - 1px);
     overflow-y: auto;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    overscroll-behavior: contain;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0.25rem var(--header-inset) 1.25rem;
+    border-bottom: 1px solid var(--line);
     background: var(--bg);
     box-shadow: 0 1rem 2rem #0002;
+  }
+  .menu .navigation a {
+    min-height: 3.25rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+    font-size: 1.0625rem;
+  }
+  .menu .navigation .login {
+    justify-content: center;
+    min-height: 3rem;
+    margin-top: 1.25rem;
+    border: 0;
+    color: #fff;
+    font-size: 1rem;
   }
 }
 @media (max-width: 40rem) {
@@ -164,20 +157,6 @@
     flex-direction: column;
     gap: 1.5rem;
   }
-}
-
-.menuToggle {
-  list-style: none;
-}
-.menuToggle::-webkit-details-marker {
-  display: none;
-}
-.menuCross,
-.menu[open] .menuBars {
-  display: none;
-}
-.menu[open] .menuCross {
-  display: block;
 }
 
 @media (min-width: 65.001rem) and (max-width: 80rem) {

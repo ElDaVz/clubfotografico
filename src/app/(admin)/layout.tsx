@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "../../modules/authentication/session";
 import { SiteBrand } from "../../components/site-brand";
 import { AdminNav } from "../../components/admin-nav";
+import { DisclosureMenu } from "../../components/disclosure-menu";
 import { Logout } from "../../components/logout";
 import styles from "./admin.module.css";
 
@@ -12,16 +13,30 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   await requireAdmin();
+  const navigation = (
+    <>
+      <AdminNav />
+      <div className={styles.sidebarFoot}>
+        <Link href="/mi-cuenta">Mi cuenta</Link>
+        <Link href="/home">Ver sitio público ↗</Link>
+        <Logout />
+      </div>
+    </>
+  );
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <SiteBrand href="/admin" />
-        <AdminNav />
-        <div className={styles.sidebarFoot}>
-          <Link href="/mi-cuenta">Mi cuenta</Link>
-          <Link href="/home">Ver sitio público ↗</Link>
-          <Logout />
-        </div>
+        <div className={styles.wideNavigation}>{navigation}</div>
+        <DisclosureMenu
+          panelId="admin-navigation"
+          compactQuery="(max-width: 60rem)"
+          className={styles.compactMenu}
+        >
+          <div id="admin-navigation" className={styles.compactPanel}>
+            {navigation}
+          </div>
+        </DisclosureMenu>
       </aside>
       <div className={styles.workspace}>
         <header className={styles.topbar}>

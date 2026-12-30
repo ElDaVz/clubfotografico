@@ -66,6 +66,8 @@ for (const width of [375, 834, 1280, 1920]) {
     }
     expect(states[0]).toEqual(states[1]);
     expect(states[0].header.background).toBe("rgb(248, 248, 248)");
-    expect(states[0].header.position).toBe("relative");
+    expect(states[0].header.position).toBe(
+      width <= 1200 ? "sticky" : "relative",
+    );
   });
 }
