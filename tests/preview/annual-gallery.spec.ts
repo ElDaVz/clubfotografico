@@ -29,7 +29,7 @@ for (const width of [375, 834, 1280]) {
           items.map((item) => Number((item as HTMLElement).dataset.year)),
         ),
     ).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
-    // Color photographs carry only their year, never a sequence number.
+    // Photographs carry only their year, never a sequence number.
     await expect(archive.getByText(/^0\d$/)).toHaveCount(0);
     const trigger = archive.getByRole("button", { name: /^Ampliar/ }).first();
     await trigger.click();
@@ -51,11 +51,14 @@ for (const width of [375, 834, 1280]) {
       .getByRole("link", { name: "Blanco y negro", exact: true })
       .click();
     await expect(page).toHaveURL(/categoria=blanco-y-negro/);
-    await expect(
-      page
-        .getByRole("region", { name: "Archivo · Blanco y negro", exact: true })
-        .getByRole("article"),
-    ).toHaveCount(9);
+    const monochrome = page.getByRole("region", {
+      name: "Archivo · Blanco y negro",
+      exact: true,
+    });
+    await expect(monochrome.getByRole("article")).toHaveCount(9);
+    await expect(monochrome.getByText(/^0\d$/)).toHaveCount(0);
+    await monochrome.getByRole("article").nth(1).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath("monochrome.png") });
     await page.goBack();
     await expect(
       categories.getByRole("link", { name: "Color", exact: true }),
@@ -153,21 +156,10 @@ test("annual category changes preserve scroll and reveal the archive smoothly", 
   await expect(firstYear).toHaveCSS("color", "rgba(0, 0, 0, 0)");
   await expect(firstYear).toHaveCSS("background-image", /linear-gradient/);
   await expect(backdrop).toHaveAttribute("data-backdrop-year", "2018");
-  const timeline = colorArchive.locator("[data-timeline]");
-  const progressBefore = await timeline.evaluate((element) =>
-    Number(element.style.getPropertyValue("--progress")),
-  );
   const thirdEntry = colorArchive.getByRole("article").nth(2);
   await thirdEntry.scrollIntoViewIfNeeded();
   await expect(thirdEntry).toHaveAttribute("data-current", "true");
   await expect(backdrop).toHaveAttribute("data-backdrop-year", "2020");
-  await expect
-    .poll(() =>
-      timeline.evaluate((element) =>
-        Number(element.style.getPropertyValue("--progress")),
-      ),
-    )
-    .toBeGreaterThan(progressBefore);
   await expect
     .poll(() =>
       backdrop.boundingBox().then((box) => Math.abs(box?.y ?? Infinity)),

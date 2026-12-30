@@ -169,11 +169,6 @@ export function AnnualGallery({
       frame = 0;
       const midpoint = window.innerHeight * 0.5;
       const box = timeline.getBoundingClientRect();
-      const value = box.height > 0 ? (midpoint - box.top) / box.height : 0;
-      timeline.style.setProperty(
-        "--progress",
-        String(Math.min(1, Math.max(0, value))),
-      );
       // The veil arrives and leaves with the timeline instead of having edges.
       const inside = Math.min(midpoint - box.top, box.bottom - midpoint);
       const reach = Math.min(1, Math.max(0, inside / (midpoint * 0.8)));
@@ -384,11 +379,6 @@ export function AnnualGallery({
                           } as CSSProperties
                         }
                       />
-                    )}
-                    {category !== "color" && (
-                      <span className={styles.node} aria-hidden="true">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
                     )}
                     <p className={styles.backYear} aria-hidden="true">
                       {photo.seasonYear}

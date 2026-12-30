@@ -14,6 +14,7 @@ it("exposes only the curated 2018–2026 annual archive", () => {
   }
   expect(archive["master-shot"][0]).toMatchObject({
     seasonYear: 2026,
+    category: "bw",
     award: { label: "Master Shot", seasonYear: 2026 },
   });
 });

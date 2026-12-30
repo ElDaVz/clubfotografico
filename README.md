@@ -205,9 +205,9 @@ Verificación focalizada (solo en una base `_test` y un bucket `-test`): `npm ru
 
 ## Fotos del año
 
-Abre `/fotos-del-ano` desde la navegación pública. Color y Blanco y negro muestran una línea de tiempo por temporada; Master Shot tiene una presentación oscura y un estado vacío propio. El selector mantiene la categoría en la URL y funciona sin JavaScript. Consulta las [reglas del archivo anual](specs/awards.md#public-annual-archive-presentation).
+Abre `/fotos-del-ano` desde la navegación pública. Color y Blanco y negro muestran una fotografía por temporada; Master Shot tiene una presentación oscura y un estado vacío propio. El selector mantiene la categoría en la URL y funciona sin JavaScript. Consulta las [reglas del archivo anual](specs/awards.md#public-annual-archive-presentation).
 
-En `npm run dev` y `npm run demo`, la colección está identificada como demostración. El enlace **Mostrar Master Shot con fotografías de ejemplo** permite revisar la presentación poblada; otra pulsación vuelve al estado vacío. Producción no muestra esas fotografías ni habilita ejemplos por parámetros de URL. Para revisión manual, cambia categoría, abre y cierra una fotografía, navega atrás/adelante y repite en móvil.
+El archivo histórico es el mismo en desarrollo, demo y producción. Para revisión manual, cambia categoría, abre y cierra una fotografía, navega atrás/adelante y repite en móvil.
 
 Para publicar una temporada, aplica `npm run db:migrate` (migraciones `0013` y `0014`). Con las once jornadas finalizadas, prepara la **Jornada anual** en `/admin/eventos`, anúnciala y juzga Master Shot, Color y Blanco y negro. Al finalizar, abre **Publicar resultados anuales** en el detalle, revisa las ganadoras y confirma. Se agregan a `/fotos-del-ano` y solo sustituyen la misma temporada y categoría del archivo. La publicación es definitiva en esta versión: no hay despublicación ni corrección desde la interfaz.
 
