@@ -3,7 +3,7 @@ import { bootstrapAdmin } from "../../src/modules/authentication/service";
 import { closeDatabase } from "../../src/shared/db";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
-const password = "una frase sintética suficientemente larga";
+const password = "una frase sintética suficientemente larga #7";
 async function login(page: Page, username: string, secret = password) {
   await page.goto("/ingresar");
   await page.getByLabel("Usuario", { exact: true }).fill(username);
@@ -108,7 +108,7 @@ test("admin creates a member; activation, login, recovery and deactivation work"
       .click();
     const recovery = await page.getByLabel("Enlace de invitación").inputValue();
     await memberPage.goto(recovery);
-    const replacement = "una nueva frase sintética suficientemente larga";
+    const replacement = "Xela#2027";
     await memberPage
       .getByLabel("Contraseña", { exact: true })
       .fill(replacement);

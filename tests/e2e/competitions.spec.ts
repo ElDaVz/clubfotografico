@@ -25,7 +25,7 @@ import { closeDatabase, database } from "../../src/shared/db";
 import { sql } from "drizzle-orm";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
-const password = "una frase sintética para eventos del club";
+const password = "una frase sintética para eventos del club #7";
 const year = new Date().getUTCFullYear() + 2;
 let admin: Claims;
 async function login(page: Page, username: string) {

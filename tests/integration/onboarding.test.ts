@@ -28,7 +28,7 @@ import {
 } from "../../src/modules/membership/service";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
-const password = "una frase de prueba suficientemente larga";
+const password = "una frase de prueba suficientemente larga #7";
 let admin: Claims;
 let passwordHash: string;
 function token(invitation: { link: string }) {
@@ -203,7 +203,17 @@ describe("ONB identity and membership transactions", () => {
       "recovery",
       "whatsapp",
     );
-    const replacement = "otra frase larga para la recuperación";
+    const replacement = "Xela#2027";
+    await expect(
+      redeemInvitation(
+        {
+          token: token(invitation),
+          purpose: "recovery",
+          password: "soloLetras",
+        },
+        "integration",
+      ),
+    ).rejects.toThrow("Usa al menos 8 caracteres");
     await redeemInvitation(
       { token: token(invitation), purpose: "recovery", password: replacement },
       "integration",
