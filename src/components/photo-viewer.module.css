@@ -111,6 +111,12 @@
   transform-origin: center;
   box-shadow: 0 20px 50px -20px #000b;
 }
+.waiting {
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+  pointer-events: none;
+}
 .unavailable {
   display: grid;
   place-content: center;

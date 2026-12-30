@@ -15,7 +15,7 @@ import { publicationMonth } from "../../src/modules/publishing/presentation";
 import { parseMonthList } from "../../src/modules/publishing/import-list";
 import {
   currentPublication,
-  publicPhoto,
+  publicPhotoFile,
   publishResults,
   reviewPublication,
 } from "../../src/modules/publishing/service";
@@ -85,8 +85,10 @@ it("publishes a month with its credits and never creates events, members or poin
   ]);
   expect(published.winnerId).toBe(published.photos[0].id);
   expect(published.coverIds).toHaveLength(3);
-  const { body } = await publicPhoto(published.id, published.photos[1].id);
-  body.destroy();
+  const file = await publicPhotoFile(published.id, published.photos[1].id);
+  expect(await headFile(file, true)).toBeGreaterThan(0);
+  expect(await headFile(file, "light")).toBeGreaterThan(0);
+  expect(published.photos[1].blur).toMatch(/^data:image\/webp;base64,/);
   // The club keeps the originals; only the public size is stored.
   await expect(headFile(published.photos[0].id, false)).rejects.toThrow();
 

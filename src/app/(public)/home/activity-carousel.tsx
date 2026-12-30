@@ -176,7 +176,7 @@ export function ActivityCarousel() {
                     }}
                   >
                     <Image
-                      src={photo.thumbnail}
+                      src={photo.light}
                       alt={copy !== 1 ? "" : photo.alt}
                       width={photo.width}
                       height={photo.height}

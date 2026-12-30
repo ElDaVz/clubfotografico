@@ -15,7 +15,8 @@ import { mediaFiles } from "../media/schema";
 import { judgingResult } from "../judging/results";
 import { monthlyAwards } from "../awards/schema";
 import { originalRetention, releaseOriginals } from "../media/service";
-import { openFile } from "../media/storage";
+import { blurredHint } from "../media/processing";
+import { getFile, headFile } from "../media/storage";
 import { isAnnualFinalist } from "../awards/annual";
 import { annualPublications, publications } from "./schema";
 import type { PublicationSnapshot, PublishedPhoto } from "./types";
@@ -179,9 +180,14 @@ export async function publishResults(
       409,
     );
   // Check actual preview availability before the transaction; never hold the identity lock during storage IO.
+  const blurs = new Map<string, string>();
   for (const photo of review.snapshot.photos) {
-    const { body } = await openFile(photo.mediaId, true);
-    body.destroy();
+    await headFile(photo.mediaId, true);
+    // The blurred hint is decorative: its absence never blocks the results.
+    await getFile(photo.mediaId, "light")
+      .then(blurredHint)
+      .then((blur) => blurs.set(photo.id, blur))
+      .catch(() => undefined);
   }
   await identityTransaction(async (tx) => {
     const actor = await assertAdmin(claims, tx);
@@ -198,9 +204,18 @@ export async function publishResults(
       .set({ active: false })
       .where(eq(publications.active, true));
     const id = randomUUID();
-    await tx
-      .insert(publications)
-      .values({ id, eventId, snapshot, publishedBy: actor.id });
+    await tx.insert(publications).values({
+      id,
+      eventId,
+      snapshot: {
+        ...snapshot,
+        photos: snapshot.photos.map((photo) => ({
+          ...photo,
+          blur: blurs.get(photo.id),
+        })),
+      },
+      publishedBy: actor.id,
+    });
     const [annual] = await tx
       .select({ id: annualPublications.id })
       .from(annualPublications)
@@ -234,6 +249,8 @@ export async function currentPublication() {
     photos: s.photos.map((p) => ({
       id: p.id,
       src: `/api/publicaciones/${row.id}/fotos/${p.id}`,
+      light: `/api/publicaciones/${row.id}/fotos/${p.id}?vista=ligera`,
+      blur: p.blur,
       title: p.title,
       alt: p.alt,
       width: p.width,
@@ -247,7 +264,7 @@ export async function currentPublication() {
     })),
   };
 }
-export async function publicPhoto(publicationId: string, entryId: string) {
+export async function publicPhotoFile(publicationId: string, entryId: string) {
   uuid(publicationId);
   uuid(entryId);
   const row = await activePublication(database());
@@ -256,7 +273,7 @@ export async function publicPhoto(publicationId: string, entryId: string) {
       ? row.snapshot.photos.find((p) => p.id === entryId)
       : null;
   if (!photo) throw new AppError("Fotografía no disponible.", 404);
-  return openFile(photo.mediaId, true);
+  return photo.mediaId;
 }
 
 /** Tells administrators how long the ZIP can still include podium originals. */

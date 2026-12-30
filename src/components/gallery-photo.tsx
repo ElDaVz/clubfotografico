@@ -7,6 +7,10 @@ import styles from "./gallery-collection.module.css";
 export type GalleryPhotoData = {
   id: string;
   src: string;
+  /** Smaller copy for pages; `src` opens when the photograph is enlarged. */
+  light?: string;
+  /** Tiny embedded image shown until the light copy arrives. */
+  blur?: string;
   title: string;
   alt: string;
   width: number;
@@ -34,10 +38,12 @@ export function GalleryPhoto({ photo }: { photo: GalleryPhotoData }) {
   ) : (
     <Image
       className={styles.image}
-      src={photo.src}
+      src={photo.light ?? photo.src}
       alt={photo.alt}
       width={photo.width}
       height={photo.height}
+      placeholder={photo.blur ? "blur" : "empty"}
+      blurDataURL={photo.blur}
       unoptimized
       onError={() => setFailed(true)}
     />

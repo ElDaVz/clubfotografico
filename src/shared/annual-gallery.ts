@@ -1,4 +1,5 @@
 import type { GalleryPhotoData } from "../components/gallery-photo";
+import hints from "./annual-hints.json";
 
 export const annualCategories = [
   "color",
@@ -33,6 +34,8 @@ function photograph(
   return {
     id: `${seasonYear}-${slug}`,
     src: `/photographs/annual/${slug}.webp`,
+    light: `/photographs/annual/light/${slug}.webp`,
+    blur: hints[slug as keyof typeof hints],
     title,
     alt,
     width,

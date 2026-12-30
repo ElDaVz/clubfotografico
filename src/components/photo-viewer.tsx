@@ -411,7 +411,7 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
             <div
               className={styles.ambient}
               aria-hidden="true"
-              style={{ backgroundImage: `url(${photo.src})` }}
+              style={{ backgroundImage: `url(${photo.light ?? photo.src})` }}
             />
           )}
           <div className={styles.controls}>
@@ -556,34 +556,44 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
                   Fotografía no disponible
                 </p>
               ) : (
-                // Private URLs keep their existing authorization and bypass public image optimization.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={photo.src}
-                  ref={fullImage}
-                  className={styles.image}
-                  src={photo.src}
-                  alt={photo.alt ?? photo.title}
-                  draggable={false}
-                  style={
-                    {
-                      transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                    } as CSSProperties
-                  }
-                  onLoad={(event) =>
-                    setMedia({
-                      src: photo.src,
-                      failed: false,
-                      width: event.currentTarget.naturalWidth,
-                      height: event.currentTarget.naturalHeight,
-                    })
-                  }
-                  onError={() => {
-                    setMedia({ src: photo.src, failed: true });
-                    setZoom(1);
-                    setPan(centered);
-                  }}
-                />
+                <>
+                  {photo.light && media?.src !== photo.src && (
+                    <div
+                      className={styles.waiting}
+                      style={{ backgroundImage: `url("${photo.light}")` }}
+                      data-waiting
+                      aria-hidden="true"
+                    />
+                  )}
+                  {/* Private URLs keep their existing authorization and bypass public image optimization. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    key={photo.src}
+                    ref={fullImage}
+                    className={styles.image}
+                    src={photo.src}
+                    alt={photo.alt ?? photo.title}
+                    draggable={false}
+                    style={
+                      {
+                        transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                      } as CSSProperties
+                    }
+                    onLoad={(event) =>
+                      setMedia({
+                        src: photo.src,
+                        failed: false,
+                        width: event.currentTarget.naturalWidth,
+                        height: event.currentTarget.naturalHeight,
+                      })
+                    }
+                    onError={() => {
+                      setMedia({ src: photo.src, failed: true });
+                      setZoom(1);
+                      setPan(centered);
+                    }}
+                  />
+                </>
               )}
             </div>
             <div
@@ -723,7 +733,7 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={item.src}
+                      src={item.light ?? item.src}
                       alt=""
                       loading="lazy"
                       draggable={false}

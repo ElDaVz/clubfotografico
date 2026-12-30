@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, afterAll, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
+import { publishedPhotoResponse } from "../../src/modules/publishing/photo-response";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 import { publicationActors, publicationEvent } from "../publication-fixture";
 import { database, closeDatabase } from "../../src/shared/db";
@@ -17,7 +18,7 @@ import {
   reviewPublication,
   publishResults,
   currentPublication,
-  publicPhoto,
+  publicPhotoFile,
 } from "../../src/modules/publishing/service";
 import type { Claims } from "../../src/modules/authentication/service";
 let admin: Claims, member: Claims;
@@ -82,9 +83,20 @@ it("publishes an immutable safe collection with resolved places and is idempoten
     .set({ name: "Nombre cambiado" })
     .where(eq(members.id, photos[0].memberId));
   expect((await currentPublication())!.photos[0].author).toBe("Autor 1-0");
-  const file = await publicPhoto(published.id, photos[0].id);
-  expect(file.bytes).toBeGreaterThan(0);
-  file.body.destroy();
+  const file = await publicPhotoFile(published.id, photos[0].id);
+  expect(file).toBe(photos[0].mediaId);
+  // Older photographs have no light copy and still show their preview.
+  const url = `http://localhost${published.photos[0].light}`;
+  const whole = await publishedPhotoResponse(new Request(url), file);
+  expect(whole.headers.get("cache-control")).toBe("private, no-cache");
+  expect((await whole.arrayBuffer()).byteLength).toBeGreaterThan(0);
+  const repeated = await publishedPhotoResponse(
+    new Request(url, {
+      headers: { "if-none-match": whole.headers.get("etag")! },
+    }),
+    file,
+  );
+  expect(repeated.status).toBe(304);
 });
 it("rejects stale reviews and storage failures while preserving the previous publication", async () => {
   const first = await publicationEvent(admin);
@@ -129,13 +141,13 @@ it("atomically replaces the collection and denies old and private image identifi
   const current = (await currentPublication())!;
   expect(current.title).toBe("Salón 2");
   await expect(
-    publicPhoto(initial.id, first.photos[0].id),
+    publicPhotoFile(initial.id, first.photos[0].id),
   ).rejects.toMatchObject({ status: 404 });
   await expect(
-    publicPhoto(current.id, first.photos[0].id),
+    publicPhotoFile(current.id, first.photos[0].id),
   ).rejects.toMatchObject({ status: 404 });
   await expect(
-    publicPhoto(current.id, next.photos[0].mediaId!),
+    publicPhotoFile(current.id, next.photos[0].mediaId!),
   ).rejects.toMatchObject({ status: 404 });
   expect(
     (await database().select().from(publications)).filter((p) => p.active),

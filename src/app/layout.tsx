@@ -5,12 +5,12 @@ import "./globals.css";
 const heading = localFont({
   src: [
     {
-      path: "../../public/fonts/Montserrat.ttf",
+      path: "../../public/fonts/Montserrat.woff2",
       weight: "100 900",
       style: "normal",
     },
     {
-      path: "../../public/fonts/Montserrat-Italic.ttf",
+      path: "../../public/fonts/Montserrat-Italic.woff2",
       weight: "100 900",
       style: "italic",
     },
@@ -21,12 +21,12 @@ const heading = localFont({
 const body = localFont({
   src: [
     {
-      path: "../../public/fonts/OpenSans.ttf",
+      path: "../../public/fonts/OpenSans.woff2",
       weight: "300 800",
       style: "normal",
     },
     {
-      path: "../../public/fonts/OpenSans-Italic.ttf",
+      path: "../../public/fonts/OpenSans-Italic.woff2",
       weight: "300 800",
       style: "italic",
     },
@@ -39,50 +39,53 @@ const body = localFont({
 const display = localFont({
   src: [
     {
-      path: "../../public/fonts/Poppins-SemiBold.ttf",
+      path: "../../public/fonts/Poppins-SemiBold.woff2",
       weight: "600",
       style: "normal",
     },
     {
-      path: "../../public/fonts/Poppins-Bold.ttf",
+      path: "../../public/fonts/Poppins-Bold.woff2",
       weight: "700",
       style: "normal",
     },
     {
-      path: "../../public/fonts/Poppins-BoldItalic.ttf",
+      path: "../../public/fonts/Poppins-BoldItalic.woff2",
       weight: "700",
       style: "italic",
     },
   ],
   variable: "--font-display",
   display: "swap",
+  preload: false,
 });
 const alt = localFont({
   src: [
     {
-      path: "../../public/fonts/Inter.ttf",
+      path: "../../public/fonts/Inter.woff2",
       weight: "100 900",
       style: "normal",
     },
     {
-      path: "../../public/fonts/Inter-Italic.ttf",
+      path: "../../public/fonts/Inter-Italic.woff2",
       weight: "100 900",
       style: "italic",
     },
   ],
   variable: "--font-alt",
   display: "swap",
+  preload: false,
 });
 const code = localFont({
   src: [
     {
-      path: "../../public/fonts/FiraCode.ttf",
+      path: "../../public/fonts/FiraCode.woff2",
       weight: "300 700",
       style: "normal",
     },
   ],
   variable: "--font-code",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
