@@ -13,6 +13,22 @@ The services fit a 2 GB server with 2 GB of swap as a safety margin. A rehearsal
 3. Create the administrator interactively: `docker compose --env-file production.env run --rm app node --import tsx scripts/bootstrap-admin.ts`.
 4. Check `https://<domain>/api/health`: it returns `{"status":"ok"}`.
 
+## Load a month judged outside the system
+
+Follow the [imported month rules](../specs/publishing.md#imported-months). Keep the folder outside the repository, which is public:
+
+- `fotos/`: the JPEG photographs.
+- `lista.csv`: one row per photograph, from [the template](../templates/galeria.csv). Leave `autor` empty when unknown, write `sí` in `titulo_provisional` for proposed titles, and mark one `foto_del_mes`.
+- `mes.json`: `{"titulo":"…","temporada":2026,"jornada":10,"divisiones":{"Master":{"tema":"…","categoria":"color"}}}`, with every division used and `color` or `bn`.
+
+Review and publish locally first: `node --env-file=.env --import tsx scripts/import-month.ts <folder>` only reviews; add `--publish --admin <username>` to publish, and `--approved-titles` once the club approves the proposed titles.
+
+On the server, copy the folder to `mes/` beside `compose.yml`, make it readable (`chmod -R a+rX mes`), and run the same options:
+
+`docker compose --env-file production.env run --rm -v ./mes:/mes:ro worker node --import tsx scripts/import-month.ts /mes`
+
+Remove `mes/` from the server afterwards. To correct a credit, change the list and publish the complete folder again.
+
 ## Update and return to an earlier version
 
 Every `main` commit that passes all checks publishes an image tagged with its full commit SHA. On the server:

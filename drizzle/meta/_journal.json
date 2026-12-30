@@ -134,6 +134,13 @@
       "when": 1796016000000,
       "tag": "0018_administrator_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796017000000,
+      "tag": "0019_imported_publications",
+      "breakpoints": true
     }
   ]
 }

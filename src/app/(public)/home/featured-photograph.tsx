@@ -254,10 +254,12 @@ export function FeaturedPhotograph({ published }: { published?: Photograph }) {
               {published?.title ?? "Fotografía de archivo"}
             </p>
             <dl className={styles.details}>
-              <div>
-                <dt>Tema</dt>
-                <dd>{photograph.theme}</dd>
-              </div>
+              {photograph.theme && (
+                <div>
+                  <dt>Tema</dt>
+                  <dd>{photograph.theme}</dd>
+                </div>
+              )}
               <div>
                 <dt>Fecha</dt>
                 <dd>{photograph.month}</dd>

@@ -20,12 +20,17 @@ import { isAnnualFinalist } from "../awards/annual";
 import { annualPublications, publications } from "./schema";
 import type { PublicationSnapshot, PublishedPhoto } from "./types";
 
-export function selectCover(photos: PublishedPhoto[]) {
+type CoverCandidate = Pick<PublishedPhoto, "id" | "division" | "memberId">;
+/** Varies authors, then divisions; unknown authors never count as repeated. */
+export function selectCover(photos: CoverCandidate[]) {
   const remaining = [...photos];
-  const selected: PublishedPhoto[] = [];
+  const selected: CoverCandidate[] = [];
   while (remaining.length && selected.length < 7) {
-    const score = (p: PublishedPhoto) =>
-      Number(!selected.some((x) => x.memberId === p.memberId)) * 2 +
+    const score = (p: CoverCandidate) =>
+      Number(
+        p.memberId === null || !selected.some((x) => x.memberId === p.memberId),
+      ) *
+        2 +
       Number(!selected.some((x) => x.division === p.division));
     let best = 0;
     for (let i = 1; i < remaining.length; i++)
@@ -34,7 +39,7 @@ export function selectCover(photos: PublishedPhoto[]) {
   }
   return selected.map((p) => p.id);
 }
-async function active(connection: Connection) {
+export async function activePublication(connection: Connection) {
   const [row] = await connection
     .select()
     .from(publications)
@@ -147,7 +152,7 @@ export async function reviewPublication(claims: Claims, rawId: string) {
   const eventId = uuid(rawId);
   return identityTransaction(async (tx) => {
     await assertAdmin(claims, tx);
-    const current = await active(tx);
+    const current = await activePublication(tx);
     const snapshot =
       current?.eventId === eventId
         ? current.snapshot
@@ -180,7 +185,7 @@ export async function publishResults(
   }
   await identityTransaction(async (tx) => {
     const actor = await assertAdmin(claims, tx);
-    const current = await active(tx);
+    const current = await activePublication(tx);
     if (current?.eventId === eventId) return;
     const snapshot = await source(tx, eventId);
     if (reviewed !== token(snapshot, current?.id ?? null))
@@ -215,7 +220,7 @@ export async function publishResults(
   });
 }
 export async function currentPublication() {
-  const row = await active(database());
+  const row = await activePublication(database());
   if (!row) return null;
   const s = row.snapshot;
   return {
@@ -245,7 +250,7 @@ export async function currentPublication() {
 export async function publicPhoto(publicationId: string, entryId: string) {
   uuid(publicationId);
   uuid(entryId);
-  const row = await active(database());
+  const row = await activePublication(database());
   const photo =
     row?.id === publicationId
       ? row.snapshot.photos.find((p) => p.id === entryId)

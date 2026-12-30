@@ -8,7 +8,8 @@ export type PublishedPhoto = {
   settings: { aperture: string; shutter: string; iso: number };
   mediaId: string;
   author: string;
-  memberId: string;
+  /** Null for months imported without roster members. */
+  memberId: string | null;
   category: string;
   theme: string;
   place: number | null;

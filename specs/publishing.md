@@ -50,6 +50,10 @@ The home preview and full gallery share one title component: “Galería del mes
 
 Home Open Graph/Twitter metadata uses the institutional 1200 × 630 sharing image, never unpublished or private content. Resolve absolute image URLs with the configured origin. This does not enable search indexing or add a publication API. See [brand assets](../public/brand/README.md).
 
+## Imported months
+
+A month judged outside the system may be published from a reviewed folder and list with the [server command](../deploy/README.md#load-a-month-judged-outside-the-system). It appears on `/home` and `/galeria` like any publication, but creates no event, vote, member, league point or annual candidate. Unknown authors read “Autor por identificar” and are never guessed; proposed titles require the club's approval before publication. The club keeps the originals because only the 2048 px version is stored. Publishing a corrected list replaces the previous one. Results judged in the system replace an imported month, never the reverse.
+
 ## Confirmed requirements
 
 - **PUB-01:** `/home` presents a dynamic landing page with the published foto del mes banner, the top five places in each division, including ties, a gallery of all accepted entries for the latest published month, a separate Sobre nosotros section, and a contact flow where prospective members supply an email address.

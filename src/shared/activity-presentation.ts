@@ -14,7 +14,11 @@ export function activityCategory(value: unknown): ActivityCategory {
   );
 }
 export function activityKind(action: string): ActivityKind {
-  if (action === "results.published" || action === "annual.published")
+  if (
+    action === "results.published" ||
+    action === "results.imported" ||
+    action === "annual.published"
+  )
     return "publicaciones";
   if (action === "judging.round_decided") return "rondas";
   if (
@@ -38,6 +42,7 @@ export const activityLabels: Record<string, string> = {
   "admin.disabled": "Acceso de administrador desactivado",
   "admin.enabled": "Acceso de administrador reactivado",
   "results.published": "Resultados publicados",
+  "results.imported": "Resultados cargados desde una lista",
   "annual.published": "Resultados anuales publicados",
   "judge.created": "Juez invitado registrado",
   "judge.updated": "Datos de juez actualizados",

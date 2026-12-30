@@ -18,9 +18,8 @@ export const publications = pgTable(
   "publications",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    eventId: uuid("event_id")
-      .notNull()
-      .references(() => events.id),
+    // Null when the month was judged outside the system and imported.
+    eventId: uuid("event_id").references(() => events.id),
     active: boolean("active").notNull().default(true),
     snapshot: jsonb("snapshot").$type<PublicationSnapshot>().notNull(),
     publishedBy: uuid("published_by")

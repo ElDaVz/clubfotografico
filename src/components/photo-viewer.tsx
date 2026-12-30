@@ -13,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { GalleryPhotoData } from "./gallery-photo";
+import { UNIDENTIFIED_AUTHOR } from "../shared/photo-credit";
 import styles from "./photo-viewer.module.css";
 
 // Only display facts supplied by the authorized caller; private previews need no public metadata.
@@ -621,7 +622,13 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
               )}
               {photo.author && (
                 <p className={styles.author}>
-                  Fotografía de <strong>{photo.author}</strong>
+                  {photo.author === UNIDENTIFIED_AUTHOR ? (
+                    photo.author
+                  ) : (
+                    <>
+                      Fotografía de <strong>{photo.author}</strong>
+                    </>
+                  )}
                 </p>
               )}
               {!photo.author && photo.demonstration && (
