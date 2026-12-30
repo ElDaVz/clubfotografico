@@ -10,3 +10,8 @@
 		header_up X-Forwarded-For {remote_host}
 	}
 }
+
+# The club's address has one form; www only leads to it.
+www.{$SITE_ADDRESS} {
+	redir https://{$SITE_ADDRESS}{uri} permanent
+}
