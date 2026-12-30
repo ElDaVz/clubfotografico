@@ -21,7 +21,7 @@ import { closeDatabase, database } from "../../src/shared/db";
 import { audit, events } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
-const password = "contraseña sintética para revisar el resumen 2030";
+const password = "contraseña sintética para revisar el resumen 2030 #7";
 let actor: Claims;
 test.beforeAll(prepareTestDatabase);
 test.beforeEach(async () => {

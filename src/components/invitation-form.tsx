@@ -81,14 +81,18 @@ export function InvitationForm({
             name="password"
             type="password"
             required
-            minLength={15}
+            minLength={purpose === "admin" ? 15 : 8}
             maxLength={256}
             autoComplete="new-password"
             aria-describedby="invitation-password-help"
           />
         </label>
         <small id="invitation-password-help">
-          Entre 15 y 128 caracteres. Puedes usar una frase.
+          {purpose === "admin"
+            ? "Al menos 15 caracteres. Puedes usar una frase."
+            : "Al menos 8 caracteres, con un número y un carácter especial."}
+          {purpose === "recovery" &&
+            " Si administras el sitio, al menos 15 caracteres."}
         </small>
       </div>
       <label>

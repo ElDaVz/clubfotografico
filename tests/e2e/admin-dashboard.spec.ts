@@ -24,7 +24,7 @@ import { closeDatabase, database } from "../../src/shared/db";
 import { audit, events, members } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
-const password = "frase sintética para probar el panel del club";
+const password = "frase sintética para probar el panel del club #7";
 const year = new Date().getUTCFullYear() + 2;
 let admin: Claims;
 async function login(page: Page, username = "admin.dashboard") {

@@ -6,14 +6,29 @@ import {
 } from "../../src/modules/authentication/password";
 
 describe("passwords", () => {
-  it("accepts long phrases and Unicode without composition rules", () => {
-    expect(() =>
-      validatePassword("una frase larga y fácil de recordar"),
-    ).not.toThrow();
-    expect(() => validatePassword("🌋".repeat(15))).not.toThrow();
-    expect(() => validatePassword("a".repeat(128))).not.toThrow();
-    for (const password of ["a".repeat(14), "a".repeat(129), null])
-      expect(() => validatePassword(password)).toThrow();
+  it("requires long administrator passwords without composition rules", () => {
+    for (const password of [
+      "una frase larga y fácil de recordar",
+      "🌋".repeat(15),
+      "a".repeat(128),
+    ])
+      expect(() => validatePassword(password, "admin")).not.toThrow();
+    for (const password of ["Xela#2027", "a".repeat(14), "a".repeat(129), null])
+      expect(() => validatePassword(password, "admin")).toThrow();
+  });
+  it("lets members use eight characters with a number and a special one", () => {
+    for (const password of ["Xela#202", "ñandú-19", "una frase con 3 fotos!"])
+      expect(() => validatePassword(password, "member")).not.toThrow();
+    for (const password of [
+      "Xel#202",
+      "solo letras largas",
+      "Quetzal2027",
+      "volcán_volcán",
+      "camión 2027",
+      `1!${"a".repeat(127)}`,
+      null,
+    ])
+      expect(() => validatePassword(password, "member")).toThrow();
   });
   it("salts hashes and verifies only the matching password", async () => {
     const password = "una frase larga y fácil de recordar";

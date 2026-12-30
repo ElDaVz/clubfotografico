@@ -24,7 +24,7 @@ import {
   events,
 } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
-const password = "frase sintética para las tablas del club";
+const password = "frase sintética para las tablas del club #7";
 const year = new Date().getUTCFullYear();
 let eventId: string, ownerId: string;
 const origin = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";

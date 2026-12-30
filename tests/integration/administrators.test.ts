@@ -22,7 +22,7 @@ import { closeDatabase, database } from "../../src/shared/db";
 import { accounts, audit, invitations } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
-const password = "una frase de prueba suficientemente larga";
+const password = "una frase de prueba suficientemente larga #7";
 const token = (invitation: { link: string }) =>
   new URL(invitation.link).hash.slice(1);
 const signIn = async (username: string, secret = password) =>
@@ -215,6 +215,13 @@ it("recovers another administrator only after confirming identity", async () => 
     verification: "in_person",
   });
   const replacement = "otra frase larga para la recuperación";
+  // A recovery link follows the account's role, not the shorter member rule.
+  await expect(
+    redeemInvitation(
+      { token: token(recovery), purpose: "recovery", password: "Xela#2027" },
+      "integration",
+    ),
+  ).rejects.toThrow("al menos 15 caracteres");
   await redeemInvitation(
     { token: token(recovery), purpose: "recovery", password: replacement },
     "integration",

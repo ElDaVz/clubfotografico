@@ -213,7 +213,9 @@ for (const width of [375, 1280]) {
         await expect(
           page.getByLabel("Contraseña", { exact: true }),
         ).toHaveAccessibleDescription(
-          "Entre 15 y 128 caracteres. Puedes usar una frase.",
+          path === "/activar"
+            ? "Al menos 8 caracteres, con un número y un carácter especial."
+            : "Al menos 8 caracteres, con un número y un carácter especial. Si administras el sitio, al menos 15 caracteres.",
         );
       }
       if (path === "/activar") {

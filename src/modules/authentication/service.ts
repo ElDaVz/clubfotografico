@@ -17,7 +17,12 @@ import {
   tokenHash,
   validToken,
 } from "./credentials";
-import { hashPassword, validatePassword, verifyPassword } from "./password";
+import {
+  hashPassword,
+  readablePassword,
+  validatePassword,
+  verifyPassword,
+} from "./password";
 import { throttle } from "./throttle";
 
 export type Claims = { id: string; version: number; issuedAt: number };
@@ -79,7 +84,7 @@ export async function authenticate(
   await throttle("login-source", source, 300);
   const normalized = normalizeUsername(username);
   await throttle("login-user", normalized, 10);
-  validatePassword(password);
+  readablePassword(password);
   const [account] = await database()
     .select()
     .from(accounts)
@@ -246,7 +251,15 @@ export async function redeemInvitation(
   }
   const username =
     input.purpose === "recovery" ? null : normalizeUsername(input.username);
-  validatePassword(input.password);
+  let role: "member" | "admin" = input.purpose === "admin" ? "admin" : "member";
+  if (candidate.accountId) {
+    const [account] = await database()
+      .select({ role: accounts.role })
+      .from(accounts)
+      .where(eq(accounts.id, candidate.accountId));
+    if (account) role = account.role;
+  }
+  validatePassword(input.password, role);
   const passwordHash = await hashPassword(input.password);
   await identityTransaction(async (tx) => {
     const [invitation] = await tx
@@ -337,6 +350,7 @@ export async function bootstrapAdmin(
   name: string | null = null,
 ) {
   const username = normalizeUsername(usernameInput);
+  validatePassword(password, "admin");
   const passwordHash = await hashPassword(password);
   await identityTransaction(async (tx) => {
     const existing = await tx

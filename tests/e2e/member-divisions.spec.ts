@@ -14,7 +14,7 @@ import {
 import { closeDatabase, database } from "../../src/shared/db";
 import { members } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
-const password = "frase sintética para cambiar divisiones";
+const password = "frase sintética para cambiar divisiones #7";
 let admin: Claims, ownerId: string;
 test.beforeAll(prepareTestDatabase);
 test.beforeEach(async () => {

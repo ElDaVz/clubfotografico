@@ -24,7 +24,7 @@ import { closeDatabase, database } from "../../src/shared/db";
 import { mediaFiles } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
 
-const password = "frase sintética para fotografías del club";
+const password = "frase sintética para fotografías del club #7";
 let admin: Claims, member: Claims, eventId: string, ownerId: string;
 test.beforeAll(prepareTestDatabase);
 test.beforeEach(async () => {

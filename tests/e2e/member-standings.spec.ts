@@ -31,7 +31,7 @@ import {
   judgeVotes,
 } from "../../src/shared/db/schema";
 import { prepareTestDatabase, resetTestDatabase } from "../database";
-const password = "frase sintética privada de clasificación";
+const password = "frase sintética privada de clasificación #7";
 const year = new Date().getUTCFullYear();
 let admin: Claims;
 let ownerId: string,
