@@ -615,11 +615,6 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
                         : "Fotografía"))}
               </p>
               <h2 id={titleId}>{photo.title}</h2>
-              {selected?.podium && photo.demonstration && (
-                <p className={styles.disclaimer}>
-                  Podio de demostración · Puestos simulados.
-                </p>
-              )}
               {photo.author && (
                 <p className={styles.author}>
                   {photo.author === UNIDENTIFIED_AUTHOR ? (
@@ -630,9 +625,6 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
                     </>
                   )}
                 </p>
-              )}
-              {!photo.author && photo.demonstration && (
-                <p className={styles.author}>Autor: crédito pendiente</p>
               )}
               {!selected?.presentation && !selected?.podium && (
                 <div id={detailsId} className={styles.details}>
@@ -682,13 +674,6 @@ export function PhotoViewer({ ref }: { ref: Ref<PhotoViewerHandle> }) {
                       </div>
                     )}
                   </dl>
-                  {photo.demonstration && (
-                    <p className={styles.disclaimer}>
-                      {photo.award
-                        ? "Temporada, premio y crédito de demostración; no son resultados oficiales."
-                        : "Título, división y ajustes simulados; no son los datos EXIF originales. Créditos de autor pendientes."}
-                    </p>
-                  )}
                 </div>
               )}
             </div>

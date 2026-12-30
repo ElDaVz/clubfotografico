@@ -162,16 +162,10 @@
   font-size: 0.85rem;
 }
 .details dt,
-.disclaimer {
-  color: var(--viewer-muted);
-}
 .details dd {
   margin: 0;
   text-align: right;
   overflow-wrap: anywhere;
-}
-.disclaimer {
-  font-size: 0.75rem;
 }
 .sheetToggle {
   display: none;

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const width of [375, 834, 1280]) {
-  test(`club photographs and simulated metadata appear in the real routes at ${width}px`, async ({
+  test(`club photographs and details appear in the real routes at ${width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
@@ -11,7 +11,7 @@ for (const width of [375, 834, 1280]) {
       name: "Galería del mes",
       exact: true,
     });
-    await expect(cover).toContainText("Colección de demostración");
+    await expect(cover).not.toContainText(/demostración|simulad/i);
     await expect(cover.locator("figure")).toHaveCount(7);
     await expect(cover.locator("figure").first().locator("..")).toHaveCSS(
       "column-gap",
@@ -26,7 +26,7 @@ for (const width of [375, 834, 1280]) {
     await expect(page).toHaveURL(/\/galeria$/);
     const gallery = page.getByRole("region", { name: "Fotografías del mes" });
     await expect(gallery.locator("figure")).toHaveCount(13);
-    await expect(gallery).toContainText("ajustes de cámara simulados");
+    await expect(gallery).not.toContainText(/demostración|simulad/i);
     const tile = gallery.locator("figure").first();
     await expect(tile).toHaveCSS("padding", "0px");
     await expect(tile).toHaveCSS("border-width", "0px");
@@ -59,7 +59,7 @@ for (const width of [375, 834, 1280]) {
       await viewer
         .getByRole("button", { name: "Mostrar detalles", exact: true })
         .click();
-    await expect(viewer).toContainText("no son los datos EXIF originales");
+    await expect(viewer).not.toContainText(/demostración|simulad|pendiente/i);
     await expect(viewer).toContainText("f/8");
     await viewer.screenshot({ path: testInfo.outputPath("photo-viewer.png") });
     const strip = viewer.getByRole("group", {
@@ -157,9 +157,7 @@ for (const width of [375, 834, 1280, 1440]) {
       await button.click();
       const viewer = page.getByRole("dialog");
       await expect(viewer).toContainText(`División ${division}`);
-      await expect(viewer).toContainText(
-        "Podio de demostración · Puestos simulados.",
-      );
+      await expect(viewer).not.toContainText(/demostración|simulad/i);
       await expect(
         viewer.getByRole("group", { name: "Puestos del podio" }),
       ).toBeVisible();

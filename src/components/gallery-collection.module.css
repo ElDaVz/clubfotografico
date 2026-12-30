@@ -1,17 +1,3 @@
-.notice {
-  margin-block: 1.5rem 2rem;
-  padding: 1rem 1.25rem;
-  border-left: 3px solid var(--accent);
-  background: color-mix(in srgb, var(--stone) 22%, var(--bg));
-}
-.notice strong {
-  font-size: 0.875rem;
-}
-.notice p {
-  margin: 0.35rem 0 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
 .collection {
   columns: 3;
   column-gap: 14px;
