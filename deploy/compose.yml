@@ -1,0 +1,95 @@
+# Production services for one small server:
+# docker compose --env-file production.env up -d
+name: clubfotografico
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-application: &application
+  image: ${APP_IMAGE:?Set APP_IMAGE in production.env}
+  environment: &environment
+    DATABASE_URL: postgresql://club:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in production.env}@postgres:5432/clubfotografico
+    NEXTAUTH_URL: ${NEXTAUTH_URL:?Set NEXTAUTH_URL in production.env}
+    NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in production.env}
+    # Caddy is the only entrance and overwrites X-Forwarded-For.
+    TRUST_PROXY: "true"
+    RESEND_API_KEY: ${RESEND_API_KEY:-}
+    CONTACT_INBOX_EMAIL: ${CONTACT_INBOX_EMAIL:-}
+    CONTACT_FROM_EMAIL: ${CONTACT_FROM_EMAIL:-}
+    S3_ENDPOINT: ${S3_ENDPOINT:?Set S3_ENDPOINT in production.env}
+    S3_REGION: ${S3_REGION:-auto}
+    S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET in production.env}
+    S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in production.env}
+    S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in production.env}
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  proxy:
+    image: docker.io/library/caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in production.env}
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      app: { condition: service_healthy }
+    mem_limit: 96m
+    restart: unless-stopped
+    logging: *logging
+
+  app:
+    <<: *application
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch("http://127.0.0.1:3000/api/health",{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    mem_limit: 512m
+
+  worker:
+    <<: *application
+    command: ["node", "--import", "tsx", "scripts/media-worker.ts"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Finish the current photograph before stopping.
+    stop_grace_period: 60s
+    # A rotated 100-megapixel photograph needs about 1080 MB.
+    mem_limit: 1200m
+
+  migrate:
+    <<: *application
+    command: ["node", "--import", "tsx", "scripts/migrate.ts"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  postgres:
+    image: docker.io/library/postgres:18
+    environment:
+      POSTGRES_USER: club
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in production.env}
+      POSTGRES_DB: clubfotografico
+    volumes: ["database:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U club -d clubfotografico"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  database:
+  certificates:

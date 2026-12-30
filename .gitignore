@@ -13,3 +13,4 @@ test-results/
 .demo/
 .next-demo/
 .vscode/
+deploy/production.env

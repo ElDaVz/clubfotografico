@@ -8,7 +8,7 @@ Status: onboarding, event management, private uploads, division judging, Foto de
 - PostgreSQL for relational data, transactions, constraints, and audit records; Drizzle for typed access and versioned SQL migrations.
 - S3-compatible object storage for JPEG files and derivatives, initially Cloudflare R2 Standard. Store object keys and metadata in PostgreSQL, not image binaries or expiring signed URLs.
 - Sharp for controlled image processing. Preserve submissions separately from public derivatives; judging derivatives follow the approved full-resolution sRGB treatment in MED-12.
-- One modular application initially. The [onboarding milestone](specs/onboarding.md) selects NextAuth.js v4 Credentials, Vitest, and Playwright for the first slice. Hosting and deployment infrastructure remain undecided.
+- One modular application initially. The [onboarding milestone](specs/onboarding.md) selects NextAuth.js v4 Credentials, Vitest, and Playwright for the first slice. Production uses one small server with Docker Compose; see the [server guide](deploy/README.md).
 
 Keep supported package versions and the Node runtime pinned. Maintain the committed package lockfile; do not depend on floating latest versions.
 
@@ -57,7 +57,7 @@ Authorize bounded uploads and validate the actual decoded image. Keep submission
 
 ## Delivery
 
-Use the [delivery specification](specs/delivery.md). Hosting must support candidate health checks, controlled promotion, and application rollback before production release. Provider selection and operational procedures remain pending; no availability guarantee is claimed.
+Use the [delivery specification](specs/delivery.md). Hosting must support candidate health checks, controlled promotion, and application rollback before production release. Automatic promotion and rollback remain pending; no availability guarantee is claimed.
 
 The administrator overview at `/admin` composes authorized membership/event reads and an allowlisted audit activity projection. Membership owns roster filters/counts; competitions owns event filters/upcoming selection. There are no new mutation APIs or schema migrations for this presentation milestone. See [PUB-27 through PUB-31](specs/publishing.md).
 

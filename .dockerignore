@@ -1,0 +1,15 @@
+# Only the files the image needs; secrets and local data never enter it.
+*
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!next-env.d.ts
+!public
+!drizzle
+!scripts
+!src
+!fixtures/gallery/photos.json
+scripts/tests
+**/__pycache__
+**/.env*
