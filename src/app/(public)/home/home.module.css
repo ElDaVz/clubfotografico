@@ -450,8 +450,13 @@
   .annualCopy {
     justify-self: start;
   }
+  /* Stacked: the year stays inside the collage, tucked behind the prints. */
   .annualCollage {
-    min-height: 14rem;
+    min-height: 0;
+    padding-block: 3.75rem 1.5rem;
+  }
+  .annualYear {
+    top: 0;
   }
 }
 @media (max-width: 40rem) {
