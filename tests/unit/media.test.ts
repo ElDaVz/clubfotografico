@@ -13,7 +13,7 @@ describe("MED-08 full JPEG validation and private previews", () => {
       .withMetadata({ orientation: 6 })
       .toBuffer();
     const result = await decodePhoto(bytes);
-    expect(result).toMatchObject({ width: 40, height: 80 });
+    expect(result).toMatchObject({ width: 80, height: 40 });
     const preview = await sharp(result.preview).metadata();
     expect(preview).toMatchObject({ width: 80, height: 40, space: "srgb" });
     expect(preview.exif).toBeUndefined();

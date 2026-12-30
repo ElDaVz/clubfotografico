@@ -60,7 +60,9 @@ export async function decodePhoto(
       : null;
     if (judging && judging.length > 100_000_000)
       throw new Error("Judging derivative too large");
-    return { width: metadata.width, height: metadata.height, preview, judging };
+    // Cameras may store a vertical photograph sideways; keep its real shape.
+    const { width, height } = metadata.autoOrient;
+    return { width, height, preview, judging };
   } catch {
     throw new AppError(
       "JPEG inválido, incompleto o mayor de 100 megapíxeles. Selecciona otro archivo.",
